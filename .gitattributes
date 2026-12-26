@@ -1,0 +1,2 @@
+# too big for normal GitHub files, so it goes through Git LFS
+/tools/godot/Godot_v4.8-stable_win64.exe filter=lfs diff=lfs merge=lfs -text

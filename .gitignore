@@ -1,7 +1,6 @@
 # Godot's own cache: it makes this again when the project is opened
 .godot/
-# the Godot program itself (download it from godotengine.org) and an add-on that isn't ours
-/tools/godot/
+# an add-on that isn't ours
 /tools/blender-mcp-addon/
 __pycache__/
 # Blender files hold folder names from this computer, so they stay here
