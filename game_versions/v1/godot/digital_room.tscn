@@ -1,0 +1,302 @@
+[gd_scene load_steps=30 format=3]
+
+[ext_resource type="PackedScene" path="res://nutcracker_player.tscn" id="1_player"]
+[ext_resource type="Shader" path="res://digital_grid.gdshader" id="2_grid"]
+[ext_resource type="Script" path="res://orbit_camera.gd" id="3_cam"]
+[ext_resource type="PackedScene" path="res://nutcracker_player_red.tscn" id="4_red"]
+[ext_resource type="Script" path="res://character_switcher.gd" id="5_switch"]
+[ext_resource type="PackedScene" path="res://nutcracker_player_blue.tscn" id="6_blue"]
+[ext_resource type="Script" path="res://xp_manager.gd" id="7_xp"]
+[ext_resource type="Script" path="res://inventory.gd" id="8_inv"]
+[ext_resource type="Script" path="res://item_pickup.gd" id="9_pick"]
+[ext_resource type="PackedScene" path="res://sword.tscn" id="10_sword"]
+[ext_resource type="PackedScene" path="res://scepter.tscn" id="11_scepter"]
+[ext_resource type="PackedScene" path="res://nutcracker_mini_green.tscn" id="12_mgreen"]
+[ext_resource type="PackedScene" path="res://nutcracker_mini_red.tscn" id="13_mred"]
+[ext_resource type="PackedScene" path="res://nutcracker_mini_blue.tscn" id="14_mblue"]
+[ext_resource type="Script" path="res://talk.gd" id="15_talk"]
+[ext_resource type="PackedScene" path="res://candy_cane.tscn" id="16_cane"]
+[ext_resource type="PackedScene" path="res://toy_train.glb" id="17_train"]
+
+[sub_resource type="LabelSettings" id="XPLabel"]
+font_size = 40
+font_color = Color(0.85, 1, 0.9, 1)
+outline_size = 10
+outline_color = Color(0.05, 0.25, 0.15, 0.85)
+shadow_size = 12
+shadow_color = Color(0.3, 1, 0.55, 0.35)
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.8, 0.83, 0.86, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.85, 0.9, 0.95, 1)
+ambient_light_energy = 0.45
+tonemap_mode = 2
+tonemap_white = 3.0
+glow_enabled = true
+glow_intensity = 0.5
+glow_strength = 0.9
+glow_bloom = 0.0
+glow_blend_mode = 1
+glow_hdr_threshold = 1.0
+
+[sub_resource type="ShaderMaterial" id="GridMat"]
+shader = ExtResource("2_grid")
+
+[sub_resource type="ShaderMaterial" id="BoxMat"]
+shader = ExtResource("2_grid")
+shader_parameter/base_color = Color(0.6, 0.64, 0.7, 1)
+shader_parameter/panel_tint = Color(0.6, 0.64, 0.7, 1)
+shader_parameter/line_color = Color(0.4, 0.9, 1, 1)
+shader_parameter/cell_size = 0.25
+shader_parameter/subdivisions = 1.0
+shader_parameter/line_width = 0.03
+shader_parameter/line_energy = 1.6
+shader_parameter/minor_energy = 0.0
+
+[sub_resource type="BoxMesh" id="BoxLowMesh"]
+size = Vector3(1.6, 0.5, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxLowShape"]
+size = Vector3(1.6, 0.5, 1.6)
+
+[sub_resource type="BoxMesh" id="BoxHighMesh"]
+size = Vector3(2.4, 0.8, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxHighShape"]
+size = Vector3(2.4, 0.8, 1.6)
+
+[sub_resource type="BoxShape3D" id="TrainBoilerShape"]
+size = Vector3(0.61, 0.5, 0.48)
+
+[sub_resource type="BoxShape3D" id="TrainCabShape"]
+size = Vector3(0.42, 0.71, 0.48)
+
+[sub_resource type="BoxShape3D" id="TrainWagonShape"]
+size = Vector3(0.67, 0.42, 0.48)
+
+[sub_resource type="BoxShape3D" id="TrainCabooseShape"]
+size = Vector3(0.67, 0.49, 0.48)
+
+[sub_resource type="PlaneMesh" id="FloorMesh"]
+size = Vector2(12, 12)
+
+[sub_resource type="PlaneMesh" id="CeilingMesh"]
+size = Vector2(12, 12)
+flip_faces = true
+
+[sub_resource type="QuadMesh" id="WallMesh"]
+size = Vector2(12, 4.5)
+
+[sub_resource type="BoxShape3D" id="FloorShape"]
+size = Vector3(14, 1, 14)
+
+[sub_resource type="BoxShape3D" id="WallShapeX"]
+size = Vector3(14, 6, 1)
+
+[sub_resource type="BoxShape3D" id="WallShapeZ"]
+size = Vector3(1, 6, 14)
+
+[sub_resource type="BoxShape3D" id="CeilingShape"]
+size = Vector3(14, 1, 14)
+
+[node name="DigitalRoom" type="Node3D"]
+script = ExtResource("5_switch")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-60, 25, 0)
+light_energy = 0.9
+light_color = Color(0.96, 0.98, 1, 1)
+shadow_enabled = true
+directional_shadow_max_distance = 25.0
+
+[node name="CeilingGlow" type="OmniLight3D" parent="."]
+position = Vector3(0, 4, 0)
+light_energy = 1.2
+light_color = Color(0.8, 0.92, 1, 1)
+omni_range = 12.0
+
+[node name="Room" type="Node3D" parent="."]
+
+[node name="Floor" type="MeshInstance3D" parent="Room"]
+cast_shadow = 0
+mesh = SubResource("FloorMesh")
+surface_material_override/0 = SubResource("GridMat")
+
+[node name="Ceiling" type="MeshInstance3D" parent="Room"]
+position = Vector3(0, 4.5, 0)
+cast_shadow = 0
+mesh = SubResource("CeilingMesh")
+surface_material_override/0 = SubResource("GridMat")
+
+[node name="WallNorth" type="MeshInstance3D" parent="Room"]
+position = Vector3(0, 2.25, -6)
+cast_shadow = 0
+mesh = SubResource("WallMesh")
+surface_material_override/0 = SubResource("GridMat")
+
+[node name="WallSouth" type="MeshInstance3D" parent="Room"]
+position = Vector3(0, 2.25, 6)
+rotation_degrees = Vector3(0, 180, 0)
+cast_shadow = 0
+mesh = SubResource("WallMesh")
+surface_material_override/0 = SubResource("GridMat")
+
+[node name="WallWest" type="MeshInstance3D" parent="Room"]
+position = Vector3(-6, 2.25, 0)
+rotation_degrees = Vector3(0, 90, 0)
+cast_shadow = 0
+mesh = SubResource("WallMesh")
+surface_material_override/0 = SubResource("GridMat")
+
+[node name="WallEast" type="MeshInstance3D" parent="Room"]
+position = Vector3(6, 2.25, 0)
+rotation_degrees = Vector3(0, -90, 0)
+cast_shadow = 0
+mesh = SubResource("WallMesh")
+surface_material_override/0 = SubResource("GridMat")
+
+[node name="Colliders" type="StaticBody3D" parent="Room"]
+
+[node name="Floor" type="CollisionShape3D" parent="Room/Colliders"]
+position = Vector3(0, -0.5, 0)
+shape = SubResource("FloorShape")
+
+[node name="Ceiling" type="CollisionShape3D" parent="Room/Colliders"]
+position = Vector3(0, 5, 0)
+shape = SubResource("CeilingShape")
+
+[node name="North" type="CollisionShape3D" parent="Room/Colliders"]
+position = Vector3(0, 2.25, -6.5)
+shape = SubResource("WallShapeX")
+
+[node name="South" type="CollisionShape3D" parent="Room/Colliders"]
+position = Vector3(0, 2.25, 6.5)
+shape = SubResource("WallShapeX")
+
+[node name="West" type="CollisionShape3D" parent="Room/Colliders"]
+position = Vector3(-6.5, 2.25, 0)
+shape = SubResource("WallShapeZ")
+
+[node name="East" type="CollisionShape3D" parent="Room/Colliders"]
+position = Vector3(6.5, 2.25, 0)
+shape = SubResource("WallShapeZ")
+
+[node name="BoxLow" type="StaticBody3D" parent="."]
+position = Vector3(-1.3, 0.25, 2.4)
+
+[node name="Mesh" type="MeshInstance3D" parent="BoxLow"]
+mesh = SubResource("BoxLowMesh")
+surface_material_override/0 = SubResource("BoxMat")
+
+[node name="Shape" type="CollisionShape3D" parent="BoxLow"]
+shape = SubResource("BoxLowShape")
+
+[node name="BoxHigh" type="StaticBody3D" parent="."]
+position = Vector3(1.5, 0.4, 3.0)
+
+[node name="Mesh" type="MeshInstance3D" parent="BoxHigh"]
+mesh = SubResource("BoxHighMesh")
+surface_material_override/0 = SubResource("BoxMat")
+
+[node name="Shape" type="CollisionShape3D" parent="BoxHigh"]
+shape = SubResource("BoxHighShape")
+
+[node name="ToyTrain" type="StaticBody3D" parent="."]
+position = Vector3(-2.2, 0, -4.4)
+
+[node name="Mesh" type="Node3D" parent="ToyTrain"]
+
+[node name="Model" parent="ToyTrain/Mesh" instance=ExtResource("17_train")]
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(1.6, 1.6, 1.6)
+
+[node name="Boiler" type="CollisionShape3D" parent="ToyTrain"]
+position = Vector3(0.245, 0.25, 0)
+shape = SubResource("TrainBoilerShape")
+
+[node name="Cab" type="CollisionShape3D" parent="ToyTrain"]
+position = Vector3(-0.265, 0.355, 0)
+shape = SubResource("TrainCabShape")
+
+[node name="Wagon" type="CollisionShape3D" parent="ToyTrain"]
+position = Vector3(-0.85, 0.21, 0)
+shape = SubResource("TrainWagonShape")
+
+[node name="Caboose" type="CollisionShape3D" parent="ToyTrain"]
+position = Vector3(-1.6, 0.245, 0)
+shape = SubResource("TrainCabooseShape")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+
+[node name="RedPlayer" parent="." instance=ExtResource("4_red")]
+position = Vector3(-1.4, 0, -0.6)
+controlled = false
+
+[node name="BluePlayer" parent="." instance=ExtResource("6_blue")]
+position = Vector3(1.4, 0, -0.6)
+controlled = false
+
+[node name="MiniGreen" parent="." instance=ExtResource("12_mgreen")]
+position = Vector3(-3, 0, -2.5)
+
+[node name="MiniRed" parent="." instance=ExtResource("13_mred")]
+position = Vector3(3, 0, -3)
+
+[node name="MiniBlue" parent="." instance=ExtResource("14_mblue")]
+position = Vector3(3.6, 0, 1)
+
+[node name="Talk" type="Node" parent="."]
+script = ExtResource("15_talk")
+
+[node name="SwordPickup" type="Node3D" parent="." groups=["pickups"]]
+position = Vector3(0.7, 0.8, 3.1)
+script = ExtResource("9_pick")
+item_scene = ExtResource("10_sword")
+
+[node name="ScepterPickup" type="Node3D" parent="." groups=["pickups"]]
+position = Vector3(1.5, 0.8, 3.1)
+script = ExtResource("9_pick")
+item_name = "Scepter"
+item_scene = ExtResource("11_scepter")
+hover = 0.4
+
+[node name="CandyCanePickup" type="Node3D" parent="." groups=["pickups"]]
+position = Vector3(2.3, 0.8, 3.1)
+script = ExtResource("9_pick")
+item_name = "Candy Cane"
+item_scene = ExtResource("16_cane")
+hover = 0.4
+
+[node name="XPOrbs" type="Node3D" parent="."]
+script = ExtResource("7_xp")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="XPCounter" type="Label" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -260.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = 72.0
+grow_horizontal = 0
+text = "XP  0"
+label_settings = SubResource("XPLabel")
+horizontal_alignment = 2
+
+[node name="Inventory" type="CanvasLayer" parent="."]
+script = ExtResource("8_inv")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_cam")
+target_path = NodePath("../Player")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+position = Vector3(0, 0, 3.4)
+current = true

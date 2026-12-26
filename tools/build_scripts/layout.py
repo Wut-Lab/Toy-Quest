@@ -1,0 +1,415 @@
+# The village map, shared by both games -> assets\village.json   (run with Blender's python -X utf8)
+# Game axes: x right, z toward the viewer. rot = turn about the vertical in degrees; a piece's front faces (sin rot, cos rot).
+# "put" = pieces to place [x, z, rot, scale, stretch along its own x, height above the ground if not 0]; "boxes" = solid things [x, z, half x, half z, top]
+import json, math, random
+from math import sin, cos, pi, radians, degrees, hypot
+random.seed(24); OUT = r'C:\BlenderAndAI\assets\village.json'
+ROAD, LINE, END, HALF = 1.6, 2.0, 22.6, 31.0            # half road width, fence line, end of the road, edge of the world
+FRONT = 4.7                                             # house fronts stand this far from the middle of the road
+SIZE = {'house_cottage': (3.3, 3.08, 2.75), 'house_lodge': (4.0, 4.53, 3.1), 'house_round': (2.95, 3.72, 2.9)}     # half width, middle to front step, middle to back (solid part)
+put, boxes, npcs, paths, runs, houses = {}, [], [], [], [], []
+def add(k, x, z, rot=0, s=1, sx=1, y=0): put.setdefault(k, []).append([round(x, 3), round(z, 3), round(rot % 360, 2), round(s, 3), round(sx, 3)]+([y] if y else []))
+def box(x, z, hx, hz, top): boxes.append([round(x, 3), round(z, 3), round(hx, 3), round(hz, 3), top])
+ARMS = {'N': (0, -1), 'E': (1, 0), 'S': (0, 1), 'W': (-1, 0)}
+class Arm:                                              # d = distance out along the road, o = distance to its right (looking outward)
+    def __init__(s, n): s.n = n; s.a = ARMS[n]; s.r = (-s.a[1], s.a[0])
+    def at(s, d, o): return s.a[0]*d+s.r[0]*o, s.a[1]*d+s.r[1]*o
+    def face(s, side): return degrees(math.atan2(-s.r[0]*side, -s.r[1]*side))          # look at the road from this side
+    def box(s, d, o, hd, ho, top): x, z = s.at(d, o); box(x, z, *((hd, ho) if s.a[0] else (ho, hd)), top)
+A = {n: Arm(n) for n in ARMS}
+# one of each house on every arm (north has two brown lodges and no blue house, by request): right side near the crossing, right side far, left side far
+PLAN = {'N': ('house_lodge', 'house_cottage', 'house_lodge'), 'E': ('house_round', 'house_lodge', 'house_cottage'), 'S': ('house_cottage', 'house_round', 'house_lodge'), 'W': ('house_round', 'house_cottage', 'house_lodge')}
+SPOTS = ((8.2, 1), (17.7, 1), (17.7, -1))
+YARDS = {('W', 0): 1.3}                                 # no house here, by request: worn earth with a small round of grass (this radius) in the middle
+lawns, ghosts = [], []
+
+# fence along both sides of a road; "gaps" are openings [from, to]
+def fence(arm, side, gaps, start=LINE, end=END):
+    p = start
+    for g0, g1 in sorted(gaps)+[(end, end)]:
+        if g0-p > .5:
+            n = max(1, round((g0-p)/2)); L = (g0-p)/n; f = arm.face(side); th = radians(f); u = (cos(th), -sin(th))      # sections run along their own x
+            flip = u[0]*arm.a[0]+u[1]*arm.a[1] < 0
+            for i in range(n): d = p+L*(i+1 if flip else i); add('fence', *arm.at(d, side*LINE), f, 1, L/2)
+            add('fence_post', *arm.at(p if flip else g0, side*LINE), f); arm.box((p+g0)/2, side*LINE, (g0-p)/2+.10, .11, 1.3); runs.append([arm.n, side, p, g0])
+        p = g1
+
+names = iter(['Hazel', 'Tock', 'Bramble', 'Pip', 'Maple', 'Figgy', 'Clove', 'Barnaby', 'Juniper', 'Rusk', 'Marzi', 'Alder'])
+lines = iter(["Welcome to the village!", "Mind the rats past the pines.", "I sweep this path every day.", "The lamps never go out here.", "Need parts? Beat a wild toy, then pick Craft in the menu.", "My roof is real pine, you know.",
+    "Those apples are nearly ripe.", "The market stall has something new every day.", "The bushes took me all summer.", "Geese! Always with the geese.", "Lovely evening for a stroll.", "Have you seen my toy train?"])
+walks = {'N': (0, 2), 'E': (1,), 'S': (0, 1), 'W': (2,)}; k = 0; GAP = 1.15
+for n, arm in A.items():
+    gaps = {1: [], -1: []}
+    for i, ((d, side), h) in enumerate(zip(SPOTS, PLAN[n])):
+        hw, fr, bk = SIZE[h]; o = side*(FRONT+fr); f = arm.face(side); yard = (n, i) in YARDS; yard or add(h, *arm.at(d, o), f); gaps[side].append((d-GAP, d+GAP)); front = fr-(1.45 if h == 'house_lodge' else .62)
+        arm.box(d, side*(FRONT+fr+(bk-front)/2), hw, (front+bk)/2, 6); yard and (ghosts.append(boxes[-1]), lawns.append([*map(lambda v: round(v, 3), arm.at(d, side*(FRONT+fr))), YARDS[n, i]])); houses.append([n, d, side, h]); step = FRONT-.1; paths.append([*map(lambda v: round(v, 3), arm.at((d), side*(ROAD+step)/2)), f, round(step-ROAD, 2)])
+        if h == 'house_lodge':                          # porch: posts and rails are solid, the way to the door is open
+            for q in (-1, 1): arm.box(d+q*1.7, side*(FRONT+.72), .75, .55, 1.4)
+        # ---- who lives here
+        col = ('green', 'red', 'blue')[k % 3]; size = (1.0, .92, 1.06, .96)[k % 4]
+        if i in walks[n]:
+            j = (-1)**k; route = [arm.at(d, side*(FRONT-.55)), arm.at(d, side*1.05), arm.at(d+j*4.2, side*1.05)] if k % 2 else [arm.at(d-3.6, side*1.0), arm.at(d+3.6, side*1.0)]
+        else: route = [arm.at(d+(1.55 if k % 2 else -1.55), side*(FRONT-.75 if h != 'house_lodge' else FRONT-1.05))]
+        npcs.append({'name': next(names), 'color': col, 'size': size, 'face': round(f, 1), 'route': [[round(a, 2), round(b, 2)] for a, b in route], 'line': next(lines), 'home': 'yard' if yard else h}); k += 1
+    # ---- places where something else stands on the fence line
+    if n == 'S': gaps[-1].append((4.2, 8.0))             # market stall
+    if n == 'E': gaps[-1].append((4.6, 8.4))             # the big toy train on show
+    if n == 'W': gaps[1].append((11.6, 14.6))            # living hedge instead of pickets
+    if n == 'N': gaps[-1].append((10.4, 12.6))           # a way out to the meadow
+    for side in (1, -1): fence(arm, side, gaps[side], LINE)
+# a lamp on each corner of the crossing, tucked just inside the fence corner
+for x in (1, -1):
+    for z in (1, -1): add('streetlight', x*2.62, z*2.62, degrees(math.atan2(-x, -z))); box(x*2.62, z*2.62, .3, .3, 5)
+lamps = [[p[0], 3.64, p[1]] for p in put['streetlight']]
+
+# ---------------- ornamental bushes at four houses
+def bush(k, arm, d, o, s, solid=True):
+    add(k, *arm.at(d, o), random.uniform(0, 360), s)
+    if solid: arm.box(d, o, .85*s, .72*s, 1.4)
+def house(n, i): (d, side), h = SPOTS[i], PLAN[n][i]; return A[n], d, side, h
+a, d, s, h = house('N', 0)                              # 1: roses flanking the gate, spilling over the fence, and a pair by the steps
+for q in (-1, 1): bush('bush_flower', a, d+q*2.0, s*2.42, .62); bush('bush_flower', a, d+q*3.7, s*(FRONT+.2), .50)
+a, d, s, h = house('E', 1)                              # 2: a clipped-looking row all along the inside of the fence, berries and roses in turn
+for j, q in enumerate((-3.7, -2.75, -1.85, 1.85, 2.75, 3.7)): bush('bush_flower' if j % 2 else 'bush_berry', a, d+q, s*2.50, .44)
+a, d, s, h = house('S', 1)                              # 3: a ring hugging the round house, with gate-post berries
+for q in (-68, -46, 46, 68): bush('bush_berry' if abs(q) > 60 else 'bush_flower', a, d+3.75*sin(radians(q)), s*(FRONT+3.72-3.75*cos(radians(q))), .46)
+for q in (-1, 1): bush('bush_berry', a, d+q*1.75, s*2.40, .42)
+a, d, s, h = house('W', 0)                              # 4: living hedge filling a stretch of the fence line, and corner roses
+for j in range(4): bush('bush_berry', a, 11.98+j*.76, s*2.0, .52)
+for q in (-1, 1): bush('bush_flower', a, d+q*1.95, s*2.45, .55)
+
+# ---------------- market stall, step crate, train
+stall = A['S'].at(6.1, -2.55); add('stall', *stall, A['S'].face(-1)); A['S'].box(6.1, -2.55, 1.2, .5, .8)
+crate = A['S'].at(7.65, -2.45); add('crate', *crate, 12); A['S'].box(7.65, -2.45, .32, .32, .42)
+picks = [[round(v, 3) for v in A['S'].at(6.1+q, -2.55)] for q in (-.8, 0, .8)]
+orbs = [[round(v, 3) for v in A['S'].at(6.1+q, -2.55-.32)] for q in (-1, -.5, 0, .5, 1)]      # the stall's whole stock of XP orbs, in a row at the back
+train = [round(v, 3) for v in A['E'].at(6.5+.68, -2.75)]
+
+# ---------------- trees: firs in dense stands, apples in small orchards
+def free(x, z, gap):
+    if max(abs(x), abs(z)) > HALF+7: return False
+    if any(abs(x-b[0]) < b[2]+gap and abs(z-b[1]) < b[3]+gap for b in boxes): return False
+    return not (min(abs(x), abs(z)) < 3.6 and max(abs(x), abs(z)) < END+4)
+def stand(cx, cz, r, n, gap=1.75, k='tree_fir'):
+    got = []; t = 0
+    while len(got) < n and t < 4000:
+        t += 1; q = random.random()**.62*r; a = random.random()*2*pi; x, z = cx+q*cos(a), cz+q*sin(a); e = q/r; s = random.uniform(.92, 1.42)*(1-.45*e*random.random()) if k == 'tree_fir' else random.uniform(.88, 1.14)
+        if not free(x, z, 1.5) or any(hypot(x-u, z-v) < gap*(.62+.38*s) for u, v in got): continue
+        got.append((x, z)); add(k, x, z, random.uniform(0, 360), s); box(x, z, .17, .17, 5)
+for cx, cz, r, n in ((21, -25.5, 6.8, 13), (-25.5, -23, 6.8, 13), (25, 24, 6.6, 12), (-24, 25.5, 6.8, 13), (31.5, -11, 4.4, 6), (-31.5, 11, 4.4, 6), (10.5, 31.5, 4.6, 6), (-10.5, -31.5, 4.6, 6), (32, 11, 4, 5), (-32, -9.5, 4, 5), (10.5, -32, 4, 5), (-10.5, 32, 4, 5)): stand(cx, cz, r, n)
+for cx, cz, r, n in ((15.4, 15.2, 3.4, 4), (-15.2, 15.2, 3.4, 4), (-15.0, -15.0, 3.2, 3), (15.4, -15.2, 3.4, 4)): stand(cx, cz, r, n, 3.0, 'tree_apple')
+
+# ---------------- worn earth, and grass that grows where feet don't go
+dirt = []
+def patch(x, z, w, l, rot): dirt.append([round(v, 2) for v in (x, z, w, l, rot)])
+for x, z, f, L in paths: patch(x, z, 2.0, L*1.42, f)
+for n, arm in A.items():
+    patch(*arm.at(END+1.2, 0), 5.2, 5.5, random.uniform(0, 360)); patch(*arm.at(END+4, random.uniform(-1, 1)), 3.6, 4.2, random.uniform(0, 360))
+patch(*A['N'].at(11.5, -3.3), 2.6, 5, 90); patch(*stall, 4.6, 2.6, 90)
+t = 0
+while len(dirt) < 46 and t < 2000:
+    t += 1; x, z = random.uniform(-28, 28), random.uniform(-28, 28)
+    if free(x, z, 1.2) and all(hypot(x-q[0], z-q[1]) > 4.5 for q in dirt): patch(x, z, random.uniform(1.6, 3.8), random.uniform(1.6, 3.8), random.uniform(0, 360))
+def bare(x, z): return any(hypot(x-q[0], z-q[1]) < min(q[2], q[3])*.34 for q in dirt)
+for _ in range(9000):
+    if len(put.get('grass_tuft', []))+len(put.get('grass_flowers', [])) >= 1500: break
+    r = 33 if random.random() < .7 else 21; x, z = random.uniform(-r, r), random.uniform(-r, r)
+    if min(abs(x), abs(z)) < ROAD+.22 and max(abs(x), abs(z)) < END+.5 or bare(x, z): continue
+    if any(abs(x-b[0]) < b[2]+.12 and abs(z-b[1]) < b[3]+.12 for b in boxes if b[4] >= 5): continue
+    add('grass_flowers' if random.random() < .16 else 'grass_tuft', x, z, random.uniform(0, 360), random.uniform(.75, 1.35))
+for arm, side, p, q in [(A[n], s, p, q) for n, s, p, q in runs]:     # longer grass where the mower can't reach: under the fences
+    d = p+.2
+    while d < q: add('grass_tuft', *arm.at(d, side*(LINE+random.uniform(-.10, .26))), random.uniform(0, 360), random.uniform(.6, 1.0)); d += random.uniform(.35, .9)
+
+# yards: the plot was kept clear like a house until here, so the rest of the village stays put
+for g in ghosts: boxes.remove(g)
+rnd = random.Random(5)
+for x, z, r in lawns:
+    patch(x, z, 8.4, 8.4, 40)
+    for k in ('grass_tuft', 'grass_flowers'): put[k] = [p for p in put[k] if hypot(p[0]-x, p[1]-z) > 3.1]
+    for _ in range(46): a, q = rnd.random()*2*pi, r*1.02*rnd.random()**.5; add('grass_tuft', x+q*cos(a), z+q*sin(a), rnd.uniform(0, 360), rnd.uniform(.6, 1.0))
+    put['grass_tuft'] = [p for p in put['grass_tuft'] if hypot(p[0]-x, p[1]-z) > .34]; add('tree_apple', x, z, 200, 1.7); box(x, z, .29, .29, 5)      # one tall tree in the grass
+
+# ---------------- the path out of the village, on the right: a winding dirt trail through a fir wood, as long as the village is wide
+LONG = 2*END; EAST = [96.0, 13.0]                       # its length; the world reaches this far east there, and this far to each side of it
+rnd = random.Random(11); lane = lambda x: 2.6*sin((x-END)/LONG*2*pi*1.2)*min(1, (x-END)/LONG*4)
+trail = [[round(END+LONG*i/90, 2), round(lane(END+LONG*i/90), 2)] for i in range(91)]
+off = lambda x, z: min(hypot(x-a, z-b) for a, b in trail)
+for i in range(1, 91, 3):
+    (x, z), (x0, z0) = trail[i], trail[i-1]; patch(x, z+rnd.uniform(-.12, .12), rnd.uniform(4.2, 5.2), rnd.uniform(3.0, 3.6), degrees(math.atan2(z0-z, x-x0))+rnd.uniform(-5, 5)+rnd.choice((0, 180)))
+fx, fz = trail[-1]; patch(fx, fz, 7.5, 7, 20); patch(fx+.6, fz-.8, 6, 6.5, 100)         # a clearing at the far end
+pebbles = [[round(x+rnd.uniform(-.2, .2), 2), round(z+rnd.choice((-1, 1))*rnd.uniform(1.25, 1.75), 2), round(rnd.uniform(.06, .17), 2)] for x, z in trail[3:-6] for _ in range(rnd.choice((0, 1, 1, 2)))]
+benches = []
+def bench(x, z, rot=0):                                 # rot 0 faces the viewer, 180 away
+    s = 1 if rot == 0 else -1; add('bench', x, z, rot); box(x, z, .95, .25, .45); box(x, z-.21*s, .95, .06, 1.0); benches.append([round(x, 3), round(z, 3), rot])
+bench(46.0, lane(46.0)-2.3); bench(fx, fz-3.2)
+for x, z, s in ((44.3, lane(46)-2.5, .5), (47.7, lane(46)-2.5, .46), (fx-1.8, fz-3.4, .5), (fx+1.8, fz-3.4, .5)):
+    add('bush_berry' if s == .5 else 'bush_flower', x, z, rnd.uniform(0, 360), s); box(x, z, .85*s, .72*s, 1.4)
+def roomy(x, z, gap): return off(x, z) > gap and hypot(x-fx, z-fz) > 5.6 and all(hypot(x-b[0], z-b[1]) > 3 for b in benches) and not any(abs(x-b[0]) < b[2]+.9 and abs(z-b[1]) < b[3]+.9 for b in boxes)
+got = []; t = 0
+while len(got) < 92 and t < 6000:
+    t += 1; x, z = rnd.uniform(33, 82), rnd.choice((-1, 1))*(3.8+17*rnd.random()**1.25); s = rnd.uniform(.85, 1.4)
+    if roomy(x, z, 3.7) and all(hypot(x-u, z-v) > 1.9 for u, v in got): got.append((x, z)); add('tree_fir', x, z, rnd.uniform(0, 360), s); box(x, z, .17, .17, 5)
+t = n = 0
+while n < 640 and t < 9000:
+    t += 1; x, z = rnd.uniform(27, 76), rnd.uniform(-15, 15)
+    if x < 33 and abs(z) > 3.6 or off(x, z) < 1.45 or hypot(x-fx, z-fz) < 2.6 or any(abs(x-b[0]) < b[2]+.1 and abs(z-b[1]) < b[3]+.1 for b in boxes if b[4] < 5): continue
+    n += 1; add('grass_flowers' if rnd.random() < .14 else 'grass_tuft', x, z, rnd.uniform(0, 360), rnd.uniform(.75, 1.4))
+print('trail', round(sum(hypot(a[0]-b[0], a[1]-b[1]) for a, b in zip(trail, trail[1:])), 1), 'm, firs', len(got), 'nearest solid thing', round(min(hypot(max(abs(x-b[0])-b[2], 0), max(abs(z-b[1])-b[3], 0)) for x, z in trail for b in boxes), 2))
+
+# a lamp at the very end of the road's fence, where the path begins
+gate = (23.1, -2.45); add('streetlight', *gate, 0); box(*gate, .3, .3, 5); lamps.append([gate[0], 3.64, gate[1]])
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if hypot(p[0]-gate[0], p[1]-gate[1]) > .45]
+# the village's east edge: closed by a fence that turns off at the end posts, then by a thicket of firs and bushes, so the road is the only way out to the path
+rnd = random.Random(7); TURN = 17.0; near = lambda x, z, gap: any(abs(x-b[0]) < b[2]+gap and abs(z-b[1]) < b[3]+gap for b in boxes)
+for side in (-1, 1):
+    n = 8; L = (TURN-LINE)/n
+    for i in range(n): add('fence', END, side*(TURN-i*L), 270 if side < 0 else 90, 1, L/2)      # each section starts with a post; the last one meets the road's own end post
+    box(END, side*(TURN+LINE)/2, .11, (TURN-LINE)/2, 1.3)
+    for i, z in enumerate([TURN+.7+j*1.25 for j in range(12)]):                                 # thicket: firs in a zigzag, bushes filling the gaps
+        x = END+(-.55, .55)[i % 2]+rnd.uniform(-.2, .2); z *= side
+        if not near(x, z, .75): add('tree_fir', x, z, rnd.uniform(0, 360), rnd.uniform(.95, 1.35)); box(x, z, .17, .17, 5)
+        add('bush_berry' if i % 3 else 'bush_flower', END+rnd.uniform(-.15, .15), z+side*.6, rnd.uniform(0, 360), rnd.uniform(.6, .72))
+    box(END, side*(TURN+HALF+1)/2, .5, (HALF+1-TURN)/2, 1.4)
+    got = []; t = 0
+    while len(got) < 11 and t < 3000:                                                           # and a loose stand of firs behind the fence
+        t += 1; x, z = rnd.uniform(24.3, 29.5), side*rnd.uniform(5.2, 18)
+        if not near(x, z, 1.1) and all(hypot(x-u, z-v) > 2.1 for u, v in got): got.append((x, z)); add('tree_fir', x, z, rnd.uniform(0, 360), rnd.uniform(.9, 1.35)); box(x, z, .17, .17, 5)
+# the guide: blocks the road ('block': where he stands, and the line nobody passes) until you have heard two of his tips, then stands under that lamp.
+# He gives his tips in turn (up = how much higher his bubble sits, for the owl; touch = the first tip on a touch screen)
+npcs.append({'name': 'Howard', 'color': 'guide', 'size': 1.0, 'face': 270, 'route': [[23.2, -1.65]], 'home': 'path', 'up': .17, 'line': "Hello there!", 'greet': 'What would you like to learn?',
+  'block': {'at': [22.9, 0], 'line': 23.7, 'needs': 2, 'hint': 'to open the path', 'open': 'The path is open!', 'hold': 'Hey! Hold on! Hear me out, before you adventure off.', 'bye': 'Good luck, friend!'},
+  'lessons': [      # what his menu offers; 'touch' = the text for a phone
+    {'id': 0, 'title': 'Controls', 'text': "Walk with W A S D, and hold Shift to run. Space jumps. E talks, opens doors and bonks. M opens the menu. Drag the mouse to look around.",
+     'touch': "Push the stick to walk, and all the way up to run. Drag anywhere else to look around. The buttons jump, bonk, talk and open doors."},
+    {'id': 1, 'title': 'Acquiring Toys', 'text': "Want toys of your own? Beat wild ones on the path. They drop scrap and instructions. Then pick Craft in the menu to build one."},
+    {'id': 2, 'title': 'Battles', 'text': "Touch a toy to start a battle, or bonk it first for a free hit. Each round, fight or send a toy. Rat soldiers are tougher, but they pay gold for the market stall."}]})
+# and again at the path's end, under a lamp of his own (nobody ever explains how he got there). He explains the types: keep his words in step with BEATS and TEAM in game_state.gd.
+post2 = (72.0, 4.75); lamp2 = (72.35, 5.35)      # just inside the station's fence
+add('streetlight', *lamp2, 180); box(*lamp2, .3, .3, 5); lamps.append([lamp2[0], 3.64, lamp2[1]])
+npcs.append({'name': 'Howard', 'color': 'guide', 'size': 1.0, 'face': 270, 'route': [list(post2)], 'home': 'path', 'up': .17, 'line': "Hello again!", 'greet': "How did I get here first? I took the scenic route. Now, where was I?",
+  'block': {'at': [71.8, 2.5], 'line': 72.6, 'face': 180, 'needs': 2, 'hint': 'to pass', 'open': 'The way is open!', 'hold': 'Oh, yeah, I forgot something!', 'bye': 'Good luck, friend!'},
+  'lessons': [{'id': 3, 'title': 'Type Matchups', 'text': "Wood cracks Glass, Glass cuts Paper, Paper wraps up Plush, Plush jams Tin, and Tin saws Wood. The winning type hits 25% harder. Toy owners, like you and the rat soldiers, have no strength or weakness."},
+    {'id': 4, 'title': 'Same Type Bonuses', 'text': "Toys of one type in your party boost each other. Wood gains Defense, Tin Attack, Paper Speed, Plush Health and Glass Luck. It costs a little of something else, though, so don't lean on one material too much!"}]})
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if hypot(p[0]-lamp2[0], p[1]-lamp2[1]) > .45]
+
+# ---- Pine Block Station (models: station.py). From west to east: fence with one gap and the name sign, a cobbled square with a brown house on it, the station facing that house,
+# the platform behind it, the train on its track (z = along the track). The train closes off the east side; the track runs on into the wood.
+GAP2, FX = (.6, 4.4), 70.9; rnd = random.Random(21); ST = (88.4, -2.0); PLAT = {'x0': 90.6, 'x1': 94.2, 'z0': -12.0, 'z1': 10.5, 'slope': 0, 'top': .45}; STEPS = [(3.10, 5.55), (-9.60, -7.10)]; RUN = 1.35; TRACK = 96.0; HOME = (75.0, -6.0)
+gone = [p for p in put['tree_fir'] if p[0] > FX-1.3 and (abs(p[1]) < 12.6 or p[0] < FX+1.3)]
+put['tree_fir'] = [p for p in put['tree_fir'] if p not in gone]; at_ = {(p[0], p[1]) for p in gone}; boxes[:] = [q for q in boxes if (q[0], q[1]) not in at_ or q[2] != .17]
+for a_, b_, rot in ((-13.4, GAP2[0], 270), (13.4, GAP2[1], 90)):                                 # each section starts with a post; one more closes the gap
+    n = max(1, round(abs(b_-a_)/2)); L_ = (b_-a_)/n
+    for i in range(n): add('fence', FX, a_+i*L_, rot, 1, abs(L_)/2)
+    add('fence_post', FX, b_, rot); box(FX, (a_+b_)/2, .11, abs(b_-a_)/2+.1, 1.3)
+add('house_station', *ST, 270); box(*ST, 2.25, 5.05, 6); box(ST[0]-2.4, ST[1], .2, 1.85, 6)
+add('house_lodge', *HOME, 90); box(HOME[0], HOME[1], 3.09, 4.0, 6)
+for q in (-1, 1): box(HOME[0]+3.81, HOME[1]+q*1.7, .55, .75, 1.4)                                # its porch
+# STEPS = z from, to: a flight of steps up to the platform on either side of the station; their slope is RUN long
+raised = [PLAT]+[{'x0': PLAT['x0'], 'x1': PLAT['x0']+.05, 'z0': a, 'z1': b, 'slope': RUN, 'top': PLAT['top']} for a, b in STEPS]
+for a, b in ((PLAT['z0'], STEPS[1][0]), (STEPS[0][1], PLAT['z1'])): box(PLAT['x0']+.05, (a+b)/2, .05, (b-a)/2, PLAT['top'])      # you can't walk up its straight edges
+for z in (PLAT['z0']+.05, PLAT['z1']-.05): box((PLAT['x0']+PLAT['x1'])/2, z, (PLAT['x1']-PLAT['x0'])/2, .05, PLAT['top'])
+for z in (STEPS[0][0], STEPS[0][1], STEPS[1][0], STEPS[1][1]): box(PLAT['x0']-.42, z, .53, .04, 1.3)      # handrails
+add('platform', PLAT['x1'], (PLAT['z0']+PLAT['z1'])/2); add('train', TRACK, 0); box(TRACK, -.4, 1.75, 13.6, 6)
+for i in range(37): add('track', TRACK, (i-18)*2.4)
+add('station_sign', 71.7, -1.05, 270); box(71.7, -1.05, .2, 1.6, 2.6)
+box(91.95, -10.7, .5, 1.1, 1.3)                                                                   # trunks on the platform (part of its model)
+cob = [(70.6, 79.5, .9, 4.1), (79.5, 86.35, -9.7, 6.0), (86.35, 90.6, 3.05, 5.6), (86.35, 90.6, -9.7, -7.05), (83.2, 86.35, 6.0, 8.2), (86.35, 89.0, 5.6, 8.2), (79.5, 82.95, 6.0, 8.6)]      # the road in, the square, the way to the steps on each side, a nook for the shop stall
+for x, z in ((78.9, 5.3), (80.6, -9.2)): add('streetlight', x, z, 0); box(x, z, .3, .3, 5); lamps.append([x, 3.64, z])
+for x, z in ((91.35, 8.9), (91.35, -11.3)): add('streetlight', x, z, 0, y=PLAT['top']); box(x, z, .3, .3, 5); lamps.append([x, round(3.64+PLAT['top'], 2), z])
+for q in (-1, 1): add('wall_lamp', ST[0]-2.55, ST[1]+q*1.08, 270, y=2.02); lamps.append([round(ST[0]-2.99, 2), 2.02, ST[1]+q*1.08])      # either side of the door (low lamps: see village.gd)
+STALL2 = {'x': 87.4, 'z': 7.2, 'hx': 1.2, 'hz': .5, 'top': .8}; add('shop_stall', STALL2['x'], STALL2['z'], 180); box(STALL2['x'], STALL2['z'], STALL2['hx'], STALL2['hz'], STALL2['top']); bench(84.6, 7.2, 180)
+bench(82.6, -9.15)
+for x, z, s, k_ in ((85.55, 1.75, .46, 'bush_flower'), (85.55, -5.75, .46, 'bush_flower'), (78.7, -1.4, .46, 'bush_berry'), (74.4, 5.1, .46, 'bush_berry')): add(k_, x, z, rnd.uniform(0, 360), s); box(x, z, .85*s, .72*s, 1.4)
+for x, z, s in ((73.4, 8.2, 1.1), (77.2, 8.3, .95), (85.6, -12.0, .95)): add('tree_apple', x, z, rnd.uniform(0, 360), s); box(x, z, .17, .17, 5)
+def kerbs(x0, z0, x1, z1):                                                                       # a row of stones between two points
+    d = hypot(x1-x0, z1-z0); n = max(1, round(d/2))
+    for i in range(n): add('kerb', x0+(x1-x0)*i/n, z0+(z1-z0)*i/n, degrees(math.atan2(z0-z1, x1-x0)), 1, d/n/2)
+for q in ((71.1, .85, 79.4, .85), (71.1, 4.15, 79.4, 4.15), (79.45, 4.15, 79.45, 8.65), (83.05, 6.3, 83.05, 8.25), (83.05, 8.25, 89.05, 8.25), (89.05, 8.25, 89.05, 5.65), (79.45, -9.75, 89.5, -9.75), (79.45, -9.75, 79.45, -7.3), (79.45, -4.7, 79.45, .85)): kerbs(*q)
+# ---- the second path: out of the square on the right (as you come in), as long as the first, through a wood of its own to a tree line. A fence closes that side of the station
+SOUTH = {'x0': 68.0, 'x1': 93.5, 'z0': 10.9, 'z1': 58.0}; GAP3 = (79.4, 83.0); Z0 = 8.3        # the world there; the opening in the fence; where the path starts
+lane2 = lambda z: 81.2-2.8*sin((z-Z0)/LONG*2*pi*1.15)*min(1, (z-Z0)/LONG*4)
+trail2 = [[round(lane2(Z0+LONG*i/90), 2), round(Z0+LONG*i/90, 2)] for i in range(91)]; off2 = lambda x, z: min(hypot(x-a, z-b) for a, b in trail2); ex, ez = trail2[-1]
+for a_, b_ in ((FX, GAP3[0]), (GAP3[1], 94.0)):
+    n = round((b_-a_)/2); L_ = (b_-a_)/n
+    for i in range(n): add('fence', a_+i*L_, SOUTH['z0'], 0, 1, L_/2)
+    add('fence_post', b_, SOUTH['z0'], 0); box((a_+b_)/2, SOUTH['z0'], (b_-a_)/2+.1, .11, 1.3)
+gone2 = {(p[0], p[1]) for p in put['tree_fir'] if p[0] > 60 and (off2(p[0], p[1]) < 4.2 or p[0] > FX-.6 and 9.5 < p[1] < 12.2)}; put['tree_fir'] = [p for p in put['tree_fir'] if (p[0], p[1]) not in gone2]
+boxes[:] = [q for q in boxes if (q[0], q[1]) not in gone2 or q[2] != .17]
+keep_ = list(boxes)                                                                              # nothing grows on the track, the platform and the cobbles
+boxes += [[x, z, 2.7, .6, 1] for x, z in trail2[4:]]
+boxes += [[TRACK, 0, 2.3, 60, 1], [92.4, -.75, 2.6, 12.0, 1]]+[[(a+b)/2, (c+d)/2, (b-a)/2, (d-c)/2, 1] for a, b, c, d in cob]
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if p[0] < 70 or not near(p[0], p[1], .15)]
+got = [(p[0], p[1]) for p in put['tree_fir'] if p[0] > 66]; wood_, solid = [], []
+def firs_in(n, x0, x1, z0, z1, gap=2.2):                                                         # firs all around, so nobody sees where the world ends (no shadows: see "ring")
+    t = k_ = 0
+    while k_ < n and t < 3000:
+        t += 1; x, z = rnd.uniform(x0, x1), rnd.uniform(z0, z1)
+        if all(hypot(x-u, z-v) > gap for u, v in got) and not near(x, z, .9): k_ += 1; got.append((x, z)); wood_.append([round(x, 2), round(z, 2), round(rnd.uniform(0, 360), 1), round(rnd.uniform(1.0, 1.45), 2), 1]); solid.append([round(x, 3), round(z, 3), .17, .17, 5])
+firs_in(10, 72.5, 88, 12.0, 17.5); firs_in(4, 86, 92.5, 15.2, 19); firs_in(9, 72.5, 86, -17.5, -11.6); firs_in(4, 86, 92.5, -20, -16.2); firs_in(26, 99.0, 105, -20, 20)
+for s in (-1, 1): firs_in(9, 98.7, 102.5, *sorted((s*20, s*42))); firs_in(9, 90, 93.4, *sorted((s*17, s*42)))
+del boxes[-len(cob)-2:-len(cob)]; firs_in(4, 93.5, 98.5, 45, 49, 1.5); firs_in(4, 93.5, 98.5, -49, -45, 1.5)
+boxes += [[TRACK, 0, 1.9, 60, 1], [92.4, -.75, 1.9, 11.4, 1]]
+patches = [['dirt', 70.3, 2.4, 2.6, 2.0, .013, 0]]+[['cobble', round((a+b)/2, 3), round((c+d)/2, 3), round((b-a)/2, 3), round((d-c)/2, 3), .024, 2.1] for a, b, c, d in cob]      # same form as "floor" below
+t = n = 0
+while n < 170 and t < 5000:
+    t += 1; x, z = rnd.uniform(71.3, 91), rnd.uniform(-12.8, 12.8)
+    if near(x, z, .15): continue
+    n += 1; add('grass_flowers' if rnd.random() < .2 else 'grass_tuft', x, z, rnd.uniform(0, 360), rnd.uniform(.75, 1.35))
+boxes[:] = keep_+solid
+# its wood: firs with shadows beside the path, bushes at its foot, a tree line at the end, and firs without shadows further out
+rnd = random.Random(43); got = [(p[0], p[1]) for p in put['tree_fir'] if p[0] > 55]+[(p[0], p[1]) for p in wood_]; k_ = t = 0
+end_ = (ex+3.3, ez-.6); bench(*end_, 180)                                                        # a bench to rest on, looking back up the path
+def fir2(x, z, s, sunny):                                                                        # the ones on the sunny side cast no shadow, or the low sun would never reach the path
+    wood_.append([round(x, 2), round(z, 2), round(rnd.uniform(0, 360), 1), round(s, 2), 1]) if sunny else add('tree_fir', x, z, rnd.uniform(0, 360), s); box(x, z, .17, .17, 5)
+while k_ < 58 and t < 6000:
+    t += 1; x, z = rnd.uniform(69, 92.5), rnd.uniform(13, 54)
+    if off2(x, z) > 4.3 and hypot(x-end_[0], z-end_[1]) > 2.6 and hypot(x-ex, z-ez) > 4.6 and all(hypot(x-u, z-v) > 1.9 for u, v in got) and not near(x, z, .9): k_ += 1; got.append((x, z)); fir2(x, z, rnd.uniform(.9, 1.4), x < lane2(z))
+for i in range(17):                                                                              # the tree line: firs in a zigzag, bushes in the gaps
+    x, z = 69+i*1.5+rnd.uniform(-.2, .2), 56.2+.9*(i % 2)+rnd.uniform(-.15, .15); got.append((x, z)); fir2(x, z, rnd.uniform(1.05, 1.4), True)
+    if i % 2: add('bush_berry' if i % 4 == 1 else 'bush_flower', x, 55.9, rnd.uniform(0, 360), .62)
+box((SOUTH['x0']+SOUTH['x1'])/2, 56.3, (SOUTH['x1']-SOUTH['x0'])/2, .45, 1.4)
+def far_firs(n, x0, x1, z0, z1):
+    k_ = t = 0
+    while k_ < n and t < 3000:
+        t += 1; x, z = rnd.uniform(x0, x1), rnd.uniform(z0, z1)
+        if all(hypot(x-u, z-v) > 2.1 for u, v in got) and not near(x, z, .9): k_ += 1; got.append((x, z)); wood_.append([round(x, 2), round(z, 2), round(rnd.uniform(0, 360), 1), round(rnd.uniform(1.05, 1.5), 2), 1])
+far_firs(34, 58, 67.6, 21.5, 66); far_firs(26, 68, 94, 58.4, 68); far_firs(14, 98.8, 104, 42, 66)
+k_ = t = 0
+while k_ < 330 and t < 6000:                                                                     # grass, thickest along its edges
+    t += 1; z = rnd.uniform(11.5, 55); x = lane2(z)+rnd.choice((-1, 1))*(1.5+9*rnd.random()**2)
+    if off2(x, z) < 1.45 or hypot(x-ex, z-ez) < 2.4 or not 69 < x < 93 or near(x, z, .1): continue
+    k_ += 1; add('grass_flowers' if rnd.random() < .16 else 'grass_tuft', x, z, rnd.uniform(0, 360), rnd.uniform(.75, 1.4))
+for i in range(12): z = min(Z0+1.7+i*4.0, ez-.6); patches.append(['dirt', round(lane2(z), 2), round(z, 2), 2.2, 3.1, .010+.003*(i % 3), 0])      # worn earth; the pieces overlap
+patches += [['dirt', round(ex, 2), round(ez, 2), 3.4, 3.2, .019, 0], ['turf', 29.0, 72.0, 81.0, 20.0, 0, 2.3]]                                   # a clearing at its end; more ground, as the big piece stops at z = 52
+# their story, the same in both games: they bar the way until they get the letter that Post has for them
+ORDERS = {'line': 9.9, 'rats': [[80.35, 10.75], [82.05, 10.75]], 'names': ['Rat Soldier', 'Rat Soldier'], 'from': 'Post', 'clear': 14.0,
+  'halt': ["Halt! Nobody passes until our new orders come. Post might have them. He works on the train platform.", "Our orders are days late. Go and ask Post! He works up on the train platform."],
+  'letter': "A paper dove dropped this letter in my box. It's for the two rat soldiers. Would you take it to them?", 'got': 'You have a letter for the rat soldiers',
+  'thanks': "Thank you for making my delivery! Any little bit helps.", 'gift': 5, 'gave': 'You got 5 gold',      # once, when you come back to him
+  'again': "The rat soldiers are just past the square, on the path into the wood.", 'read': "New orders! \"Nobody passes without a duel. One at a time!\" It's from our pal at the tree line.",
+  'fight': 'Beat both rat soldiers to open the path', 'duel': ["Orders are orders. En garde!", "Not so fast! It's my turn. En garde!"],
+  'lost': ["You win! I'm off to the tree line!", "Retreat! Wait for me!"], 'open': 'The path is open!',
+  'stop': "Halt! Nobody gets into these trees.", 'last': "So you got past my two pals. En garde!", 'brings': [['windup_rat'], ['windup_rat'], ['windup_rat', 'cannon']], 'hide': "We did our best. He's next!", 'end': "Everybody into the trees!", 'gone': 'The rat soldiers ran away!',
+  # the goal line is switched off for now (user); to bring it back: 'goals': ['Find Post up on the platform', 'To: Rat Soldiers']
+  # what the line on the screen says until then, from which x on, and the middle of the platform's steps
+  'goals': [], 'near': 70, 'steps': [89.5, 4.3]}
+# the third soldier waits at the end of the path; the other two run to him when they are beaten
+e_ = ez-2.4; ORDERS['ends'] = [[round(lane2(e_)-1.3, 2), round(e_+1.0, 2)], [round(lane2(e_)+1.3, 2), round(e_+1.0, 2)], [round(lane2(e_), 2), round(e_, 2)]]
+bad2 = [q for q in ORDERS['rats']+ORDERS['ends'] if any(abs(q[0]-b[0]) < b[2]+.4 and abs(q[1]-b[1]) < b[3]+.4 for b in boxes)]
+print('second path', round(sum(hypot(a[0]-b[0], a[1]-b[1]) for a, b in zip(trail2, trail2[1:])), 1), 'm, first', round(sum(hypot(a[0]-b[0], a[1]-b[1]) for a, b in zip(trail, trail[1:])), 1), 'm; clear of solid things by', round(min(hypot(max(abs(x-b[0])-b[2], 0), max(abs(z-b[1])-b[3], 0)) for x, z in trail2 for b in boxes), 2), 'blocked', bad2)
+npcs.append({'name': 'Sorrel', 'color': 'red', 'size': 1.0, 'face': 20, 'route': [[84.75, -8.9]], 'line': "The next train? Any minute now. It's always any minute.", 'home': 'station'})
+# Marbles has a small clearing of his own beside Station Lane South, well before the third soldier: firs and bushes around it, worn earth, a bench
+MB = (round(lane2(39.5)-4.7, 2), 39.5); mb_ = [p for p in wood_+put['tree_fir'] if hypot(p[0]-MB[0], p[1]-MB[1]) < 3.3 or MB[0]-1.2 < p[0] < MB[0]+4 and -6.2 < p[1]-MB[1] < 3]      # open towards whoever comes down the path
+for l_ in (wood_, put['tree_fir']): l_[:] = [p for p in l_ if p not in mb_]
+boxes[:] = [q for q in boxes if q[2] != .17 or not any(hypot(q[0]-p[0], q[1]-p[1]) < .02 for p in mb_)]
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if hypot(p[0]-MB[0], p[1]-MB[1]) > 2.1]
+r2 = random.Random(8); patches += [['dirt', MB[0]-.1, MB[1], 2.7, 2.5, .0175, 0], ['dirt', MB[0]+2.4, MB[1], 1.7, 1.5, .0182, 0]]; bench(MB[0]+.1, MB[1]+2.05, 180)
+for i, a in enumerate((118, 146, 180, 212, 240)): x, z = MB[0]+2.55*cos(radians(a)), MB[1]-2.55*sin(radians(a)); add('bush_flower' if i % 2 else 'bush_berry', x, z, r2.uniform(0, 360), .55); box(x, z, .45, .4, 1.4)
+fx_ = [(p[0], p[1]) for p in wood_+put['tree_fir']]; n_ = 0
+for a in range(130, 300, 20):                                                                    # firs close the gaps behind it
+    x, z = MB[0]+3.75*cos(radians(a)), MB[1]-3.75*sin(radians(a))
+    if all(hypot(x-u, z-v) > 1.35 for u, v in fx_): n_ += 1; fx_.append((x, z)); wood_.append([round(x, 2), round(z, 2), round(r2.uniform(0, 360), 1), round(r2.uniform(1.0, 1.3), 2), 1]); box(x, z, .17, .17, 5)
+print('Marbles at', MB, 'firs taken out', len(mb_), 'put in', n_)
+# he owns toys and battles for fun (friend.py, village/friends.gd). A 'duel' in the menu = a friendly battle; it pays gold the first time only, and everybody is fixed up afterwards
+npcs.append({'name': 'Marbles', 'color': 'friend', 'size': .92, 'face': 90, 'route': [[MB[0]-.75, MB[1]]], 'line': "Come back when you want to play!", 'home': 'station',
+  'greet': "Hello! I'm Marbles. I collect toys too! How about a friendly battle? No hard feelings, whoever wins.", 'again': "You're back! My toys are all wound up. One more friendly battle?",
+  'lessons': [{'title': "Let's play!", 'duel': 1}], 'leave': 'Not now',
+  'duel': {'species': 'friend', 'brings': ['train', 'golem'], 'ready': "Hooray! May the best toys win!", 'win': "Well played! That gold is for you. Come back any time!", 'more': "You win again! I'm learning a lot from you.", 'lose': "Good game! I fixed everybody up. Want to try again?", 'run': "That's all right. Maybe later!"}})
+add('marble_ring', MB[0]-.25, MB[1]-1.1, 0, y=.026)
+# Post and his box (post.py), at the top of the steps. 'hat' = what he wears on it
+add('post_box', 91.2, 2.05, 40, y=PLAT['top']); box(91.2, 2.05, .40, .40, 1.75)
+npcs.append({'name': 'Post', 'color': 'blue', 'size': .96, 'face': 30, 'route': [[92.15, 1.75]], 'line': "Every letter gets there in the end!", 'home': 'station', 'y': PLAT['top'], 'hat': 'post_letter'})
+# at the other end of the path, across the road from Howard: the village's own name sign, for whoever comes in from the path
+VS = (23.55, 3.55); clear_ = [p for p in put['tree_fir'] if 22.7 < p[0] < 28.5 and 0 < p[1] < 6.4]; put['tree_fir'] = [p for p in put['tree_fir'] if p not in clear_]; at_ = {(p[0], p[1]) for p in clear_}; boxes[:] = [q for q in boxes if (q[0], q[1]) not in at_ or q[2] != .17]
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if abs(p[0]-VS[0]) > .3 or abs(p[1]-VS[1]) > 1.7]
+add('village_sign', *VS, 90); box(*VS, .2, 1.6, 2.6); print('village sign: firs taken out', len(clear_))
+# beside the way out to Station Lane South, just inside the fence: the station's name for whoever comes up the lane, the lane's name for whoever leaves
+LS = (84.95, 9.65); hide_ = [p for p in wood_ if 83.4 < p[0] < 86.6 and 11 < p[1] < 13.4]; wood_[:] = [p for p in wood_ if p not in hide_]; boxes[:] = [q for q in boxes if q[2] != .17 or not any(hypot(q[0]-p[0], q[1]-p[1]) < .02 for p in hide_)]     # a fir that hid the sign; print('lane sign: firs taken out', len(hide_))
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if abs(p[0]-LS[0]) > 1.7 or abs(p[1]-LS[1]) > .3]
+add('lane_sign', *LS, 0); box(*LS, 1.6, .2, 2.6)
+print('station: firs taken out', len(gone), 'put in', len(wood_))
+
+# ---- a wood all around the village: two staggered rows of firs along the edge of the world. They cast no shadows, or the low sun would leave the village in the dark
+rnd = random.Random(31); ring = []; firs = [(p[0], p[1]) for p in put['tree_fir']]
+for r_, step, wob in ((31.6, 2.9, .9), (36.0, 3.7, 1.1)):
+    n = round(2*r_/step)
+    for side in range(4):
+        for i in range(n):
+            u = -r_+2*r_*(i+.5)/n+rnd.uniform(-.7, .7); q = r_+rnd.uniform(-wob, wob); x, z = ((u, -q), (q, u), (-u, q), (-q, -u))[side]
+            if side == 1 and abs(z) < 15 or any(hypot(x-a, z-b) < 2.3 for a, b in firs) or near(x, z, .7): continue      # the east side opens onto the path and its own wood
+            firs.append((x, z)); ring.append([round(x, 2), round(z, 2), round(rnd.uniform(0, 360), 1), round(rnd.uniform(1.05, 1.5)+(.15 if r_ > 33 else 0), 2), 1])
+            if r_ < 33: box(x, z, .17, .17, 5)
+ring += wood_; print('ring', len(ring))
+
+# ---- the station's waiting room (station_inside.py): far away in the same world. Its front (the square's side) is +z, the platform's side -z, just like the door you came in by
+IN = {'x': 320, 'z': 0, 'hx': 5.5, 'hz': 3.5, 'tall': 4}
+for x, z, hx, hz, top in ((-6.3, -1.4, 3.15, 2.1, 2.8), (-4.45, 2.35, .8, .5, 1.5), (4.75, -.35, .8, 1.0, 2.0), (2.3, -.1, .39, .70, .5), (4.95, -2.95, .28, .28, 1.3), (4.95, 2.95, .28, .28, 1.3)): box(IN['x']+x, IN['z']+z, hx, hz, top)      # ticket office, luggage, stove, coffee table, pots
+bench(IN['x']+3.0, IN['z']-3.12); bench(IN['x']+3.0, IN['z']+3.12, 180)
+for z in (-2.95, 2.95): add('tree_fir', IN['x']+4.95, IN['z']+z, 40*z, .21, 1, .36)
+# 'pin' = stays exactly where he is (behind his counter, inside its solid box); 'roam' = wanders about freely in here: x and z from, x and z to
+npcs.append({'name': 'Stub', 'color': 'green', 'size': 1.0, 'face': 90, 'route': [[IN['x']-3.95, IN['z']-1.4]], 'line': "No tickets today. I've only just got them all sorted.", 'home': 'inside', 'y': .5, 'pin': 1})
+npcs.append({'name': 'Fidget', 'color': 'blue', 'size': .96, 'face': 200, 'route': [[IN['x']+.9, IN['z']-1.7]], 'line': "If I stop pacing, I'll miss the train. That's how it works.", 'home': 'inside', 'roam': [IN['x']-2.2, IN['z']-2.1, IN['x']+4.2, IN['z']+2.1]})
+lamps += [[IN['x'], 2.92, IN['z']-.2], [IN['x']+2.3, 2.92, IN['z']-.1]]
+
+# ---- the log house on the station's square (house_inside.py), further off still. Its only door is in the front wall (+z)
+HM = {'x': 440, 'z': 0, 'hx': 4.3, 'hz': 3.2, 'tall': 3.5}
+for x, z, hx, hz, top in ((-1.75, -2.68, .85, .34, .8), (-1.75, -2.12, .22, .22, .9), (-3.56, -1.82, .56, 1.10, .6), (-3.56, -.42, .49, .26, .5), (-3.92, 1.45, .27, .80, 2.2), (-3.72, 2.70, .28, .28, 1.3), (4.0, 2.0, .20, .70, 2.1), (2.2, 1.75, .52, .52, .75), (1.42, 1.75, .22, .22, .9), (2.98, 1.75, .22, .22, .9), (3.80, -.75, .28, .95, .45), (4.05, -.75, .08, .95, 1.0), (1.7, -2.82, .98, .42, 3.5), (.57, -2.80, .24, .24, .4)): box(HM['x']+x, HM['z']+z, hx, hz, top)      # desk and its chair, bed, trunk, dresser, pot, bookcase, table, two chairs, settee, fireplace, firewood
+benches.append([HM['x']+3.80, HM['z']-.75, 270]); add('tree_fir', HM['x']-3.72, HM['z']+2.70, 120, .19, 1, .36)      # you can sit on the settee
+lamps += [[HM['x'], 2.60, HM['z']-.1], [HM['x']+1.7, .75, HM['z']-2.2]]                               # the hanging lamp, the fire
+# 'ways' = its doors, and the 'in' of the house door each of them belongs to
+ROOMS = [{**IN, 'model': 'station_inside', 'ways': {'Front': 'Front', 'Back': 'Back'}}, {**HM, 'model': 'house_inside', 'ways': {'Front': 'Home'}}]
+
+# ---- battle screens: small stages far from everything, made of the same pieces, and the only thing drawn during a battle.
+# 'from' = used for battles that start east of this x (the last one that fits). Middle of the fight = 0, 0. The cameras stand at (0, +4) and,
+# on an upright phone, (-5.5, +4.4), so nothing may stand near them: scenery goes behind (z < -2.4) and to the right (x > 5).
+# floor: [material, x, z, half x, half z, height, metres per texture tile (0 = one picture)]
+def scene(name, start, floor, build):
+    global put; keep, put = put, {}; build(random.Random(3)); arenas.append({'name': name, 'from': start, 'floor': floor, 'put': put}); put = keep
+def tufts(rnd, n, zs):
+    for _ in range(n): add('grass_flowers' if rnd.random() < .2 else 'grass_tuft', rnd.uniform(-8, 9), rnd.uniform(*zs), rnd.uniform(0, 360), rnd.uniform(.7, 1.2))
+def at_village(rnd):
+    for i in range(11): add('fence', -10+i*2, -2.7, 0)
+    add('fence_post', 12, -2.7, 0); add('house_cottage', -4.6, -9.6, 0); add('house_round', 4.2, -10.4, 0); add('house_lodge', 14.5, -8.5, 320); add('streetlight', 1.0, -3.4, 0)
+    for x, z, s in ((-.4, -9, 1.0), (9, -6.5, 1.05), (-10.5, -8, 1.1)): add('tree_apple', x, z, rnd.uniform(0, 360), s)
+    for x in (-3.4, -1.7, 3.2, 5): add('bush_flower' if x < 0 else 'bush_berry', x, -3.5, rnd.uniform(0, 360), .5)
+    tufts(rnd, 34, (-3.1, -2.4))
+def at_path(rnd):
+    for x, z, s in ((-9, -5.5, 1.2), (-6.4, -7.4, 1.35), (-4.2, -5.2, 1.0), (-2.2, -8, 1.3), (.6, -6, 1.05), (3.2, -7.6, 1.35), (5.3, -5, 1.1), (7.6, -6.8, 1.25), (9, -3, 1.1), (11.5, -5.4, 1.35), (10.8, 0, 1.2)): add('tree_fir', x, z, rnd.uniform(0, 360), s)
+    for x, z in ((-2.4, -3.7), (2.6, -3.9), (6.9, -2.6)): add('bush_berry', x, z, rnd.uniform(0, 360), .55)
+    tufts(rnd, 44, (-4.6, -1.9))
+def at_station(rnd):
+    add('house_station', -.5, -8.4, 0); [add('wall_lamp', -.5+q*1.08, -5.85, 0, y=2.02) for q in (-1, 1)]; add('streetlight', -6.6, -3.6, 0); add('streetlight', 5.6, -3.6, 0); add('bench', 2.9, -4.3, 0)
+    for i in range(10): add('kerb', -10+i*2, -2.75, 0)
+    for x, z, s in ((-9.5, -8, 1.3), (-12, -5, 1.2), (8.2, -8.5, 1.3), (10.5, -6, 1.2), (12, -2.5, 1.3)): add('tree_fir', x, z, rnd.uniform(0, 360), s)
+    for x in (-4.3, 5.0): add('bush_flower', x, -5.0, rnd.uniform(0, 360), .5)
+    tufts(rnd, 26, (-3.6, -2.95))
+arenas = []; TURF = ['turf', 0, 0, 80, 80, 0, 2.3]
+scene('village', -999, [TURF, ['cobble', 0, 0, 60, 2.1, .02, 2.1]], at_village)
+scene('path', END, [TURF, ['dirt', -4.6, .1, 3.9, 2.7, .012, 0], ['dirt', 4.7, -.1, 3.9, 2.7, .015, 0], ['dirt', 0, 0, 3.8, 2.9, .018, 0]], at_path)
+scene('station', FX, [TURF, ['cobble', 0, 14.7, 30, 17.4, .02, 2.1]], at_station)
+# doors, seen from the house: wall = the door's face, front = edge of the doorstep, top / hw = its height and half width, stand = where E works
+DOOR = {'house_cottage': (2.325, 3.075, .2, .9, 3.0), 'house_lodge': (2.725, 4.15, .25, .95, 3.9), 'house_round': (2.45, 3.725, .2, .75, 3.6), 'house_station': (2.67, 3.33, .15, 1.0, 3.3)}
+doors = [{'house': k, 'at': p[:2], 'rot': p[2], **dict(zip(('wall', 'front', 'top', 'hw', 'stand'), v))} for k, v in DOOR.items() for p in put[k]]
+for d in doors:
+    if d['at'] == list(HOME): d['in'] = 'Home'
+# the station has a room of its own ('in' = which of its doors this one leads to; all other doors: the test room), and a door at the back, on the platform
+doors[-1]['in'] = 'Front'; doors.append({'house': 'house_station', 'at': list(ST), 'rot': 90, 'wall': 2.315, 'front': 9, 'top': PLAT['top'], 'hw': 0, 'stand': 3.15, 'leaf': 'StationRearDoor', 'in': 'Back'})
+
+json.dump({'rooms': ROOMS, 'ring': ring, 'raised': raised, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'south': SOUTH, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
+bad = [(n['name'], r) for n in npcs for r in n['route'] if any(abs(r[0]-b[0]) < b[2]+.3 and abs(r[1]-b[1]) < b[3]+.3 for b in boxes)]
+print({k: len(v) for k, v in put.items()}, 'boxes', len(boxes), 'dirt', len(dirt), 'npcs', len(npcs), 'blocked npcs', bad)
+hs = [b for b in boxes if b[4] == 6]; print('house overlaps', [(i, j) for i in range(len(hs)) for j in range(i) if abs(hs[i][0]-hs[j][0]) < hs[i][2]+hs[j][2] and abs(hs[i][1]-hs[j][1]) < hs[i][3]+hs[j][3]])
+# quick map to look at
+try:
+    s = 12; L = HALF+4; W = lambda v: round((v+L)*s, 1); C = {'house_cottage': '#e8c33a', 'house_lodge': '#7a4a22', 'house_round': '#2a59b5', 'tree_fir': '#0d5232', 'tree_apple': '#66a32c', 'bush_berry': '#a32', 'bush_flower': '#e78bb0', 'streetlight': '#fb0'}
+    R = {'tree_fir': 1.9, 'tree_apple': 2, 'bush_berry': .5, 'bush_flower': .5, 'streetlight': .4}; o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{2*L*s}" height="{2*L*s}"><rect width="100%" height="100%" fill="#a9c48a"/>']
+    for q in dirt: o.append(f'<ellipse cx="{W(q[0])}" cy="{W(q[1])}" rx="{q[2]*s/2*.8}" ry="{q[3]*s/2*.8}" transform="rotate({-q[4]} {W(q[0])} {W(q[1])})" fill="#b8925f"/>')
+    for hx, hz in ((ROAD, END), (END, ROAD)): o.append(f'<rect x="{W(-hx)}" y="{W(-hz)}" width="{2*hx*s}" height="{2*hz*s}" fill="#888"/>')
+    for b in boxes: o.append(f'<rect x="{W(b[0]-b[2])}" y="{W(b[1]-b[3])}" width="{2*b[2]*s}" height="{2*b[3]*s}" fill="{"#fff" if b[4] == 1.3 else "#543"}"/>')
+    for k_, v in put.items():
+        if k_ in R: o += [f'<circle cx="{W(p[0])}" cy="{W(p[1])}" r="{R[k_]*p[3]*s}" fill="{C[k_]}" fill-opacity=".7"/>' for p in v]
+        elif k_ in C: o += [f'<circle cx="{W(p[0])}" cy="{W(p[1])}" r="20" fill="{C[k_]}"/><line x1="{W(p[0])}" y1="{W(p[1])}" x2="{W(p[0]+4*sin(radians(p[2])))}" y2="{W(p[1]+4*cos(radians(p[2])))}" stroke="red" stroke-width="3"/>' for p in v]
+    for q in npcs: o.append('<polyline fill="none" stroke="#f0f" stroke-width="3" points="'+' '.join(f'{W(a)},{W(b)}' for a, b in q['route'])+f'"/><circle cx="{W(q["route"][0][0])}" cy="{W(q["route"][0][1])}" r="5" fill="#f0f"/>')
+    import sys; open(sys.argv[1], 'w').write('\n'.join(o)+'</svg>')
+except IndexError: pass

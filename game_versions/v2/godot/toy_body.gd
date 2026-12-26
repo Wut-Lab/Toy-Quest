@@ -1,0 +1,116 @@
+extends Node3D
+## The visible part of a creature. Plays the model's own clips when it has them (the rat);
+## toys without clips (the train) get simple bounces and tilts made here.
+## Moves: Idle, Walk, Attack, Hit, Defeat.
+
+var species := ""
+var anim: AnimationPlayer
+var pivot: Node3D
+var move := "Idle"
+var _t := randf() * TAU
+var _tween: Tween
+var _key: Node3D                     # wind-up key, turns all the time
+var _wheels: Array[Node3D] = []
+var _wings: Array[Node3D] = []        # left, right
+var _key_axis := Vector3.UP
+var _hover := 0.0
+var _arms: Array = []                 # parts that swing to a beat (drumsticks, a pecking neck): [part, turned pose, sharpness, idle share]
+var _roll := 0.0                      # seconds of fast drumming left
+var _beat := 0.0
+var _pace := 1.0                      # how fast they swing when not attacking
+var _wild := 0.0                      # eases from the idle swing to the full one
+
+
+func setup(s: String) -> void:
+	species = s
+	var info: Dictionary = Game.SPECIES[s]
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	pivot = Node3D.new()
+	pivot.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(pivot)
+	var m: Node3D = load(info.scene).instantiate()
+	m.scale = Vector3.ONE * float(info.scale)
+	m.position.z = float(info.center_z) * float(info.scale)
+	pivot.add_child(m)
+	var found := m.find_children("*", "AnimationPlayer", true, false)
+	_hover = info.get("hover", 0.0)
+	_key_axis = info.get("key_axis", Vector3.UP)
+	for w in info.get("wings", []):
+		_wings.append(m.find_child(w, true, false))
+	_pace = info.get("pace", 1.0)
+	for a in info.get("drum", []):
+		_arms.append([m.find_child(a[0], true, false), Quaternion(a[1].normalized(), a[2].normalized()), a[3], a[4]])
+	if info.has("key"):
+		_key = m.find_child(info.key, true, false)
+	for w in info.get("wheels", []):
+		_wheels.append(m.find_child(w, true, false))
+	if not found.is_empty() and found[0].has_animation("Idle"):
+		anim = found[0]
+		for n in ["Idle", "Walk"]:
+			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		anim.play("Idle")
+
+
+## How far the camera is: a long way off it stands still, further still it is not drawn.
+func near(dist: float) -> void:
+	visible = dist < 50.0
+	set_process(dist < 30.0)
+	if anim:
+		anim.active = dist < 30.0
+
+
+func play(what: String) -> void:
+	if what == move and what in ["Idle", "Walk"]:
+		return
+	move = what
+	if what == "Attack":
+		_roll = 0.8
+		_beat = 0.0
+	if anim:
+		anim.play(what, 0.12)
+		if what in ["Attack", "Hit", "Rebuild"]:      # "Collapse" stays down
+			anim.queue("Idle")
+			move = "Idle"
+		return
+	if _tween:
+		_tween.kill()
+	_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	match what:
+		"Attack":                         # rear up, then slam down
+			_tween.tween_property(pivot, "rotation:x", -0.35, 0.12)
+			_tween.tween_property(pivot, "rotation:x", 0.12, 0.09)
+			_tween.tween_property(pivot, "rotation:x", 0.0, 0.25)
+		"Hit":
+			for a in [0.3, -0.22, 0.12, 0.0]:
+				_tween.tween_property(pivot, "rotation:z", a, 0.09)
+		"Defeat":                         # tips over onto its side
+			_tween.tween_property(pivot, "rotation:z", -0.2, 0.2)
+			_tween.tween_property(pivot, "rotation:z", PI / 2, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			_tween.parallel().tween_property(pivot, "position:y", 0.14, 0.4)
+		_:
+			_tween.tween_property(pivot, "rotation", Vector3.ZERO, 0.15)
+			_tween.parallel().tween_property(pivot, "position", Vector3.ZERO, 0.15)
+	if what in ["Attack", "Hit"]:
+		move = "Idle"
+
+
+func _process(delta: float) -> void:
+	if anim or move == "Defeat":
+		return
+	_t += delta * (11.0 if move == "Walk" else 3.0)
+	if _key:
+		_key.rotate_object_local(_key_axis, delta * (7.0 if move == "Walk" else 2.0))
+	for i in _wings.size():
+		_wings[i].rotation.y = (1 - 2 * i) * 0.3 * sin(Time.get_ticks_msec() * 0.001 * (34.0 if move == "Walk" else 22.0))
+	if not _arms.is_empty():
+		_wild = move_toward(_wild, 1.0 if _roll > 0.0 else 0.0, delta * 8.0)
+		_roll = maxf(0.0, _roll - delta)
+		_beat += delta * TAU * (5.0 if _roll > 0.0 else _pace * (1.6 if move == "Walk" else 0.7))
+		for a in _arms:
+			a[0].quaternion = Quaternion.IDENTITY.slerp(a[1], pow(0.5 - 0.5 * cos(_beat), a[2]) * lerpf(a[3], 1.0, _wild))
+	if _hover > 0.0:
+		pivot.position.y = _hover + 0.03 * sin(_t)
+	if move == "Walk":
+		for w in _wheels:
+			w.rotate_object_local(Vector3.RIGHT, delta * 10.0)
+	pivot.scale.y = 1.0 + sin(_t) * (0.035 if move == "Walk" else 0.015)

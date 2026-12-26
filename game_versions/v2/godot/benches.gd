@@ -1,0 +1,125 @@
+extends Node
+## Benches: come up to one and the action key (E) makes him sit down. E, Space or walking off gets him up again.
+## There is room for two on each, and he stays seated when you switch to another nutcracker.
+
+const Map := preload("res://village/village_map.gd")
+const Switcher := preload("res://character_switcher.gd")
+const REACH := 1.2                    ## how near a place on the bench you must be
+const SEAT := Vector3(0, -0.175, 0.07)      ## where his feet would be while he sits, seen from the bench
+const FRONT := 0.72                   ## he stands this far in front of it before sitting and after getting up
+
+var seats: Array[Dictionary] = []     # {at, rot, side}
+var offer := {}
+var busy := false                     # sitting down or getting up
+var player: CharacterBody3D
+var card: Button
+
+
+func _ready() -> void:
+	add_to_group(&"talk")                 # E asks this group first, then bonks
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	add_child(layer)
+	card = Switcher.make_card("Sit   E")
+	card.pressed.connect(talk)
+	layer.add_child(card)
+	get_parent().switched.connect(func(p: Node3D) -> void: player = p)
+	for b in Map.data.benches:
+		for side in [-0.45, 0.45]:
+			seats.append({"at": Vector3(b[0], 0, b[1]), "rot": deg_to_rad(b[2]), "side": side})
+
+
+func _spot(s: Dictionary, out: Vector3) -> Vector3:
+	return s.at + (out + Vector3(s.side, 0, 0)).rotated(Vector3.UP, s.rot)
+
+
+## Sit down or get up. Returns false when there is no bench here.
+func talk() -> bool:
+	if busy or Game.in_battle or player == null:
+		return false
+	if player.seat:
+		_get_up()
+		return true
+	if offer.is_empty():
+		return false
+	_sit_down(offer)
+	return true
+
+
+func _process(_delta: float) -> void:
+	offer = {}
+	if player and not busy and not Game.in_battle and not get_node("../Doors").busy:
+		if player.seat:
+			for k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE]:
+				if Input.is_physical_key_pressed(k):
+					_get_up()
+					break
+		elif get_node("../Talk").nearby == null and get_node("../Doors").offer.is_empty() and player.is_on_floor():
+			var best := REACH
+			var taken := get_tree().get_nodes_in_group(&"nutcrackers").map(func(n): return n.seat)
+			for s in seats:
+				var d := _spot(s, Vector3(0, 0, 0.5)) - player.global_position
+				if Vector2(d.x, d.z).length() < best and absf(d.y) < 0.6 and s not in taken:
+					best = Vector2(d.x, d.z).length()
+					offer = s
+	var cam := get_viewport().get_camera_3d()
+	card.visible = false
+	if offer and cam:
+		var at := _spot(offer, Vector3(0, 1.25, 0))
+		if not cam.is_position_behind(at):
+			card.visible = true
+			card.reset_size()
+			card.position = cam.unproject_position(at) - Vector2(card.size.x * 0.5, card.size.y)
+
+
+func _hold(on: bool) -> void:             # no switching to another nutcracker halfway
+	busy = on
+	get_parent().set_process(not on)
+	get_parent().set_process_unhandled_input(not on)
+	get_parent().card.visible = false
+
+
+func _move(me: CharacterBody3D, to: Vector3, heading: float, sit: float, time: float) -> void:
+	var from := me.global_position
+	var h: float = me.heading
+	var s: float = me.sit
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_method(func(k: float) -> void:
+		me.global_position = from.lerp(to, k)
+		me.heading = lerp_angle(h, heading, minf(1.0, k * 1.6))
+		me.sit = lerpf(s, sit, k), 0.0, 1.0, time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+
+
+func _sit_down(s: Dictionary) -> void:
+	_hold(true)
+	var me := player
+	me.guided = true
+	me.seat = s
+	var front := _spot(s, Vector3(0, 0, FRONT))
+	me.puppet_walk = true
+	await _move(me, front, s.rot, 0.0, maxf(0.35, me.global_position.distance_to(front) / 1.3))
+	me.puppet_walk = false
+	await _move(me, _spot(s, SEAT), s.rot, 1.0, 0.45)
+	get_node("../CameraRig").look_at_face()
+	_hold(false)
+
+
+func _get_up() -> void:
+	_hold(true)
+	var me := player
+	await _move(me, _spot(me.seat, Vector3(0, 0, FRONT)), me.heading, 0.0, 0.4)
+	hop_off(me)
+	_hold(false)
+
+
+## Off the bench at once (a battle starts, or he has just got up).
+func hop_off(me: CharacterBody3D) -> void:
+	if me.seat.is_empty():
+		return
+	me.global_position = _spot(me.seat, Vector3(0, 0.03, FRONT))
+	me.velocity = Vector3.ZERO
+	me.seat = {}
+	me.sit = 0.0
+	me.reset_physics_interpolation()
+	me.guided = false

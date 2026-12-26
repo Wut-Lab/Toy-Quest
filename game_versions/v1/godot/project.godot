@@ -1,0 +1,10 @@
+; Engine configuration file.
+; Open this folder in Godot 4 (Project Manager > Import) and press F5.
+
+config_version=5
+
+[application]
+
+config/name="Nutcracker Digital Room"
+run/main_scene="res://digital_room.tscn"
+config/features=PackedStringArray("4.3")

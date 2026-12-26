@@ -1,0 +1,650 @@
+extends Node
+## Autoload "Game": the numbers behind the RPG. One shared level and health for the
+## nutcrackers, the toys you have collected, and the save file.
+## To add a creature: add an entry to SPECIES (and its .glb). To tune the game: edit the numbers here.
+
+signal changed                        ## level, XP, health or toys changed
+signal levelled_up(level: int)
+
+const FILES := 3                       ## save files: save.json, save_2.json and save_3.json
+
+## Base stats at level 1, then what each level adds ("up"). All three nutcrackers are the same.
+##   hp = health, atk = damage dealt, def = damage shrugged off,
+##   spd = who goes first, and dodging slower opponents, luck = chance of a big hit.
+## "type" = the one material it counts as (see MATERIALS), or "owner" for those who own toys. What types do: see BEATS and TEAM.
+## "cost" = the scrap needed to build one, main material first (that is the one it always drops).
+## "gold" = an opponent: beating it pays this much, and a bit more for its level and toys. Wild toys pay none.
+## No "cost" = an enemy you can't build. Those who own toys leave nothing but gold, and neither do the toys they bring.
+const SPECIES := {
+	"nutcracker": {"name": "Nutcracker", "type": "owner", "role": "All-rounder", "hp": 30, "atk": 8, "def": 5, "spd": 5, "luck": 4,
+		"special": "crunch", "up": {"hp": 4, "atk": 1.5, "def": 1, "spd": 1, "luck": 0.4}},
+	"rat": {"name": "Rat Soldier", "type": "owner", "role": "Soldier", "hp": 22, "atk": 7, "def": 3, "spd": 6, "luck": 3, "chases": true, "xp": 8, "gold": 8,
+		"scene": "res://rat_soldier.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.4, "hit_t": 0.58,
+		"special": "thrust", "up": {"hp": 3, "atk": 1.4, "def": 0.8, "spd": 1, "luck": 0.3}},
+	# a denizen who battles for fun ("friendly", see village/friends.gd): pays gold only the first time. "shot_fx" = the sound of the throw
+	"friend": {"name": "Marbles", "type": "owner", "role": "Toy collector", "hp": 22, "atk": 6, "def": 4, "spd": 6, "luck": 6, "chases": false, "friendly": true, "xp": 8, "gold": 8,
+		"scene": "res://friend.glb", "scale": 6.99, "center_z": 0.0, "walk": 0.55, "hit_t": 0.34, "top": 1.5, "shot": "TossMarble", "shot_fx": "swing",
+		"special": "lucky_marble", "up": {"hp": 3, "atk": 1.3, "def": 0.8, "spd": 1, "luck": 0.4}},
+	"train": {"name": "Toy Train", "type": "wood", "role": "Tough", "hp": 30, "atk": 5, "def": 7, "spd": 2, "luck": 2, "rarity": "Common", "cost": {"wood": 2, "tin": 1}, "chases": false, "xp": 6,
+		"scene": "res://toy_train.glb", "scale": 0.6, "center_z": 0.43, "walk": 0.35, "hit_t": 0.2,
+		"special": "steam", "up": {"hp": 5, "atk": 1.1, "def": 1.4, "spd": 0.4, "luck": 0.2}},
+	# small, quick and fragile; roams wild, and rat soldiers often bring some along
+	"windup_rat": {"name": "Wind-up Rat", "type": "tin", "role": "Quick and lucky", "hp": 15, "atk": 5, "def": 2, "spd": 11, "luck": 8, "rarity": "Common", "cost": {"tin": 2}, "chases": false, "xp": 3,
+		"scene": "res://windup_mouse.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.55, "hit_t": 0.2,
+		"key": "MouseKey", "wheels": ["MouseWheels_Front", "MouseWheels_Back"],
+		"special": "nip", "up": {"hp": 3, "atk": 1.3, "def": 0.6, "spd": 1.7, "luck": 0.8}},
+	# hovers on fluttering wings; hits hardest of the toys but can't take much
+	"fairy": {"name": "Trumpet Fairy", "type": "paper", "role": "Hard hitter", "hp": 20, "atk": 9, "def": 3, "spd": 6, "luck": 5, "rarity": "Rare", "cost": {"paper": 3, "tin": 2}, "chases": false, "xp": 6,
+		"scene": "res://windup_fairy.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.45, "hit_t": 0.2,
+		"key": "FairyKey", "key_axis": Vector3.BACK, "wheels": [], "wings": ["FairyWing_L", "FairyWing_R"], "hover": 0.16,
+		"top": 1.0, "shout": "Toot!",
+		"special": "high_note", "up": {"hp": 3.5, "atk": 1.9, "def": 0.8, "spd": 1, "luck": 0.5}},
+	# soft and slow; soaks up hits and keeps its side going.
+	# "drum" = parts that swing to a beat: [part, from, to, sharpness, how much of the swing it keeps when not attacking]
+	"bear": {"name": "Teddy Drummer", "type": "plush", "role": "Healer", "hp": 34, "atk": 5, "def": 4, "spd": 3, "luck": 3, "rarity": "Uncommon", "cost": {"plush": 2, "wood": 1}, "chases": false, "xp": 6,
+		"scene": "res://teddy_drummer.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.38, "hit_t": 0.2,
+		"drum": [["BearArm_L", Vector3(0.034, 0.16, 0.15), Vector3(-0.044, -0.05, 0.203), 1.6, 1.0], ["BearArm_R", Vector3(0.06, -0.04, 0.187), Vector3(-0.05, 0.11, 0.15), 0.7, 1.0]],
+		"top": 0.85, "shout": "Boom!",
+		"special": "rally", "up": {"hp": 5.5, "atk": 1.2, "def": 0.9, "spd": 0.5, "luck": 0.3}},
+	# bad-tempered: comes after you like the rat soldiers do, and leaves its target too dizzy to hit straight
+	"goose": {"name": "Glass Goose", "type": "glass", "role": "Trickster", "hp": 19, "atk": 6, "def": 3, "spd": 9, "luck": 6, "rarity": "Uncommon", "cost": {"glass": 3, "tin": 1}, "chases": true, "xp": 6,
+		"scene": "res://glass_goose.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.5, "hit_t": 0.3,
+		"drum": [["GooseNeck", Vector3(0, 1, 0.12), Vector3(0, 0.8, 0.62), 1.0, 0.2], ["GooseWing_L", Vector3(0.39, 0.56, -0.82), Vector3(1, 0.75, -0.45), 1.0, 0.12],
+			["GooseWing_R", Vector3(-0.39, 0.56, -0.82), Vector3(-1, 0.75, -0.45), 1.0, 0.12]],
+		"top": 0.9, "shout": "HONK!",
+		"special": "goose_chase", "up": {"hp": 3.2, "atk": 1.5, "def": 0.7, "spd": 1.3, "luck": 0.6}},
+	# light and fast. Its wings swing like the drumsticks do, "pace" times as fast
+	"dove": {"name": "Paper Dove", "type": "paper", "role": "Quick messenger", "hp": 20, "atk": 6, "def": 3, "spd": 10, "luck": 5, "rarity": "Common", "cost": {"paper": 2}, "chases": false, "xp": 3,
+		"scene": "res://paper_dove.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.5, "hit_t": 0.2, "hover": 0.14, "pace": 2.2,
+		"drum": [["DoveWing_L", Vector3(0.91, 0.41, 0), Vector3(0.95, -0.3, 0), 1.0, 0.7], ["DoveWing_R", Vector3(-0.91, 0.41, 0), Vector3(-0.95, -0.3, 0), 1.0, 0.7]],
+		"top": 0.85, "shout": "Coo!",
+		"special": "delivery", "up": {"hp": 3.5, "atk": 1.4, "def": 0.8, "spd": 1.5, "luck": 0.5}},
+	# slow but hits hard. Doesn't live on a path: for now only the third rat soldier has one (see "brings" in layout.py). "shot" = the part that flies at its target
+	"cannon": {"name": "Tin Cannon", "type": "tin", "role": "Slow and strong", "hp": 23, "atk": 7, "def": 4, "spd": 2, "luck": 3, "rarity": "Uncommon", "cost": {"tin": 3, "wood": 1}, "chases": false, "xp": 6,
+		"scene": "res://tin_cannon.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.35, "hit_t": 0.15, "wheels": ["CannonWheels"], "shot": "CannonCork",
+		"drum": [["CannonCord", Vector3(0, -0.66, -0.75), Vector3(0, -0.1, -1), 1.0, 0.12]],
+		"top": 0.7, "shout": "Bang!",
+		"special": "cork", "up": {"hp": 3.8, "atk": 1.5, "def": 0.8, "spd": 0.4, "luck": 0.3}},
+	# a stack of letter blocks, sturdy and slow. Doesn't live on a path yet: for now only Marbles has one. Its model has clips of its own for falling apart
+	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "rarity": "Rare", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
+		"scene": "res://block_golem.glb", "scale": 1.25, "center_z": 0.0, "walk": 0.35, "hit_t": 0.33, "top": 1.0, "shout": "A-B-C!",
+		"special": "collapse", "up": {"hp": 4.2, "atk": 1.4, "def": 1.0, "spd": 0.4, "luck": 0.3}},
+}
+
+## Everyone can do these two. Each species adds one special attack ("special" in SPECIES).
+const COMMON: Array[String] = ["bonk", "brace"]
+
+## Damaging moves have "power" (1 = a plain hit). Optional extras:
+##   hits = lands this many times, first = goes before slower moves, sure = can't be dodged,
+##   pierce = share of the target's Defense ignored, def_too = share of own Defense added to Attack,
+##   all = hits everyone standing on the other side,
+##   shot = fired from where it stands, without walking up,
+##   heal = everyone still standing on its own side gets back this share of full health,
+##   falls = it falls apart on its target, and spends the whole next round putting itself back together ("rebuild"),
+##   dizzy = whoever it hits has this chance to miss with their next attack.
+## Brace has "guard" instead: half damage this round and a stronger next hit.
+## rest = rounds the move needs to wind back up after use. "note" is what the button says.
+const MOVES := {
+	"bonk": {"name": "Bonk", "note": "A solid hit", "power": 1.0},
+	"brace": {"name": "Brace", "note": "Take half, next hit +50%", "guard": true, "first": true},
+	"crunch": {"name": "Crunch", "note": "Big bite, very strong", "power": 1.6, "rest": 3},
+	"thrust": {"name": "Spear Thrust", "note": "Goes through Defense", "power": 1.2, "pierce": 0.6, "rest": 3},
+	"steam": {"name": "Full Steam", "note": "Defense adds to the hit", "power": 1.0, "def_too": 0.5, "rest": 3},
+	"nip": {"name": "Double Nip", "note": "Two quick bites", "power": 0.75, "hits": 2, "rest": 2},
+	"high_note": {"name": "High Note", "note": "Hits all of them", "power": 0.65, "all": true, "sure": true, "rest": 3},
+	"rally": {"name": "Rally Beat", "note": "Hits and heals your side", "power": 0.8, "heal": 0.15, "rest": 3},
+	"goose_chase": {"name": "Wild Goose Chase", "note": "Hard peck, makes dizzy", "power": 1.1, "dizzy": 0.5, "rest": 3},
+	"delivery": {"name": "Special Delivery", "note": "Lands first, never misses", "power": 0.8, "first": true, "sure": true, "rest": 3},
+	"cork": {"name": "Cork Shot", "note": "A big shot from afar", "power": 1.5, "shot": true, "rest": 3},
+	"collapse": {"name": "Collapse", "note": "Huge, then rebuilds a turn", "power": 2.1, "falls": true, "hit_t": 0.52, "rest": 3},
+	"rebuild": {"name": "Rebuild", "note": "Puts itself back together"},
+	"lucky_marble": {"name": "Lucky Marble", "note": "Thrown from afar, never misses", "power": 1.2, "shot": true, "sure": true, "rest": 3},
+}
+const GUARD := 0.5                    ## damage taken while braced
+const CHARGED := 1.5                  ## the hit after a brace
+
+const PARTY_MAX := 3                  ## toy slots on each side of a battle
+
+## What each held item does in battle, and its price in gold at the market stall.
+const WEAPONS := {
+	"Sword": {"price": 20, "atk": 3, "note": "+3 Attack"},
+	"Scepter": {"price": 25, "toy_atk": 3, "note": "+3 Attack for your toys"},
+	"Candy Cane": {"price": 30, "heal": 0.1, "note": "heals 10% each round"},
+}
+
+## Keepsakes from the shop at the station, for the nutcrackers only; they wear one at a time.
+##   up = added to their stats, toy_heal = share of full health your toys get back each round, toy_xp = your toys earn this many times the XP
+const KEEPSAKES := {
+	"Old Ribbon": {"price": 20, "up": {"hp": 6}, "note": "+6 Health"},
+	"Worn Key": {"price": 20, "up": {"spd": 3}, "note": "+3 Speed"},
+	"Lucky Button": {"price": 20, "up": {"luck": 3}, "note": "+3 Luck"},
+	"Music Box": {"price": 35, "toy_heal": 0.05, "note": "heals your toys 5% each round"},
+	"Name Tag": {"price": 30, "toy_xp": 1.25, "note": "your toys earn 25% more XP"},
+}
+
+## The five toy materials. Toys are built from scrap of these at the workbench.
+const MATERIALS := {
+	"plush": {"name": "Plush", "color": Color("e58fb1")},
+	"glass": {"name": "Glass", "color": Color("35c4d0")},
+	"tin": {"name": "Tin", "color": Color("7d93a8")},
+	"wood": {"name": "Wood", "color": Color("b07a45")},
+	"paper": {"name": "Paper", "color": Color("ecdca4")},
+}
+## Toy owners (the nutcrackers and the opponents who bring toys) are no material: no strength, no weakness, no team boost.
+const OWNER := {"name": "Heirloom", "color": Color("d9a531")}
+
+## Who beats whom: Wood cracks Glass, Glass cuts Paper, Paper wraps up Plush, Plush jams Tin, Tin saws Wood.
+const BEATS := {"wood": "glass", "glass": "paper", "paper": "plush", "plush": "tin", "tin": "wood"}
+const STRONG := 1.25                  ## damage against the type it beats
+
+## Toys of one type in your party boost each other: for every other toy of its own type beside it, a toy gets
+## this share more of one stat, and pays with a bit of another.
+const TEAM := {
+	"wood": {"up": "def", "more": 0.15, "down": "spd", "less": 0.05},
+	"tin": {"up": "atk", "more": 0.15, "down": "luck", "less": 0.05},
+	"paper": {"up": "spd", "more": 0.3, "down": "hp", "less": 0.05},
+	"plush": {"up": "hp", "more": 0.15, "down": "atk", "less": 0.05},
+	"glass": {"up": "luck", "more": 0.5, "down": "def", "less": 0.05},
+}
+const STAT_NAMES := {"hp": "Health", "atk": "Attack", "def": "Defense", "spd": "Speed", "luck": "Luck"}
+const SHEET_CHANCE := 0.25            ## chance of another instruction sheet, after the sure one from the first win
+const SECOND_SCRAP := 0.5             ## chance that a toy of two materials also drops its second one
+const ORB_PRICE := 5                  ## gold for one XP orb at the market stall
+const START_LEVELS := [1, 3]          ## a newly built toy starts somewhere between these
+const TRADE := 3                      ## scrap given for one of another kind
+
+const REGEN := 0.05                   ## share of full health recovered per second outside battle
+
+var level := 1
+var xp := 0
+var hp := 30.0
+var toys: Array[Dictionary] = []      # {species, level, xp, hp}
+var party: Array[int] = []            # up to three indexes into toys: the ones that fight beside you
+var bag: Array = []                   # [{name, holder}] - filled in by inventory.gd
+var keepsakes: Array[String] = []     # the ones you own
+var worn := ""                         # the one the nutcrackers wear
+var gold := 0                         # earned from opponents, spent in shops
+var heard: Array[int] = []            # which of Howard's lessons you have heard
+var orders := 0                       # the rat soldiers' letter: 0 = not found, 1 = you carry it, 2 = delivered, 3 = Post has thanked you (see village/orders.gd)
+var soldiers: Array[int] = []         # which of the three rat soldiers have been beaten
+var pals: Array[String] = []          # friendly opponents beaten at least once (they pay gold only the first time)
+var scrap := {}                       # material -> how many
+var sheets := {}                      # species -> how many instruction sheets
+var beaten: Array[String] = []        # species beaten at least once
+var orbs_taken: Array[int] = []       # which of the market stall's XP orbs are gone
+var in_battle := false
+
+
+var file := 0                         # the save file being played, counted from 0
+
+
+func _ready() -> void:
+	var newest := 0                   # begin with the one played last; the main menu can change it
+	for n in FILES:
+		if FileAccess.file_exists(save_path(n)) and int(FileAccess.get_modified_time(save_path(n))) > newest:
+			newest = int(FileAccess.get_modified_time(save_path(n)))
+			file = n
+	load_game()
+
+
+func save_path(n: int) -> String:
+	return "user://save.json" if n == 0 else "user://save_%d.json" % (n + 1)
+
+
+## What the main menu says about a save file: {} = empty, ok = false when it can't be read.
+func file_info(n: int) -> Dictionary:
+	if not FileAccess.file_exists(save_path(n)):
+		return {}
+	var d = JSON.parse_string(FileAccess.get_file_as_string(save_path(n)))
+	if not d is Dictionary:
+		return {"ok": false, "text": "This save can't be read"}
+	var h: Array = d.get("heard", []).map(func(i): return int(i))
+	var o := int(d.get("orders", 0))
+	var at := "In Pine Block Village"
+	if d.get("soldiers", []).size() == 3:
+		at = "All three rat soldiers beaten"
+	elif o >= 2:
+		at = "Dueling the rat soldiers"
+	elif o == 1:
+		at = "Delivering the letter"
+	elif 3 in h and 4 in h:
+		at = "At Pine Block Station"
+	elif h.size() >= 2:
+		at = "On Station Lane East"
+	var many: int = d.get("toys", []).size()
+	return {"ok": true, "text": "Level %d   -   %d %s   -   %d gold\n%s" % [int(d.get("level", 1)), many, "toy" if many == 1 else "toys", int(d.get("gold", 0)), at]}
+
+
+var _regen := 0.0
+
+func _process(passed: float) -> void:
+	_regen += passed
+	if in_battle:
+		_regen = 0.0
+	if _regen < 0.2:                      # a few times a second is plenty
+		return
+	var delta := _regen
+	_regen = 0.0
+	var most: float = my_stats().hp
+	hp = minf(hp + most * REGEN * delta, most)
+	for t in toys:
+		var full: float = toy_stats(t).hp
+		t.hp = minf(t.hp + full * REGEN * delta, full)
+
+
+func stats(species: String, lv: int) -> Dictionary:
+	var s: Dictionary = SPECIES[species]
+	var out := {}
+	for k in ["hp", "atk", "def", "spd", "luck"]:
+		out[k] = int(s[k] + s.up[k] * (lv - 1))
+	return out
+
+
+## The nutcrackers' stats, with the keepsake they wear.
+func my_stats() -> Dictionary:
+	var s := stats("nutcracker", level)
+	var up: Dictionary = keepsake().get("up", {})
+	for k in up:
+		s[k] += up[k]
+	return s
+
+
+## What the worn keepsake does (empty if they wear none).
+func keepsake() -> Dictionary:
+	return KEEPSAKES.get(worn, {})
+
+
+## Put a keepsake on, or take it off again.
+func wear(n: String) -> void:
+	worn = "" if worn == n else n
+	hp = minf(hp, my_stats().hp)
+	save_game()
+	changed.emit()
+
+
+func buy_keepsake(n: String) -> bool:
+	if n in keepsakes or not pay(KEEPSAKES[n].price):
+		return false
+	keepsakes.append(n)
+	save_game()
+	changed.emit()
+	return true
+
+
+## Everybody is as good as new.
+func fix_up() -> void:
+	hp = my_stats().hp
+	for t in toys:
+		t.hp = float(toy_stats(t).hp)
+
+
+func xp_needed(lv: int) -> int:
+	return 10 * lv
+
+
+func damage(atk: float, def: float) -> int:
+	return maxi(1, roundi(1.6 * atk * atk / (atk + def) * randf_range(0.85, 1.15)))
+
+
+## Chance to dodge: only the faster one can, 2.5% per point of Speed it is ahead.
+func dodge_chance(attacker: Dictionary, target: Dictionary) -> float:
+	return clampf((target.spd - attacker.spd) * 0.025, 0.0, 0.3)
+
+
+## Chance of a big hit (half as much damage again): 2% per point of Luck.
+func big_hit_chance(attacker: Dictionary) -> float:
+	return clampf(attacker.luck * 0.02, 0.0, 0.4)
+
+
+func type_name(species: String) -> String:
+	return MATERIALS.get(SPECIES[species].type, OWNER).name
+
+
+## Does this one's type beat that one's?
+func beats(a: String, b: String) -> bool:
+	return BEATS.get(SPECIES[a].type, "") == SPECIES[b].type
+
+
+## How many other toys of its own type stand beside this one in your party.
+func mates(t: Dictionary) -> int:
+	var kin := party_toys().filter(func(o): return SPECIES[o.species].type == SPECIES[t.species].type)
+	return kin.size() - 1 if kin.any(func(o): return is_same(o, t)) else 0
+
+
+## A toy's stats, with the boost from the others of its type in your party.
+func toy_stats(t: Dictionary) -> Dictionary:
+	var s := stats(t.species, t.level)
+	var n := mates(t)
+	if n > 0:
+		var b: Dictionary = TEAM[SPECIES[t.species].type]
+		s[b.up] *= 1.0 + b.more * n
+		s[b.down] *= 1.0 - b.less * n
+		s.hp = roundi(s.hp)
+	return s
+
+
+## "Tin team of 2:  Speed +15%, Luck -5%", or nothing when all toys in the party differ.
+func team_text() -> String:
+	for t in party_toys():
+		var n := mates(t)
+		if n > 0:
+			var b: Dictionary = TEAM[SPECIES[t.species].type]
+			return "%s team of %d:  %s +%d%%, %s -%d%%" % [type_name(t.species), n + 1, STAT_NAMES[b.up], roundi(b.more * n * 100), STAT_NAMES[b.down], roundi(b.less * n * 100)]
+	return ""
+
+
+func moves_of(species: String) -> Array:
+	return COMMON + [SPECIES[species].special]
+
+
+## What a fighter carries through one battle, on top of its stats and hp.
+func battle_state() -> Dictionary:
+	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0}      # down = rounds until it is back in one piece
+
+
+func ready_in(f: Dictionary, id: String) -> int:
+	return f.rest.get(id, 0)
+
+
+## Marks a move as used. One extra round, because this round's end already counts one off.
+func spend(f: Dictionary, id: String) -> void:
+	if MOVES[id].has("rest"):
+		f.rest[id] = MOVES[id].rest + 1
+
+
+## True if a goes before b: moves marked "first", then Speed (yours wins ties).
+func goes_first(a: Dictionary, a_move: String, b: Dictionary, b_move: String) -> bool:
+	var qa: bool = MOVES[a_move].get("first", false)
+	var qb: bool = MOVES[b_move].get("first", false)
+	return qa if qa != qb else a.stats.spd >= b.stats.spd
+
+
+## One hit of a damaging move: {dmg, big, strong}. dmg 0 = dodged, or missed because the attacker was dizzy.
+func roll_hit(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> Dictionary:
+	var m: Dictionary = MOVES[id]
+	if randf() < who.dizzy:
+		return {"dmg": 0, "big": false, "missed": true}
+	if can_dodge and not m.get("sure", false) and randf() < dodge_chance(who.stats, at.stats):
+		return {"dmg": 0, "big": false}
+	var big := randf() < big_hit_chance(who.stats)
+	var atk: float = who.stats.atk + who.stats.def * m.get("def_too", 0.0)
+	var dmg: float = damage(atk, at.stats.def * (1.0 - m.get("pierce", 0.0))) * m.power
+	var strong := beats(who.species, at.species)
+	for x in [[big, 1.5], [strong, STRONG], [who.charged, CHARGED], [at.guard, GUARD]]:
+		if x[0]:
+			dmg *= x[1]
+	return {"dmg": maxi(1, roundi(dmg)), "big": big, "strong": strong}
+
+
+func brace(f: Dictionary) -> void:
+	f.guard = true
+	f.charged = true
+
+
+## Counts everything down at the end of a round.
+func end_round(f: Dictionary) -> void:
+	f.guard = false
+	for id in f.rest:
+		f.rest[id] = maxi(0, f.rest[id] - 1)
+	f.down = maxi(0, f.down - 1)
+
+
+## How the other side picks: half the time its special if ready, otherwise mostly a plain hit.
+func pick_move(f: Dictionary) -> String:
+	if f.down > 0:
+		return "rebuild"
+	var special: String = SPECIES[f.species].special
+	if ready_in(f, special) == 0 and randf() < 0.5:
+		return special
+	return "brace" if randf() < 0.15 and not f.charged else "bonk"
+
+
+## What beaten wild toys leave behind, added to what you have. Returns {scrap: {material: n}, sheets: [species]}.
+func take_loot(species: Array) -> Dictionary:
+	var got := {"scrap": {}, "sheets": []}
+	for s in species:
+		var kinds: Array = SPECIES[s].cost.keys()
+		for i in kinds.size():
+			if i == 0 or randf() < SECOND_SCRAP:
+				got.scrap[kinds[i]] = got.scrap.get(kinds[i], 0) + 1
+		if not s in beaten or randf() < SHEET_CHANCE:
+			got.sheets.append(s)
+			sheets[s] = sheets.get(s, 0) + 1
+		if not s in beaten:
+			beaten.append(s)
+	_add_scrap(got.scrap)
+	return got
+
+
+func _add_scrap(what: Dictionary, times := 1) -> void:
+	for m in what:
+		scrap[m] = scrap.get(m, 0) + what[m] * times
+
+
+## "2 Wood, 1 Tin"
+func scrap_text(what: Dictionary) -> String:
+	return ", ".join(what.keys().map(func(m): return "%d %s" % [what[m], MATERIALS[m].name]))
+
+
+## What an opponent pays when beaten: more for its level and for every toy it brought. Wild toys pay nothing.
+func gold_for(species: String, lv: int, brought: int) -> int:
+	return SPECIES[species].gold + 2 * lv + 2 * brought if SPECIES[species].has("gold") else 0
+
+
+## Takes the gold. Returns false if you haven't got enough.
+func pay(amount: int) -> bool:
+	if gold < amount:
+		return false
+	gold -= amount
+	return true
+
+
+## Pays for orb number i of the stall's stock. The caller hands out the XP (which also saves).
+func buy_orb(i: int) -> bool:
+	if i in orbs_taken or not pay(ORB_PRICE):
+		return false
+	orbs_taken.append(i)
+	return true
+
+
+func can_build(species: String) -> bool:
+	var cost: Dictionary = SPECIES[species].cost
+	return sheets.get(species, 0) > 0 and cost.keys().all(func(m): return scrap.get(m, 0) >= cost[m])
+
+
+## Uses up one sheet and the scrap; the new toy starts at level 1 to 3.
+func build(species: String) -> bool:
+	if not can_build(species):
+		return false
+	sheets[species] -= 1
+	_add_scrap(SPECIES[species].cost, -1)
+	add_toy(species, randi_range(START_LEVELS[0], START_LEVELS[1]))
+	return true
+
+
+func trade(from: String, to: String) -> bool:
+	if from == to or scrap.get(from, 0) < TRADE:
+		return false
+	_add_scrap({from: -TRADE, to: 1})
+	save_game()
+	changed.emit()
+	return true
+
+
+## A sheet is spare when you hold two, or already own that toy.
+func spare_sheet(species: String) -> bool:
+	var n: int = sheets.get(species, 0)
+	return n > 1 or (n == 1 and toys.any(func(t): return t.species == species))
+
+
+## A spare sheet becomes one scrap of the toy's main material.
+func salvage_sheet(species: String) -> void:
+	if spare_sheet(species):
+		sheets[species] -= 1
+		_add_scrap({SPECIES[species].cost.keys()[0]: 1})
+		save_game()
+		changed.emit()
+
+
+## What taking a toy apart gives back: half of each material, rounded up.
+func parts_of(species: String) -> Dictionary:
+	var out := {}
+	for m in SPECIES[species].cost:
+		out[m] = ceili(SPECIES[species].cost[m] / 2.0)
+	return out
+
+
+func take_apart(i: int) -> void:
+	_add_scrap(parts_of(toys[i].species))
+	toys.remove_at(i)
+	party.assign(party.filter(func(k): return k != i).map(func(k): return k - 1 if k > i else k))
+	save_game()
+	changed.emit()
+
+
+func party_toys() -> Array:
+	return party.map(func(i): return toys[i])
+
+
+## Put a toy in the party, or take it out again. Does nothing when the party is full.
+func toggle_party(i: int) -> void:
+	if i in party:
+		party.erase(i)
+	elif party.size() < PARTY_MAX:
+		party.append(i)
+	save_game()
+	changed.emit()
+
+
+## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
+const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
+## Who lives on the first path and on the second.
+const FIRST_PATH: Array[String] = ["windup_rat", "train", "bear", "fairy"]
+const SECOND_PATH: Array[String] = ["dove", "goose", "fairy"]
+
+## The workbench only lists what can be found by now (or what you have instructions for).
+func findable(species: String) -> bool:
+	return species in FIRST_PATH or species in SECOND_PATH or sheets.get(species, 0) > 0
+
+
+func roll_wild(second := false) -> String:
+	var draw: Array[String] = []
+	for s in (SECOND_PATH if second else FIRST_PATH):
+		for i in TICKETS.get(SPECIES[s].get("rarity", ""), 0):
+			draw.append(s)
+	return draw.pick_random()
+
+
+func add_xp(amount: int) -> void:
+	xp += amount
+	while xp >= xp_needed(level):
+		xp -= xp_needed(level)
+		level += 1
+		hp = my_stats().hp
+		levelled_up.emit(level)
+	save_game()
+	changed.emit()
+
+
+## Returns true if the toy went up a level.
+func add_toy_xp(t: Dictionary, amount: int) -> bool:
+	var up := false
+	t.xp += amount
+	while t.xp >= xp_needed(t.level):
+		t.xp -= xp_needed(t.level)
+		t.level += 1
+		up = true
+	return up
+
+
+func add_toy(species: String, lv: int) -> void:
+	toys.append({"species": species, "level": lv, "xp": 0, "hp": float(stats(species, lv).hp)})
+	if party.size() < PARTY_MAX:
+		party.append(toys.size() - 1)
+	save_game()
+	changed.emit()
+
+
+func save_game() -> void:
+	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify({"level": level, "xp": xp, "toys": toys, "party": party, "bag": bag,
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "orders": orders, "soldiers": soldiers, "pals": pals}, "\t"))
+
+
+func load_game() -> void:
+	level = 1; xp = 0; bag = []; gold = 0; worn = ""; orders = 0
+	keepsakes.clear()
+	heard.clear()
+	party.clear()
+	toys.clear()
+	beaten.clear()
+	soldiers.clear()
+	pals.clear()
+	orbs_taken.clear()
+	sheets = {}
+	scrap = {}
+	for m in MATERIALS:
+		scrap[m] = 0
+	if FileAccess.file_exists(save_path(file)):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(save_path(file)))
+		if d is Dictionary:
+			level = maxi(1, int(d.get("level", 1)))
+			xp = int(d.get("xp", 0))
+			gold = maxi(0, int(d.get("gold", 0)))
+			orders = clampi(int(d.get("orders", 0)), 0, 3)
+			for n in 3:
+				if orders >= 2 and float(n) in d.get("soldiers", []):
+					soldiers.append(n)
+			for s in d.get("pals", []):
+				if SPECIES.has(s) and not s in pals:
+					pals.append(s)
+			for k: String in KEEPSAKES:
+				if k in d.get("keepsakes", []):
+					keepsakes.append(k)
+			worn = d.get("worn", "") if d.get("worn", "") in keepsakes else ""
+			for i in d.get("heard", range(mini(3, int(d.get("tips", 0))))):      # older saves only counted them
+				if not int(i) in heard:
+					heard.append(int(i))
+			for t in d.get("toys", []):
+				if SPECIES.has(t.species):
+					var lv := maxi(1, int(t.level))
+					toys.append({"species": t.species, "level": lv, "xp": int(t.xp), "hp": float(stats(t.species, lv).hp)})
+			for i in d.get("party", [d.get("partner", -1)]):      # older saves had a single partner
+				if int(i) >= 0 and int(i) < toys.size() and party.size() < PARTY_MAX and not int(i) in party:
+					party.append(int(i))
+			bag = d.get("bag", [])
+			for i in d.get("orbs_taken", []):
+				orbs_taken.append(int(i))
+			for m in d.get("scrap", {}):
+				var now: String = "glass" if m == "plastic" else m      # glass took the place of plastic
+				if MATERIALS.has(now):
+					scrap[now] += maxi(0, int(d.scrap[m]))
+			for s in d.get("sheets", {}):
+				if SPECIES.has(s) and SPECIES[s].has("cost"):
+					sheets[s] = maxi(0, int(d.sheets[s]))
+			for s in d.get("beaten", []):
+				if SPECIES.has(s):
+					beaten.append(s)
+			for i in range(toys.size() - 1, -1, -1):      # rat soldiers could be built for a short while: give their scrap back
+				if not SPECIES[toys[i].species].has("cost"):
+					toys.remove_at(i)
+					party.assign(party.filter(func(k): return k != i).map(func(k): return k - 1 if k > i else k))
+					_add_scrap({"wood": 4, "tin": 2})
+	hp = my_stats().hp
+
+
+## A new game in this save file (or the one being played). Whatever was in it is deleted.
+func start_over(n := -1) -> void:
+	file = n if n >= 0 else file
+	if FileAccess.file_exists(save_path(file)):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path(file)))
+	load_game()
+	save_game()
+	get_tree().reload_current_scene()
+
+
+func open_file(n: int) -> void:
+	file = n
+	load_game()
+	get_tree().reload_current_scene()

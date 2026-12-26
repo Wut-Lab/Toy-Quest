@@ -1,0 +1,191 @@
+extends Node
+## Music and sound effects (autoload "Sound"). Everything in audio\ is made by tools\build_scripts\music.py.
+## Each kind of place has its own tune; it fades over as you walk from one to the next, and picks up where it left off
+## when you come back. Battles always start theirs from the top. Music and sounds each have a switch in the menu.
+
+const SETTINGS := "user://sound.cfg"
+const SONGS: Array[String] = ["town", "station", "path", "battle"]
+const FX: Array[String] = ["step", "jump", "land", "swing", "bonk", "talk", "click", "gold", "buy", "item", "level", "build", "door", "start",
+		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon"]
+const MUSIC_LEVEL := 0.5
+const STEP := 0.47                    ## metres walked between two footsteps
+
+var music_on := true
+var sounds_on := true
+var music_volume := 1.0               # set in Options; the switches in the menu leave them as they are
+var sounds_volume := 1.0
+var full_screen := false
+var menu := false                     # the title screen or main menu is up: it plays the paths' tune
+var now := ""                         # the tune for where you are
+var hush := false                     # the battle is decided: no music until it is over
+var songs := {}                       # name -> {player, level, at}
+var fx := {}
+var _voices: Array[AudioStreamPlayer] = []
+var _voice := 0
+var _me: Node3D
+var _was := Vector3.ZERO
+var _walked := 0.0
+var _air := 0.0
+var _whistle := 0.0
+
+
+func _ready() -> void:
+	var c := ConfigFile.new()
+	if c.load(SETTINGS) == OK:
+		music_on = c.get_value("sound", "music", true)
+		sounds_on = c.get_value("sound", "sounds", true)
+		music_volume = c.get_value("sound", "music_volume", 1.0)
+		sounds_volume = c.get_value("sound", "sounds_volume", 1.0)
+		if c.get_value("screen", "full", false) and DisplayServer.get_name() != "headless":
+			_fill_screen.call_deferred(true)
+	for s in SONGS:
+		var p := AudioStreamPlayer.new()
+		var tune: AudioStreamOggVorbis = load("res://audio/%s.ogg" % s)
+		tune.loop = true
+		p.stream = tune
+		add_child(p)
+		songs[s] = {"player": p, "level": 0.0, "at": 0.0}
+	for n in FX:
+		fx[n] = load("res://audio/fx_%s.wav" % n)
+	for i in 8:                           # up to eight sounds at once
+		var v := AudioStreamPlayer.new()
+		add_child(v)
+		_voices.append(v)
+	Game.levelled_up.connect(func(_lv: int) -> void:
+		if not Game.in_battle:
+			play("level"))
+
+
+func play(sound: String) -> void:
+	if not sounds_on:
+		return
+	_voice = (_voice + 1) % _voices.size()
+	_voices[_voice].stream = fx[sound]
+	_voices[_voice].volume_db = linear_to_db(sounds_volume)
+	_voices[_voice].play()
+
+
+## A battle is won or lost: the music makes room for a short tune of its own.
+func finale(sound: String) -> void:
+	hush = true
+	play(sound)
+
+
+func switch(music: bool) -> void:
+	if music:
+		music_on = not music_on
+	else:
+		sounds_on = not sounds_on
+	_save()
+
+
+## 0 to 1. Nothing at all is the same as switched off.
+func volume(music: bool) -> float:
+	return (music_volume if music_on else 0.0) if music else (sounds_volume if sounds_on else 0.0)
+
+
+func set_volume(music: bool, to: float) -> void:
+	if music:
+		music_on = to > 0.0
+		music_volume = to if to > 0.0 else music_volume
+	else:
+		sounds_on = to > 0.0
+		sounds_volume = to if to > 0.0 else sounds_volume
+	_save()
+
+
+func set_full_screen(on: bool) -> void:
+	_fill_screen(on)
+	_save()
+
+
+func _fill_screen(on: bool) -> void:
+	full_screen = on
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+	get_window().content_scale_factor = maxf(1.0, DisplayServer.screen_get_size().y / 900.0) if on else 1.0      # words and buttons keep their size
+
+
+func _save() -> void:
+	var c := ConfigFile.new()
+	c.set_value("sound", "music", music_on)
+	c.set_value("sound", "sounds", sounds_on)
+	c.set_value("sound", "music_volume", music_volume)
+	c.set_value("sound", "sounds_volume", sounds_volume)
+	c.set_value("screen", "full", full_screen)
+	c.save(SETTINGS)
+
+
+func _physics_process(delta: float) -> void:
+	var room := get_tree().current_scene
+	if room == null or not "players" in room:
+		return
+	var p: Node3D = room.get_node(room.players[room.active])
+	if not Game.in_battle:
+		hush = false
+	var place := "path" if menu else "battle" if Game.in_battle else _place(p.global_position)
+	if place != now:
+		if place == "battle":
+			play("start")
+			songs.battle.at = 0.0
+		elif place == "station":
+			_whistle = 1.5 if now == "path" else 40.0
+		now = place
+	if now == "station":
+		_whistle -= delta
+		if _whistle <= 0.0:
+			_whistle = randf_range(45.0, 80.0)
+			play("whistle")
+	_mix(delta)
+	_feet(p, delta)
+
+
+## Which tune belongs here. The borders have some give, so it doesn't flip back and forth. Indoors keeps the last one.
+func _place(at: Vector3) -> String:
+	var map: Dictionary = preload("res://village/village_map.gd").data
+	if at.x > 100.0 and now != "":
+		return "station" if now == "battle" else now
+	var give := 1.5 if now == "path" else -1.5
+	var station: float = map.arenas[-1].from
+	if (at.x > map.end - give and at.x < station + give) or (at.x > station and at.z > map.south.z0 - give):
+		return "path"
+	return "town" if at.x < station - 10.0 else "station"
+
+
+func _mix(delta: float) -> void:
+	for s in SONGS:
+		var k: Dictionary = songs[s]
+		var on: bool = music_on and s == now and not hush
+		if on and not k.player.playing:
+			k.player.play(k.at)
+		if k.player.playing:
+			k.level = move_toward(k.level, 1.0 if on else 0.0, delta * (3.5 if Game.in_battle else 1.0))
+			k.player.volume_db = linear_to_db(maxf(k.level * MUSIC_LEVEL * music_volume, 0.0001))
+			if not on and k.level == 0.0:
+				k.at = k.player.get_playback_position()
+				k.player.stop()
+
+
+## Footsteps, taking off and landing.
+func _feet(p: Node3D, delta: float) -> void:
+	var step := Vector2(p.global_position.x - _was.x, p.global_position.z - _was.z).length()
+	_was = p.global_position
+	if p != _me or Game.in_battle or p.guided or step > 0.5:
+		_me = p
+		_air = 0.0
+		return
+	if p.is_on_floor():
+		if _air > 0.2:
+			play("land")
+			_walked = 0.0
+		_air = 0.0
+		if p.is_moving():
+			_walked += step
+			if _walked > STEP:
+				_walked = 0.0
+				play("step")
+		else:
+			_walked = STEP * 0.6          # the first step is heard soon after setting off
+	else:
+		if _air == 0.0 and p.velocity.y > 3.0:
+			play("jump")
+		_air += delta

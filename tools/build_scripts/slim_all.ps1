@@ -1,0 +1,17 @@
+# Light copies of the heavy models for both games. Full-detail files: assets\models (and assets\models\web_full for the web's nutcrackers).
+# Run it again after changing one of these models, then patch_web.py and a Godot import.
+param([string[]]$only)
+$b='C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'; $m='C:\BlenderAndAI\assets\models'; $s="$m\slim"; $here=Split-Path $MyInvocation.MyCommand.Path
+$jobs=@(
+ @('nutcracker_goldfinch_game','.15 merge'), @('nutcracker_red_game','.15 merge'), @('nutcracker_blue_game','.15 merge'),
+ @('web_full\green','.26 merge'), @('web_full\red','.26 merge'), @('web_full\blue','.26 merge'),
+ @('nutcracker_mini_green','.38'), @('nutcracker_mini_red','.38'), @('nutcracker_mini_blue','.38'), @('nutcracker_mini_guide','.42'),
+ @('rat_soldier','.45'), @('teddy_drummer_game','.42'), @('toy_train','.4'), @('glass_goose','.5'), @('windup_fairy','.5'),
+ @('village_kit','.42 only=RealBerry,Bark_Fir,Bark_Apple,Kerb_A,Kerb_B,Kerb_C,Apple_Skin,Wood_Charcoal'))
+if($only){ $jobs=@($jobs | ?{ $only -contains (Split-Path $_[0] -Leaf) }) }
+New-Item -ItemType Directory -Force $s | Out-Null
+for($i=0;$i -lt $jobs.Count;$i+=5){
+  $run=foreach($j in $jobs[$i..([Math]::Min($i+4,$jobs.Count-1))]){ $n=Split-Path $j[0] -Leaf
+    Start-Process $b -ArgumentList "--background --factory-startup --python `"$here\slim.py`" -- `"$m\$($j[0]).glb`" `"$s\$n.glb`" $($j[1])" -PassThru -NoNewWindow -RedirectStandardOutput "$env:TEMP\slim_$n.txt" -RedirectStandardError "$env:TEMP\slime_$n.txt" }
+  $run | Wait-Process }
+foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; $l=Select-String "$env:TEMP\slim_$n.txt" -Pattern '^SLIM'; if($l){$l.Line}else{"FAILED $n"; Get-Content "$env:TEMP\slime_$n.txt" -Tail 6} }

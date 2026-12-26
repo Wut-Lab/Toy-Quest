@@ -1,0 +1,176 @@
+{
+ "sections": [
+  {
+   "title": "The Game",
+   "items": [
+    {
+     "head": "Game Design and Direction",
+     "lines": [
+      "[Your name here]"
+     ]
+    },
+    {
+     "head": "Story and Characters",
+     "lines": [
+      "[Your name here]",
+      "with Claude, by Anthropic"
+     ]
+    },
+    {
+     "head": "Programming",
+     "lines": [
+      "Claude, by Anthropic"
+     ]
+    },
+    {
+     "head": "3D Models, Textures and Animation",
+     "lines": [
+      "Claude, by Anthropic",
+      "Made for this game in Blender"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Music and Sound",
+   "items": [
+    {
+     "head": "Original Music",
+     "lines": [
+      "Claude, by Anthropic",
+      "Town, Station, Adventure and Battle"
+     ]
+    },
+    {
+     "head": "Sound Effects",
+     "lines": [
+      "Claude, by Anthropic"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Game Engine",
+   "items": [
+    {
+     "head": "Godot Engine 4.8",
+     "lines": [
+      "Copyright (c) 2014-present Godot Engine contributors",
+      "Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur",
+      "MIT License"
+     ],
+     "url": "godotengine.org"
+    },
+    {
+     "head": "Godot Logo",
+     "lines": [
+      "Andrea Calabró",
+      "Creative Commons Attribution 4.0 (CC BY 4.0)"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Web Version",
+   "items": [
+    {
+     "head": "three.js r170",
+     "lines": [
+      "Copyright (c) 2010-2024 three.js authors",
+      "MIT License"
+     ],
+     "url": "threejs.org"
+    }
+   ]
+  },
+  {
+   "title": "Fonts",
+   "items": [
+    {
+     "head": "Open Sans",
+     "lines": [
+      "Copyright 2020 The Open Sans Project Authors",
+      "SIL Open Font License 1.1"
+     ]
+    },
+    {
+     "head": "Space Grotesk",
+     "lines": [
+      "Copyright 2020 The Space Grotesk Project Authors",
+      "SIL Open Font License 1.1"
+     ],
+     "url": "github.com/floriankarsten/space-grotesk"
+    },
+    {
+     "head": "Georgia",
+     "lines": [
+      "Matthew Carter, for Microsoft",
+      "Lettering on the signs"
+     ]
+    },
+    {
+     "head": "Old English Text MT",
+     "lines": [
+      "Monotype",
+      "Lettering on the train"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Tools",
+   "items": [
+    {
+     "head": "Blender 5.3",
+     "lines": [
+      "Blender Foundation and contributors",
+      "GNU General Public License"
+     ],
+     "url": "blender.org"
+    },
+    {
+     "head": "MCP for Blender",
+     "lines": [
+      "Siddharth Ahuja",
+      "GNU General Public License 3.0 or later"
+     ],
+     "url": "github.com/ahujasid"
+    },
+    {
+     "head": "Python and NumPy",
+     "lines": [
+      "Python Software Foundation; NumPy Developers"
+     ]
+    },
+    {
+     "head": "Claude Code",
+     "lines": [
+      "Anthropic"
+     ],
+     "url": "claude.com/claude-code"
+    }
+   ]
+  },
+  {
+   "title": "Special Thanks",
+   "items": [
+    {
+     "head": "You",
+     "lines": [
+      "Thank you for playing!"
+     ]
+    }
+   ]
+  }
+ ],
+ "licenses": [
+  {
+   "head": "MIT License: Godot Engine and three.js",
+   "text": "Godot Engine: Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md). Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.\nthree.js: Copyright (c) 2010-2024 three.js authors.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE."
+  },
+  {
+   "head": "SIL Open Font License 1.1: Open Sans and Space Grotesk",
+   "text": "These fonts are licensed under the SIL Open Font License, Version 1.1. The license is available with a FAQ at openfontlicense.org."
+  }
+ ]
+}

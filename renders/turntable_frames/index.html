@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nutcracker – 360° turntable</title>
+<style>
+  html,body{margin:0;height:100%;background:#16241b;color:#e9e4d8;font-family:system-ui,sans-serif;overflow:hidden}
+  #stage{position:absolute;inset:0 0 64px 0;display:flex;align-items:center;justify-content:center;cursor:grab;user-select:none;touch-action:none}
+  #stage.drag{cursor:grabbing}
+  #view{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+  #bar{position:absolute;left:0;right:0;bottom:0;height:64px;display:flex;gap:14px;align-items:center;justify-content:center;background:#0f1912}
+  button{background:#2c4a36;color:#f3efe4;border:0;border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer}
+  button:hover{background:#3b6248}
+  input[type=range]{width:min(420px,50vw)}
+  #deg{width:44px;text-align:right;font-variant-numeric:tabular-nums}
+  #load{position:absolute;top:12px;left:0;right:0;text-align:center;font-size:13px;opacity:.8}
+</style>
+</head>
+<body>
+<div id="stage"><img id="view" alt="Nutcracker turntable frame"></div>
+<div id="load">Loading frames…</div>
+<div id="bar">
+  <button id="prev" title="Step left (←)">◀</button>
+  <button id="play" title="Auto-rotate (space)">▶ Spin</button>
+  <button id="next" title="Step right (→)">▶</button>
+  <input id="slider" type="range" min="0" max="35" value="0">
+  <span id="deg">0°</span>
+</div>
+<script>
+const N=36, imgs=[], view=document.getElementById('view'), slider=document.getElementById('slider');
+let idx=0, loaded=0, timer=null;
+for(let i=0;i<N;i++){const im=new Image();im.onload=()=>{if(++loaded===N)document.getElementById('load').remove();else document.getElementById('load').textContent=`Loading frames… ${loaded}/${N}`};im.src=`frame_${String(i).padStart(2,'0')}.jpg`;imgs.push(im)}
+function show(i){idx=((i%N)+N)%N;view.src=imgs[idx].src;slider.value=idx;document.getElementById('deg').textContent=idx*10+'°'}
+show(0);
+const stage=document.getElementById('stage'); let dragX=null, startIdx=0;
+stage.addEventListener('pointerdown',e=>{stop();dragX=e.clientX;startIdx=idx;stage.setPointerCapture(e.pointerId);stage.classList.add('drag')});
+stage.addEventListener('pointermove',e=>{if(dragX===null)return;show(startIdx-Math.round((e.clientX-dragX)/14))});
+const end=()=>{dragX=null;stage.classList.remove('drag')};
+stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',end);
+slider.addEventListener('input',()=>{stop();show(+slider.value)});
+document.getElementById('prev').onclick=()=>{stop();show(idx+1)};
+document.getElementById('next').onclick=()=>{stop();show(idx-1)};
+function stop(){if(timer){clearInterval(timer);timer=null;document.getElementById('play').textContent='▶ Spin'}}
+document.getElementById('play').onclick=()=>{if(timer)stop();else{timer=setInterval(()=>show(idx-1),110);document.getElementById('play').textContent='❚❚ Pause'}};
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){stop();show(idx+1)}else if(e.key==='ArrowRight'){stop();show(idx-1)}else if(e.key===' '){e.preventDefault();document.getElementById('play').click()}});
+</script>
+</body>
+</html>

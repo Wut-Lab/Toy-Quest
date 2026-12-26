@@ -1,0 +1,212 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://nutcracker_player.tscn" id="1_player"]
+[ext_resource type="Script" path="res://orbit_camera.gd" id="3_cam"]
+[ext_resource type="PackedScene" path="res://nutcracker_player_red.tscn" id="4_red"]
+[ext_resource type="Script" path="res://character_switcher.gd" id="5_switch"]
+[ext_resource type="PackedScene" path="res://nutcracker_player_blue.tscn" id="6_blue"]
+[ext_resource type="Script" path="res://xp_manager.gd" id="7_xp"]
+[ext_resource type="Script" path="res://inventory.gd" id="8_inv"]
+[ext_resource type="Script" path="res://item_pickup.gd" id="9_pick"]
+[ext_resource type="PackedScene" path="res://sword.tscn" id="10_sword"]
+[ext_resource type="PackedScene" path="res://scepter.tscn" id="11_scepter"]
+[ext_resource type="Script" path="res://talk.gd" id="15_talk"]
+[ext_resource type="PackedScene" path="res://candy_cane.tscn" id="16_cane"]
+[ext_resource type="PackedScene" path="res://toy_train.glb" id="17_train"]
+[ext_resource type="Script" path="res://toy_box.gd" id="18_box"]
+[ext_resource type="Script" path="res://workbench.gd" id="20_bench"]
+[ext_resource type="Script" path="res://battle.gd" id="19_battle"]
+[ext_resource type="Script" path="res://menu.gd" id="22_menu"]
+[ext_resource type="Script" path="res://village/village.gd" id="21_village"]
+
+[ext_resource type="Script" path="res://doors.gd" id="23_doors"]
+[ext_resource type="Script" path="res://benches.gd" id="24_benches"]
+[ext_resource type="Script" path="res://shop.gd" id="25_shop"]
+[ext_resource type="Script" path="res://quality.gd" id="26_quality"]
+[ext_resource type="Script" path="res://lessons.gd" id="27_lessons"]
+[ext_resource type="Script" path="res://title.gd" id="28_title"]
+
+[sub_resource type="LabelSettings" id="XPLabel"]
+font_size = 26
+font_color = Color(0.85, 1, 0.9, 1)
+outline_size = 10
+outline_color = Color(0.05, 0.25, 0.15, 0.85)
+shadow_size = 12
+shadow_color = Color(0.3, 1, 0.55, 0.35)
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat"]
+sky_top_color = Color(0.2, 0.27, 0.5, 1)
+sky_horizon_color = Color(0.86, 0.6, 0.47, 1)
+sky_curve = 0.22
+ground_bottom_color = Color(0.2, 0.24, 0.2, 1)
+ground_horizon_color = Color(0.86, 0.6, 0.47, 1)
+sun_angle_max = 12.0
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.68, 0.88, 1)
+ambient_light_energy = 0.6
+tonemap_mode = 2
+tonemap_white = 3.0
+glow_enabled = true
+glow_intensity = 0.5
+glow_strength = 0.9
+glow_bloom = 0.0
+glow_blend_mode = 1
+glow_hdr_threshold = 1.0
+fog_enabled = true
+fog_light_color = Color(0.72, 0.56, 0.5, 1)
+fog_density = 0.005
+fog_sky_affect = 0.0
+
+[sub_resource type="BoxShape3D" id="TrainBoilerShape"]
+size = Vector3(0.61, 0.5, 0.48)
+
+[sub_resource type="BoxShape3D" id="TrainCabShape"]
+size = Vector3(0.42, 0.71, 0.48)
+
+[sub_resource type="BoxShape3D" id="TrainWagonShape"]
+size = Vector3(0.67, 0.42, 0.48)
+
+[sub_resource type="BoxShape3D" id="TrainCabooseShape"]
+size = Vector3(0.67, 0.49, 0.48)
+
+[node name="DigitalRoom" type="Node3D"]
+physics_interpolation_mode = 2
+script = ExtResource("5_switch")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-27, -57, 0)
+light_energy = 1.5
+light_color = Color(1, 0.8, 0.6, 1)
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 36.0
+
+[node name="Village" type="Node3D" parent="."]
+script = ExtResource("21_village")
+
+[node name="ToyTrain" type="StaticBody3D" parent="."]
+position = Vector3(7.18, 0, -2.75)
+
+[node name="Mesh" type="Node3D" parent="ToyTrain"]
+
+[node name="Model" parent="ToyTrain/Mesh" instance=ExtResource("17_train")]
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(1.6, 1.6, 1.6)
+
+[node name="Boiler" type="CollisionShape3D" parent="ToyTrain"]
+position = Vector3(0.245, 0.25, 0)
+shape = SubResource("TrainBoilerShape")
+
+[node name="Cab" type="CollisionShape3D" parent="ToyTrain"]
+position = Vector3(-0.265, 0.355, 0)
+shape = SubResource("TrainCabShape")
+
+[node name="Wagon" type="CollisionShape3D" parent="ToyTrain"]
+position = Vector3(-0.85, 0.21, 0)
+shape = SubResource("TrainWagonShape")
+
+[node name="Caboose" type="CollisionShape3D" parent="ToyTrain"]
+position = Vector3(-1.6, 0.245, 0)
+shape = SubResource("TrainCabooseShape")
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector3(0, 0.07, 0)
+
+[node name="RedPlayer" parent="." instance=ExtResource("4_red")]
+position = Vector3(-1.1, 0.06, -0.9)
+controlled = false
+
+[node name="BluePlayer" parent="." instance=ExtResource("6_blue")]
+position = Vector3(1.1, 0.06, -0.9)
+controlled = false
+
+[node name="Talk" type="Node" parent="."]
+script = ExtResource("15_talk")
+
+[node name="SwordPickup" type="Node3D" parent="." groups=["pickups"]]
+position = Vector3(2.55, 0.8, 5.3)
+script = ExtResource("9_pick")
+item_scene = ExtResource("10_sword")
+
+[node name="ScepterPickup" type="Node3D" parent="." groups=["pickups"]]
+position = Vector3(2.55, 0.8, 6.1)
+script = ExtResource("9_pick")
+item_name = "Scepter"
+item_scene = ExtResource("11_scepter")
+hover = 0.4
+
+[node name="CandyCanePickup" type="Node3D" parent="." groups=["pickups"]]
+position = Vector3(2.55, 0.8, 6.9)
+script = ExtResource("9_pick")
+item_name = "Candy Cane"
+item_scene = ExtResource("16_cane")
+hover = 0.4
+
+[node name="XPOrbs" type="Node3D" parent="."]
+script = ExtResource("7_xp")
+
+[node name="Doors" type="Node3D" parent="."]
+script = ExtResource("23_doors")
+
+[node name="Benches" type="Node" parent="."]
+script = ExtResource("24_benches")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="XPCounter" type="Label" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -260.0
+offset_top = 16.0
+offset_right = -24.0
+offset_bottom = 72.0
+grow_horizontal = 0
+text = "XP  0"
+label_settings = SubResource("XPLabel")
+horizontal_alignment = 2
+
+[node name="Menu" type="CanvasLayer" parent="."]
+script = ExtResource("22_menu")
+
+[node name="Inventory" type="CanvasLayer" parent="."]
+script = ExtResource("8_inv")
+
+[node name="ToyBox" type="CanvasLayer" parent="."]
+script = ExtResource("18_box")
+
+[node name="Workbench" type="CanvasLayer" parent="."]
+script = ExtResource("20_bench")
+
+[node name="Shop" type="CanvasLayer" parent="."]
+script = ExtResource("25_shop")
+
+[node name="Lessons" type="CanvasLayer" parent="."]
+script = ExtResource("27_lessons")
+
+[node name="Battle" type="Node" parent="."]
+script = ExtResource("19_battle")
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("3_cam")
+target_path = NodePath("../Player")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+position = Vector3(0, 0, 3.4)
+current = true
+
+[node name="Quality" type="Node" parent="."]
+script = ExtResource("26_quality")
+
+[node name="Title" type="CanvasLayer" parent="."]
+script = ExtResource("28_title")

@@ -1,0 +1,987 @@
+{
+ "species": {
+  "nutcracker": {
+   "name": "Nutcracker",
+   "type": "owner",
+   "role": "All-rounder",
+   "hp": 30,
+   "atk": 8,
+   "def": 5,
+   "spd": 5,
+   "luck": 4,
+   "special": "crunch",
+   "up": {
+    "hp": 4,
+    "atk": 1.5,
+    "def": 1,
+    "spd": 1,
+    "luck": 0.4
+   }
+  },
+  "rat": {
+   "name": "Rat Soldier",
+   "type": "owner",
+   "role": "Soldier",
+   "hp": 22,
+   "atk": 7,
+   "def": 3,
+   "spd": 6,
+   "luck": 3,
+   "chases": true,
+   "xp": 8,
+   "gold": 8,
+   "special": "thrust",
+   "up": {
+    "hp": 3,
+    "atk": 1.4,
+    "def": 0.8,
+    "spd": 1,
+    "luck": 0.3
+   }
+  },
+  "friend": {
+   "name": "Marbles",
+   "type": "owner",
+   "role": "Toy collector",
+   "hp": 22,
+   "atk": 6,
+   "def": 4,
+   "spd": 6,
+   "luck": 6,
+   "chases": false,
+   "xp": 8,
+   "gold": 8,
+   "special": "lucky_marble",
+   "up": {
+    "hp": 3,
+    "atk": 1.3,
+    "def": 0.8,
+    "spd": 1,
+    "luck": 0.4
+   }
+  },
+  "train": {
+   "name": "Toy Train",
+   "type": "wood",
+   "role": "Tough",
+   "hp": 30,
+   "atk": 5,
+   "def": 7,
+   "spd": 2,
+   "luck": 2,
+   "rarity": "Common",
+   "cost": {
+    "wood": 2,
+    "tin": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "special": "steam",
+   "up": {
+    "hp": 5,
+    "atk": 1.1,
+    "def": 1.4,
+    "spd": 0.4,
+    "luck": 0.2
+   }
+  },
+  "windup_rat": {
+   "name": "Wind-up Rat",
+   "type": "tin",
+   "role": "Quick and lucky",
+   "hp": 15,
+   "atk": 5,
+   "def": 2,
+   "spd": 11,
+   "luck": 8,
+   "rarity": "Common",
+   "cost": {
+    "tin": 2
+   },
+   "chases": false,
+   "xp": 3,
+   "special": "nip",
+   "up": {
+    "hp": 3,
+    "atk": 1.3,
+    "def": 0.6,
+    "spd": 1.7,
+    "luck": 0.8
+   }
+  },
+  "fairy": {
+   "name": "Trumpet Fairy",
+   "type": "paper",
+   "role": "Hard hitter",
+   "hp": 20,
+   "atk": 9,
+   "def": 3,
+   "spd": 6,
+   "luck": 5,
+   "rarity": "Rare",
+   "cost": {
+    "paper": 3,
+    "tin": 2
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Toot!",
+   "special": "high_note",
+   "up": {
+    "hp": 3.5,
+    "atk": 1.9,
+    "def": 0.8,
+    "spd": 1,
+    "luck": 0.5
+   }
+  },
+  "bear": {
+   "name": "Teddy Drummer",
+   "type": "plush",
+   "role": "Healer",
+   "hp": 34,
+   "atk": 5,
+   "def": 4,
+   "spd": 3,
+   "luck": 3,
+   "rarity": "Uncommon",
+   "cost": {
+    "plush": 2,
+    "wood": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Boom!",
+   "special": "rally",
+   "up": {
+    "hp": 5.5,
+    "atk": 1.2,
+    "def": 0.9,
+    "spd": 0.5,
+    "luck": 0.3
+   }
+  },
+  "goose": {
+   "name": "Glass Goose",
+   "type": "glass",
+   "role": "Trickster",
+   "hp": 19,
+   "atk": 6,
+   "def": 3,
+   "spd": 9,
+   "luck": 6,
+   "rarity": "Uncommon",
+   "cost": {
+    "glass": 3,
+    "tin": 1
+   },
+   "chases": true,
+   "xp": 6,
+   "shout": "HONK!",
+   "special": "goose_chase",
+   "up": {
+    "hp": 3.2,
+    "atk": 1.5,
+    "def": 0.7,
+    "spd": 1.3,
+    "luck": 0.6
+   }
+  },
+  "dove": {
+   "name": "Paper Dove",
+   "type": "paper",
+   "role": "Quick messenger",
+   "hp": 20,
+   "atk": 6,
+   "def": 3,
+   "spd": 10,
+   "luck": 5,
+   "rarity": "Common",
+   "cost": {
+    "paper": 2
+   },
+   "chases": false,
+   "xp": 3,
+   "shout": "Coo!",
+   "special": "delivery",
+   "up": {
+    "hp": 3.5,
+    "atk": 1.4,
+    "def": 0.8,
+    "spd": 1.5,
+    "luck": 0.5
+   }
+  },
+  "cannon": {
+   "name": "Tin Cannon",
+   "type": "tin",
+   "role": "Slow and strong",
+   "hp": 23,
+   "atk": 7,
+   "def": 4,
+   "spd": 2,
+   "luck": 3,
+   "rarity": "Uncommon",
+   "cost": {
+    "tin": 3,
+    "wood": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Bang!",
+   "special": "cork",
+   "up": {
+    "hp": 3.8,
+    "atk": 1.5,
+    "def": 0.8,
+    "spd": 0.4,
+    "luck": 0.3
+   }
+  },
+  "golem": {
+   "name": "Block Golem",
+   "type": "wood",
+   "role": "Sturdy bruiser",
+   "hp": 25,
+   "atk": 7,
+   "def": 5,
+   "spd": 2,
+   "luck": 3,
+   "rarity": "Rare",
+   "cost": {
+    "wood": 4,
+    "paper": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "A-B-C!",
+   "special": "collapse",
+   "up": {
+    "hp": 4.2,
+    "atk": 1.4,
+    "def": 1.0,
+    "spd": 0.4,
+    "luck": 0.3
+   }
+  }
+ },
+ "moves": {
+  "bonk": {
+   "name": "Bonk",
+   "note": "A solid hit",
+   "power": 1.0
+  },
+  "brace": {
+   "name": "Brace",
+   "note": "Take half, next hit +50%",
+   "guard": true,
+   "first": true
+  },
+  "crunch": {
+   "name": "Crunch",
+   "note": "Big bite, very strong",
+   "power": 1.6,
+   "rest": 3
+  },
+  "thrust": {
+   "name": "Spear Thrust",
+   "note": "Goes through Defense",
+   "power": 1.2,
+   "pierce": 0.6,
+   "rest": 3
+  },
+  "steam": {
+   "name": "Full Steam",
+   "note": "Defense adds to the hit",
+   "power": 1.0,
+   "def_too": 0.5,
+   "rest": 3
+  },
+  "nip": {
+   "name": "Double Nip",
+   "note": "Two quick bites",
+   "power": 0.75,
+   "hits": 2,
+   "rest": 2
+  },
+  "high_note": {
+   "name": "High Note",
+   "note": "Hits all of them",
+   "power": 0.65,
+   "all": true,
+   "sure": true,
+   "rest": 3
+  },
+  "rally": {
+   "name": "Rally Beat",
+   "note": "Hits and heals your side",
+   "power": 0.8,
+   "heal": 0.15,
+   "rest": 3
+  },
+  "goose_chase": {
+   "name": "Wild Goose Chase",
+   "note": "Hard peck, makes dizzy",
+   "power": 1.1,
+   "dizzy": 0.5,
+   "rest": 3
+  },
+  "delivery": {
+   "name": "Special Delivery",
+   "note": "Lands first, never misses",
+   "power": 0.8,
+   "first": true,
+   "sure": true,
+   "rest": 3
+  },
+  "cork": {
+   "name": "Cork Shot",
+   "note": "A big shot from afar",
+   "power": 1.5,
+   "shot": true,
+   "rest": 3
+  },
+  "collapse": {
+   "name": "Collapse",
+   "note": "Huge, then rebuilds a turn",
+   "power": 2.1,
+   "falls": true,
+   "hit_t": 0.52,
+   "rest": 3
+  },
+  "rebuild": {
+   "name": "Rebuild",
+   "note": "Puts itself back together"
+  },
+  "lucky_marble": {
+   "name": "Lucky Marble",
+   "note": "Thrown from afar, never misses",
+   "power": 1.2,
+   "shot": true,
+   "sure": true,
+   "rest": 3
+  }
+ },
+ "weapons": {
+  "Sword": {
+   "price": 20,
+   "atk": 3,
+   "note": "+3 Attack"
+  },
+  "Scepter": {
+   "price": 25,
+   "toy_atk": 3,
+   "note": "+3 Attack for your toys"
+  },
+  "Candy Cane": {
+   "price": 30,
+   "heal": 0.1,
+   "note": "heals 10% each round"
+  }
+ },
+ "keepsakes": {
+  "Old Ribbon": {
+   "price": 20,
+   "up": {
+    "hp": 6
+   },
+   "note": "+6 Health"
+  },
+  "Worn Key": {
+   "price": 20,
+   "up": {
+    "spd": 3
+   },
+   "note": "+3 Speed"
+  },
+  "Lucky Button": {
+   "price": 20,
+   "up": {
+    "luck": 3
+   },
+   "note": "+3 Luck"
+  },
+  "Music Box": {
+   "price": 35,
+   "toy_heal": 0.05,
+   "note": "heals your toys 5% each round"
+  },
+  "Name Tag": {
+   "price": 30,
+   "toy_xp": 1.25,
+   "note": "your toys earn 25% more XP"
+  }
+ },
+ "materials": {
+  "plush": {
+   "name": "Plush",
+   "color": "#e58fb1"
+  },
+  "glass": {
+   "name": "Glass",
+   "color": "#35c4d0"
+  },
+  "tin": {
+   "name": "Tin",
+   "color": "#7d93a8"
+  },
+  "wood": {
+   "name": "Wood",
+   "color": "#b07a45"
+  },
+  "paper": {
+   "name": "Paper",
+   "color": "#ecdca4"
+  }
+ },
+ "owner": {
+  "name": "Heirloom",
+  "color": "#d9a531"
+ },
+ "beats": {
+  "wood": "glass",
+  "glass": "paper",
+  "paper": "plush",
+  "plush": "tin",
+  "tin": "wood"
+ },
+ "team": {
+  "wood": {
+   "up": "def",
+   "more": 0.15,
+   "down": "spd",
+   "less": 0.05
+  },
+  "tin": {
+   "up": "atk",
+   "more": 0.15,
+   "down": "luck",
+   "less": 0.05
+  },
+  "paper": {
+   "up": "spd",
+   "more": 0.3,
+   "down": "hp",
+   "less": 0.05
+  },
+  "plush": {
+   "up": "hp",
+   "more": 0.15,
+   "down": "atk",
+   "less": 0.05
+  },
+  "glass": {
+   "up": "luck",
+   "more": 0.5,
+   "down": "def",
+   "less": 0.05
+  }
+ },
+ "stats": {
+  "hp": "Health",
+  "atk": "Attack",
+  "def": "Defense",
+  "spd": "Speed",
+  "luck": "Luck"
+ },
+ "strong": 1.25,
+ "first": [
+  "windup_rat",
+  "train",
+  "bear",
+  "fairy"
+ ],
+ "second": [
+  "dove",
+  "goose",
+  "fairy"
+ ],
+ "tickets": {
+  "Common": 6,
+  "Uncommon": 3,
+  "Rare": 1
+ },
+ "orb": 5,
+ "orbs": 5,
+ "orb_xp": 2,
+ "pay": [
+  10,
+  12,
+  12
+ ],
+ "trade": 3,
+ "sheet": 0.25,
+ "second_scrap": 0.5,
+ "start": [
+  1,
+  3
+ ],
+ "party": 3,
+ "npcs": [
+  {
+   "name": "Hazel",
+   "color": "green",
+   "size": 1.0,
+   "face": -90.0,
+   "route": [
+    [
+     1.0,
+     -4.6
+    ],
+    [
+     1.0,
+     -11.8
+    ]
+   ],
+   "line": "Welcome to the village!",
+   "home": "house_lodge"
+  },
+  {
+   "name": "Tock",
+   "color": "red",
+   "size": 0.92,
+   "face": -90.0,
+   "route": [
+    [
+     3.95,
+     -19.25
+    ]
+   ],
+   "line": "Mind the rats past the pines.",
+   "home": "house_cottage"
+  },
+  {
+   "name": "Bramble",
+   "color": "blue",
+   "size": 1.06,
+   "face": 90.0,
+   "route": [
+    [
+     -1.0,
+     -14.1
+    ],
+    [
+     -1.0,
+     -21.3
+    ]
+   ],
+   "line": "I sweep this path every day.",
+   "home": "house_lodge"
+  },
+  {
+   "name": "Pip",
+   "color": "green",
+   "size": 0.96,
+   "face": 180.0,
+   "route": [
+    [
+     9.75,
+     3.95
+    ]
+   ],
+   "line": "The lamps never go out here.",
+   "home": "house_round"
+  },
+  {
+   "name": "Maple",
+   "color": "red",
+   "size": 1.0,
+   "face": 180.0,
+   "route": [
+    [
+     14.1,
+     1.0
+    ],
+    [
+     21.3,
+     1.0
+    ]
+   ],
+   "line": "Need parts? Beat a wild toy, then pick Craft in the menu.",
+   "home": "house_lodge"
+  },
+  {
+   "name": "Figgy",
+   "color": "blue",
+   "size": 0.92,
+   "face": 0.0,
+   "route": [
+    [
+     19.25,
+     -3.95
+    ]
+   ],
+   "line": "My roof is real pine, you know.",
+   "home": "house_cottage"
+  },
+  {
+   "name": "Clove",
+   "color": "green",
+   "size": 1.06,
+   "face": 90.0,
+   "route": [
+    [
+     -1.0,
+     4.6
+    ],
+    [
+     -1.0,
+     11.8
+    ]
+   ],
+   "line": "Those apples are nearly ripe.",
+   "home": "house_cottage"
+  },
+  {
+   "name": "Barnaby",
+   "color": "red",
+   "size": 0.96,
+   "face": 90.0,
+   "route": [
+    [
+     -4.15,
+     17.7
+    ],
+    [
+     -1.05,
+     17.7
+    ],
+    [
+     -1.05,
+     13.5
+    ]
+   ],
+   "line": "The market stall has something new every day.",
+   "home": "house_round"
+  },
+  {
+   "name": "Juniper",
+   "color": "blue",
+   "size": 1.0,
+   "face": -90.0,
+   "route": [
+    [
+     3.65,
+     16.15
+    ]
+   ],
+   "line": "The bushes took me all summer.",
+   "home": "house_lodge"
+  },
+  {
+   "name": "Rusk",
+   "color": "green",
+   "size": 0.92,
+   "face": 0.0,
+   "route": [
+    [
+     -9.75,
+     -3.95
+    ]
+   ],
+   "line": "Geese! Always with the geese.",
+   "home": "yard"
+  },
+  {
+   "name": "Marzi",
+   "color": "red",
+   "size": 1.06,
+   "face": 0.0,
+   "route": [
+    [
+     -16.15,
+     -3.95
+    ]
+   ],
+   "line": "Lovely evening for a stroll.",
+   "home": "house_cottage"
+  },
+  {
+   "name": "Alder",
+   "color": "blue",
+   "size": 0.96,
+   "face": 180.0,
+   "route": [
+    [
+     -17.7,
+     4.15
+    ],
+    [
+     -17.7,
+     1.05
+    ],
+    [
+     -13.5,
+     1.05
+    ]
+   ],
+   "line": "Have you seen my toy train?",
+   "home": "house_lodge"
+  },
+  {
+   "name": "Howard",
+   "color": "guide",
+   "size": 1.0,
+   "face": 270.0,
+   "route": [
+    [
+     23.2,
+     -1.65
+    ]
+   ],
+   "home": "path",
+   "up": 0.17,
+   "line": "Hello there!",
+   "greet": "What would you like to learn?",
+   "block": {
+    "at": [
+     22.9,
+     0.0
+    ],
+    "line": 23.7,
+    "needs": 2.0,
+    "hint": "to open the path",
+    "open": "The path is open!",
+    "hold": "Hey! Hold on! Hear me out, before you adventure off.",
+    "bye": "Good luck, friend!"
+   },
+   "lessons": [
+    {
+     "id": 0.0,
+     "title": "Controls",
+     "text": "Walk with W A S D, and hold Shift to run. Space jumps. E talks, opens doors and bonks. M opens the menu. Drag the mouse to look around.",
+     "touch": "Push the stick to walk, and all the way up to run. Drag anywhere else to look around. The buttons jump, bonk, talk and open doors."
+    },
+    {
+     "id": 1.0,
+     "title": "Acquiring Toys",
+     "text": "Want toys of your own? Beat wild ones on the path. They drop scrap and instructions. Then pick Craft in the menu to build one."
+    },
+    {
+     "id": 2.0,
+     "title": "Battles",
+     "text": "Touch a toy to start a battle, or bonk it first for a free hit. Each round, fight or send a toy. Rat soldiers are tougher, but they pay gold for the market stall."
+    }
+   ]
+  },
+  {
+   "name": "Howard",
+   "color": "guide",
+   "size": 1.0,
+   "face": 270.0,
+   "route": [
+    [
+     72.0,
+     4.75
+    ]
+   ],
+   "home": "path",
+   "up": 0.17,
+   "line": "Hello again!",
+   "greet": "How did I get here first? I took the scenic route. Now, where was I?",
+   "block": {
+    "at": [
+     71.8,
+     2.5
+    ],
+    "line": 72.6,
+    "face": 180.0,
+    "needs": 2.0,
+    "hint": "to pass",
+    "open": "The way is open!",
+    "hold": "Oh, yeah, I forgot something!",
+    "bye": "Good luck, friend!"
+   },
+   "lessons": [
+    {
+     "id": 3.0,
+     "title": "Type Matchups",
+     "text": "Wood cracks Glass, Glass cuts Paper, Paper wraps up Plush, Plush jams Tin, and Tin saws Wood. The winning type hits 25% harder. Toy owners, like you and the rat soldiers, have no strength or weakness."
+    },
+    {
+     "id": 4.0,
+     "title": "Same Type Bonuses",
+     "text": "Toys of one type in your party boost each other. Wood gains Defense, Tin Attack, Paper Speed, Plush Health and Glass Luck. It costs a little of something else, though, so don't lean on one material too much!"
+    }
+   ]
+  },
+  {
+   "name": "Sorrel",
+   "color": "red",
+   "size": 1.0,
+   "face": 20.0,
+   "route": [
+    [
+     84.75,
+     -8.9
+    ]
+   ],
+   "line": "The next train? Any minute now. It's always any minute.",
+   "home": "station"
+  },
+  {
+   "name": "Marbles",
+   "color": "friend",
+   "size": 0.92,
+   "face": 90.0,
+   "route": [
+    [
+     78.44,
+     39.5
+    ]
+   ],
+   "line": "Come back when you want to play!",
+   "home": "station",
+   "greet": "Hello! I'm Marbles. I collect toys too! How about a friendly battle? No hard feelings, whoever wins.",
+   "again": "You're back! My toys are all wound up. One more friendly battle?",
+   "lessons": [
+    {
+     "title": "Let's play!",
+     "duel": 1.0
+    }
+   ],
+   "leave": "Not now",
+   "duel": {
+    "species": "friend",
+    "brings": [
+     "train",
+     "golem"
+    ],
+    "ready": "Hooray! May the best toys win!",
+    "win": "Well played! That gold is for you. Come back any time!",
+    "more": "You win again! I'm learning a lot from you.",
+    "lose": "Good game! I fixed everybody up. Want to try again?",
+    "run": "That's all right. Maybe later!"
+   }
+  },
+  {
+   "name": "Post",
+   "color": "blue",
+   "size": 0.96,
+   "face": 30.0,
+   "route": [
+    [
+     92.15,
+     1.75
+    ]
+   ],
+   "line": "Every letter gets there in the end!",
+   "home": "station",
+   "y": 0.45,
+   "hat": "post_letter"
+  },
+  {
+   "name": "Stub",
+   "color": "green",
+   "size": 1.0,
+   "face": 90.0,
+   "route": [
+    [
+     316.05,
+     -1.4
+    ]
+   ],
+   "line": "No tickets today. I've only just got them all sorted.",
+   "home": "inside",
+   "y": 0.5,
+   "pin": 1.0
+  },
+  {
+   "name": "Fidget",
+   "color": "blue",
+   "size": 0.96,
+   "face": 200.0,
+   "route": [
+    [
+     320.9,
+     -1.7
+    ]
+   ],
+   "line": "If I stop pacing, I'll miss the train. That's how it works.",
+   "home": "inside",
+   "roam": [
+    317.8,
+    -2.1,
+    324.2,
+    2.1
+   ]
+  }
+ ],
+ "orders": {
+  "line": 9.9,
+  "rats": [
+   [
+    80.35,
+    10.75
+   ],
+   [
+    82.05,
+    10.75
+   ]
+  ],
+  "names": [
+   "Rat Soldier",
+   "Rat Soldier"
+  ],
+  "from": "Post",
+  "clear": 14.0,
+  "halt": [
+   "Halt! Nobody passes until our new orders come. Post might have them. He works on the train platform.",
+   "Our orders are days late. Go and ask Post! He works up on the train platform."
+  ],
+  "letter": "A paper dove dropped this letter in my box. It's for the two rat soldiers. Would you take it to them?",
+  "got": "You have a letter for the rat soldiers",
+  "thanks": "Thank you for making my delivery! Any little bit helps.",
+  "gift": 5.0,
+  "gave": "You got 5 gold",
+  "again": "The rat soldiers are just past the square, on the path into the wood.",
+  "read": "New orders! \"Nobody passes without a duel. One at a time!\" It's from our pal at the tree line.",
+  "fight": "Beat both rat soldiers to open the path",
+  "duel": [
+   "Orders are orders. En garde!",
+   "Not so fast! It's my turn. En garde!"
+  ],
+  "lost": [
+   "You win! I'm off to the tree line!",
+   "Retreat! Wait for me!"
+  ],
+  "open": "The path is open!",
+  "stop": "Halt! Nobody gets into these trees.",
+  "last": "So you got past my two pals. En garde!",
+  "brings": [
+   [
+    "windup_rat"
+   ],
+   [
+    "windup_rat"
+   ],
+   [
+    "windup_rat",
+    "cannon"
+   ]
+  ],
+  "hide": "We did our best. He's next!",
+  "end": "Everybody into the trees!",
+  "gone": "The rat soldiers ran away!",
+  "goals": [],
+  "near": 70.0,
+  "steps": [
+   89.5,
+   4.3
+  ],
+  "ends": [
+   [
+    78.42,
+    52.1
+   ],
+   [
+    81.02,
+    52.1
+   ],
+   [
+    79.72,
+    51.1
+   ]
+  ]
+ }
+}

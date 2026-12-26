@@ -1,0 +1,847 @@
+extends Node
+## Turn-based battles between two sides, and the wild toys that start them.
+## Each side is a leader plus up to three toys. Every round one of yours meets one of theirs:
+##   yours  = whoever you send forward (Fight = the nutcracker, Toys = one of your party), using a move
+##   theirs = its toys first, one after another, then the leader (the arrow shows who is up)
+## The faster one goes first, and only the one you sent forward can be hit back
+## (except by moves that hit everyone). The moves themselves are in game_state.gd.
+
+signal chosen(action: String)
+signal over(result: String)           ## "win", "lose" or "run", while the screen is still dark
+
+const Kit := preload("res://ui_kit.gd")
+const Wild := preload("res://wild_toy.gd")
+const ToyBody := preload("res://toy_body.gd")
+const STAGE := preload("res://village/village.gd").STAGE      ## where battles are held: a small screen of its own for each kind of place (arenas in layout.py)
+const LEADER_AT := Vector3(1.4, 0, 0)
+const TOYS_AT: Array[Vector3] = [Vector3(1.0, 0, 0.8), Vector3(1.0, 0, -0.85), Vector3(2.35, 0, 0.6)]  ## mirrored for your side
+const WILD_TOYS := 6                  ## how many toys roam the path at a time
+const SECOND_TOYS := 5                ## and the second path
+const BOX_KEEP := 0.7
+
+## A fighter is a Dictionary: {mine, leader, species, name, level, stats, hp, node, body, toy, at, top, card}
+var room: Node3D
+var player: Node3D
+var foe: Node3D                       # the wild toy that leads the other side
+var me := {}
+var my_toys: Array[Dictionary] = []
+var foes: Array[Dictionary] = []      # in the order they step up: toys first, leader last
+var weapon := {}
+var cam: Camera3D
+var arrow: Label3D
+var layer: CanvasLayer
+var message: Label
+var buttons: Array[Button] = []
+var actions: Array[String] = ["", "", "", "", "", ""]
+var grid: GridContainer
+var left: VBoxContainer
+var right: VBoxContainer
+var fade: ColorRect
+var arena: Node3D                     # the battle screen in use
+var _hidden: Array[Node] = []
+var _waiting := false
+var _been_out := false                # someone has been out on the path since it was last filled
+var _been_south := false              # and on the second path
+
+
+func _ready() -> void:
+	room = get_parent()
+	cam = Camera3D.new()
+	cam.fov = 50
+	add_child(cam)
+	cam.look_at_from_position(STAGE + Vector3(0, 1.75, 4.1), STAGE + Vector3(0, 0.75, 0))
+	arrow = _label3d("▼", Color(1.0, 0.55, 0.45))
+	arrow.pixel_size = 0.0014
+	arrow.visible = false
+	add_child(arrow)
+	_build_ui()
+	load_path.call_deferred()
+
+
+func current_player() -> Node3D:
+	return room.get_node(room.players[room.active])
+
+
+# ---------- wild toys ----------
+
+## Fill both paths with new toys, drawn by rarity.
+func load_path() -> void:
+	_stock(false)
+	_stock(true)
+
+
+func _stock(second: bool) -> void:
+	if second:
+		_been_south = false
+	else:
+		_been_out = false
+	for w in get_tree().get_nodes_in_group(&"wild"):
+		if w.second == second:
+			w.remove_from_group(&"wild")
+			w.queue_free()
+	for i in (SECOND_TOYS if second else WILD_TOYS):
+		_spawn(Game.roll_wild(second), second)
+
+
+func _wild(species: String) -> Node3D:
+	var w := Wild.new()
+	w.setup(species, maxi(1, Game.level - randi_range(0, 1)), self)
+	return w
+
+
+func _spawn(species: String, second := false) -> void:
+	var w := _wild(species)
+	w.second = second
+	var p := Vector3.ZERO
+	for i in 300:
+		p = Wild.Map.path_spot(BOX_KEEP, second)
+		var ok := true
+		for n in get_tree().get_nodes_in_group(&"nutcrackers") + get_tree().get_nodes_in_group(&"wild") + get_tree().get_nodes_in_group(&"minis"):
+			var gap := 6.0 if n == current_player() else 2.5
+			ok = ok and Vector2(n.global_position.x - p.x, n.global_position.z - p.z).length() > gap
+		if ok:
+			break
+	w.position = p
+	room.add_child(w)
+
+
+## New toys for every visit. They change once you are back in the village, so you never see them appear.
+func _physics_process(_delta: float) -> void:
+	if Game.in_battle or room.get_node("Doors").busy:
+		return
+	var at := current_player().global_position
+	var x := at.x
+	if Wild.Map.on_second(at):
+		_been_south = true
+	elif _been_south and (x < 62.0 or x > 100.0):
+		_stock(true)                      # far enough from the station, or indoors
+	var on_path: bool = x > Wild.Map.data.end and x < Wild.Map.data.east[0] + 5.0
+	if on_path:
+		_been_out = true
+	elif _been_out and (x < 14.0 or x > 100.0):
+		_stock(false)
+
+
+# ---------- the battle ----------
+
+func start(wild: Node3D, first_hit: bool) -> void:
+	if Game.in_battle or room.get_node("Doors").busy or room.get_node("Benches").busy:
+		return
+	room.get_node("Benches").hop_off(current_player())
+	Game.in_battle = true
+	foe = wild
+	player = current_player()
+	player.controlled = false
+	room.set_process_unhandled_input(false)      # no switching to another nutcracker while the screen fades
+	foe.frozen = true
+	var home := player.global_position
+	var home_heading: float = player.heading
+	var foe_home := foe.global_position
+	await _fade_to(1.0)
+
+	_pause_room(true)
+	arena = room.get_node("Village").arena_for(home)
+	arena.visible = true
+	room.get_node("Village").visible = false
+	_set_stage()
+	cam.current = true
+	layer.visible = true
+	_menu("off")
+	var foe_name: String = foes[-1].name
+	if _friendly():
+		message.text = "%s wants a friendly battle, with %d toys!" % [foe_name, foes.size() - 1]
+	elif not Game.SPECIES[foe.species].chases:
+		message.text = "A wild %s wants to play!" % foe_name
+	elif foes.size() > 1:
+		message.text = "A %s attacks, with %d toy%s!" % [foe_name, foes.size() - 1, "" if foes.size() == 2 else "s"]
+	else:
+		message.text = "A %s attacks!" % foe_name
+	await _fade_to(0.0)
+	await _pause(0.9)
+
+	var result := ""
+	if first_hit:
+		message.text = "You bonked first! Free hit."
+		await _pause(0.5)
+		await _strike(me, _foe_up(), "bonk", false)
+		result = await _foe_check()
+	while result == "":
+		result = await _round()
+	await _finish(result, home, home_heading, foe_home)
+
+
+func _set_stage() -> void:
+	for box: VBoxContainer in [left, right]:
+		for c in box.get_children():
+			box.remove_child(c)
+			c.queue_free()
+	weapon = {}
+	for item in room.get_node("Inventory").items:
+		if item.holder == player:
+			weapon = Game.WEAPONS.get(item.name, {})
+	me = _fighter(true, "nutcracker", Game.level, player, null, LEADER_AT)
+	me.stats = Game.my_stats()
+	me.hp = ceilf(Game.hp)
+	me.stats.atk += weapon.get("atk", 0)
+	my_toys.clear()
+	for t in Game.party_toys():
+		var b := ToyBody.new()
+		room.add_child(b)
+		b.setup(t.species)
+		var f := _fighter(true, t.species, t.level, b, b, TOYS_AT[my_toys.size()])
+		f.toy = t
+		f.stats = Game.toy_stats(t)
+		f.hp = ceilf(t.hp) if t.hp >= 1.0 else 0.0
+		f.stats.atk += weapon.get("toy_atk", 0)
+		if f.hp <= 0.0:
+			b.play("Defeat")
+		my_toys.append(f)
+	foes.clear()
+	for i in foe.party.size():
+		foes.append(_fighter(false, foe.party[i].species, foe.party[i].level, foe.followers[i], foe.followers[i], TOYS_AT[i]))
+	foes.append(_fighter(false, foe.species, foe.level, foe, foe.model, LEADER_AT))
+	_make_card(me, left)
+	for f in my_toys:
+		_make_card(f, left)
+	_make_card(foes[-1], right)
+	for f in foes.slice(0, -1):
+		_make_card(f, right)
+	_point_arrow()
+
+
+func _fighter(mine: bool, species: String, lv: int, node: Node3D, body: Node3D, at: Vector3) -> Dictionary:
+	var stats := Game.stats(species, lv)
+	var f := {"mine": mine, "leader": node == player or node == foe, "species": species, "name": Game.SPECIES[species].name,
+		"level": lv, "stats": stats, "hp": float(stats.hp), "node": node, "body": body, "toy": {}, "card": {},
+		"at": STAGE + (at * Vector3(-1, 1, 1) if mine else at), "top": 2.25 if node == player else Game.SPECIES[species].get("top", 1.15 if species == "rat" else 0.7)}
+	f.merge(Game.battle_state())
+	node.global_position = f.at
+	node.reset_physics_interpolation()
+	if body:
+		body.near(0.0)
+	if f.leader:
+		node.velocity = Vector3.ZERO
+	_face(f, PI / 2 if mine else -PI / 2)
+	if body:
+		body.play("Idle")
+	return f
+
+
+## The other side battles for fun: nobody is sent home, and everybody is fixed up afterwards.
+func _friendly() -> bool:
+	return Game.SPECIES[foe.species].get("friendly", false)
+
+
+## The one of theirs who is up now.
+func _foe_up() -> Dictionary:
+	for f in foes:
+		if f.hp > 0.0:
+			return f
+	return foes[-1]
+
+
+func _point_arrow() -> void:
+	arrow.visible = foes.size() > 1
+	arrow.global_position = _foe_up().at + Vector3(0, _foe_up().top + 0.1, 0)
+
+
+## After they were hit: "win" when all are down, otherwise the next one steps up.
+func _foe_check() -> String:
+	if foes.all(func(f): return f.hp <= 0.0):
+		return "win"
+	var up := _foe_up()
+	if up != foes[0] and not up.has("called"):
+		up.called = true
+		_point_arrow()
+		message.text = "%s is up next!" % up.name
+		await _pause(0.9)
+	return ""
+
+
+func _round() -> String:
+	var pick := await _choose()
+	_menu("off")
+	var them := _foe_up()
+	if pick[0] == "run":
+		message.text = "You got away!"
+		await _pause(0.8)
+		return "run"
+	var reply := Game.pick_move(them)
+	var mine: Dictionary = pick[1]
+	if Game.goes_first(mine, pick[0], them, reply):
+		await _use(mine, them, pick[0])
+		if them.hp > 0.0:
+			await _use(them, mine, reply)
+	else:
+		await _use(them, mine, reply)
+		if mine.hp > 0.0 and me.hp > 0.0:
+			await _use(mine, them, pick[0])
+	if me.hp <= 0.0:
+		return "lose"
+	if await _foe_check() == "win":
+		return "win"
+	for f in _everyone():
+		Game.end_round(f)
+		_fill(f, false)
+	for f in my_toys:                         # yours get up at the end of the round they had to sit out; theirs use their turn for it
+		if f.has("heap") and f.down == 0 and f.hp > 0.0:
+			await _rebuild(f)
+	if weapon.has("heal") and me.hp < me.stats.hp:
+		var amount := minf(ceilf(me.stats.hp * weapon.heal), me.stats.hp - me.hp)
+		_set_hp(me, me.hp + amount)
+		_pop("+%d" % amount, me.at + Vector3(0, me.top, 0), Color(0.5, 1.0, 0.6))
+		Sound.play("heal")
+		message.text = "The candy cane tastes good."
+		await _pause(0.7)
+	var share: float = Game.keepsake().get("toy_heal", 0.0)
+	var tired := my_toys.filter(func(f): return share > 0.0 and f.hp > 0.0 and f.hp < f.stats.hp)
+	if tired:
+		for f in tired:
+			var back := minf(ceilf(f.stats.hp * share), f.stats.hp - f.hp)
+			_set_hp(f, f.hp + back)
+			_pop("+%d" % ceili(back), f.at + Vector3(0, f.top, 0), Color(0.5, 1.0, 0.6))
+		Sound.play("heal")
+		message.text = "The music box plays for your toys."
+		await _pause(0.7)
+	return ""
+
+
+func _everyone() -> Array:
+	return [me] + my_toys + foes
+
+
+## Walks through the menus. Returns ["run"] or [move, who uses it].
+func _choose() -> Array:
+	var which := "main"
+	var who := me
+	while true:
+		match which:
+			"main": message.text = "What will you do?"
+			"toys": message.text = "Send which toy?"
+			"moves": message.text = "What will %s do?" % ("you" if who == me else "your " + who.name)
+		_menu(which, who)
+		var act: String = await chosen
+		if act == "run":
+			return [act]
+		elif act == "back":
+			which = "toys" if which == "moves" and who != me else "main"
+		elif act == "fight":
+			who = me
+			which = "moves"
+		elif act == "toys":
+			which = "toys"
+		elif which == "toys":
+			who = my_toys[int(act)]
+			which = "moves"
+		else:
+			return [act, who]
+	return []
+
+
+func _use(who: Dictionary, at: Dictionary, id: String) -> void:
+	if id == "rebuild":
+		await _rebuild(who)
+		return
+	message.text = "%s%s uses %s!" % ["Your " if who.mine else "", who.name, Game.MOVES[id].name]
+	Game.spend(who, id)
+	if Game.MOVES[id].has("power"):
+		await _strike(who, at, id)
+	else:
+		await _brace(who)
+
+
+## The little show each one puts on when it makes its move.
+func _perform(who: Dictionary, id: String) -> void:
+	if who.node == player:
+		if id == "crunch":
+			player.chomp()
+		else:
+			player.swing()
+		await _pause(0.22)
+		return
+	var m: Dictionary = Game.MOVES[id]
+	who.body.play("Collapse" if m.has("falls") else "Attack")
+	if m.has("falls"):
+		get_tree().create_timer(0.36).timeout.connect(Sound.play.bind("flee"))
+	if Game.SPECIES[who.species].has("shout"):
+		_pop(Game.SPECIES[who.species].shout, who.node.global_position + Vector3(0, who.top, 0), Color(1.0, 0.8, 0.9))
+	await _pause(m.get("hit_t", Game.SPECIES[who.species].hit_t))
+
+
+## A pile of blocks tumbles back to its own side, still in pieces.
+func _tumble(who: Dictionary) -> void:
+	var from: Vector3 = who.node.global_position
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_method(func(k: float): who.node.global_position = from.lerp(who.at, k) + Vector3(0, absf(sin(k * PI * 3.0)) * 0.16 * (1.0 - 0.6 * k), 0), 0.0, 1.0, 0.55)
+	await tw.finished
+	who.node.global_position = who.at
+	Sound.play("land")
+	_face(who, PI / 2 if who.mine else -PI / 2)
+
+
+## Back in one piece, after a round of doing nothing else.
+func _rebuild(who: Dictionary) -> void:
+	message.text = "%s%s puts itself back together." % ["Your " if who.mine else "", who.name]
+	who.down = 0
+	who.erase("heap")
+	who.body.play("Rebuild")
+	Sound.play("build")
+	_fill(who, false)
+	await _pause(1.3)
+
+
+## Hunkers down for the round.
+func _brace(who: Dictionary) -> void:
+	var squash := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	squash.tween_property(who.node, "scale", Vector3(1.08, 0.88, 1.08), 0.12)
+	squash.tween_property(who.node, "scale", Vector3.ONE, 0.25).set_delay(0.3)
+	Game.brace(who)
+	Sound.play("brace")
+	_pop("Brace!", who.at + Vector3(0, who.top, 0), Color(0.7, 0.95, 1.0))
+	_fill(who, false)
+	await _pause(1.0)
+
+
+## A damaging move: step up, swing, land the hit (or hits), step back.
+func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> void:
+	var m: Dictionary = Game.MOVES[id]
+	var targets: Array[Dictionary] = [at]
+	var way: Vector3 = (at.at - who.at).normalized()
+	if m.has("all"):                          # done from where it stands
+		targets.assign((foes if who.mine else [me] + my_toys).filter(func(f): return f.hp > 0.0))
+	else:
+		_face(who, atan2(way.x, way.z))
+		if m.has("shot"):
+			await _pause(0.3)                # takes aim
+		else:
+			_walk(who, true)
+			var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+			tw.tween_property(who.node, "global_position", at.at - way * 0.95, 0.24 if m.has("def_too") else 0.42)
+			await tw.finished
+			_walk(who, false)
+	var dazed := {}
+	for n in m.get("hits", 1):
+		if at.hp <= 0.0:
+			break
+		await _perform(who, id)
+		if m.has("shot"):
+			await _shoot(who, at)
+		for t in targets:
+			var hit := Game.roll_hit(who, t, id, can_dodge)
+			_land(t, hit, (t.at - who.at).normalized())
+			if hit.dmg > 0 and m.has("dizzy") and t.hp > 0.0:
+				t.dizzy = m.dizzy
+				dazed = t
+		await _pause(0.4)
+	who.charged = false
+	who.dizzy = 0.0
+	if m.has("falls"):
+		who.heap = true
+		who.down = 2                         # the end of this round counts one off
+	_fill(who, false)
+	if not dazed.is_empty():
+		await _pause(0.4)                    # let the damage number clear first
+		Sound.play("dizzy")
+		_pop("Dizzy!", dazed.at + Vector3(0, dazed.top, 0), Color(0.75, 0.7, 1.0))
+		_fill(dazed, false)
+	if m.has("heal"):
+		Sound.play("heal")
+		for f in (([me] + my_toys) if who.mine else foes).filter(func(f): return f.hp > 0.0 and f.hp < f.stats.hp):
+			var amount := minf(ceilf(f.stats.hp * m.heal), f.stats.hp - f.hp)
+			_set_hp(f, f.hp + amount)
+			_pop("+%d" % ceili(amount), f.node.global_position + Vector3(0, f.top, 0), Color(0.5, 1.0, 0.6))
+		await _pause(0.5)
+	if m.has("shot"):
+		await _pause(0.3)
+		_face(who, PI / 2 if who.mine else -PI / 2)
+	elif m.has("falls"):
+		await _pause(0.35)
+		await _tumble(who)
+	elif not m.has("all"):
+		_walk(who, true)
+		var back := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+		back.tween_property(who.node, "global_position", who.at, 0.36)
+		await back.finished
+		_walk(who, false)
+		_face(who, PI / 2 if who.mine else -PI / 2)
+	else:
+		await _pause(0.3)
+	for t in targets:
+		if t.hp <= 0.0 and not t.leader:
+			message.text = "%s%s is worn out!" % ["Your " if t.mine else "", t.name]
+			await _pause(0.8)
+	await _pause(0.2)
+
+
+## Its cork flies at the target; a new one is in the barrel a moment later.
+func _shoot(who: Dictionary, at: Dictionary) -> void:
+	var cork: Node3D = who.body.find_child(Game.SPECIES[who.species].shot, true, false)
+	var home := cork.position
+	Sound.play(Game.SPECIES[who.species].get("shot_fx", "cannon"))
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_property(cork, "global_position", at.at + Vector3(0, at.top * 0.5, 0), 0.18)
+	await tw.finished
+	cork.position = home
+	cork.hide()
+	get_tree().create_timer(0.9).timeout.connect(cork.show)
+
+
+## Shows one hit (or dodge) on the one it was aimed at.
+func _land(at: Dictionary, hit: Dictionary, way: Vector3) -> void:
+	var push := way * 0.15
+	Sound.play("miss" if hit.dmg == 0 else "big" if hit.big or hit.get("strong", false) else "hit")
+	_set_hp(at, at.hp - hit.dmg)
+	if hit.dmg == 0:
+		push = Vector3(0, 0, -0.35)       # hops out of the way
+	elif at.node == player:
+		player.wobble(way)
+	elif not at.has("heap"):                 # it can't fall over twice
+		at.body.play("Defeat" if at.hp <= 0.0 else "Hit")
+	var above: Vector3 = at.at + Vector3(0, at.top, 0)
+	if hit.dmg == 0:
+		_pop("Missed!" if hit.has("missed") else "Dodged!", above, Color(0.75, 0.7, 1.0) if hit.has("missed") else Color(0.7, 0.95, 1.0))
+	elif hit.big or hit.get("strong", false):
+		_pop("%s%s  -%d" % ["Strong! " if hit.get("strong", false) else "", "Big hit!" if hit.big else "", hit.dmg], above, Color(1.0, 0.6, 0.3))
+	else:
+		_pop("-%d" % hit.dmg, above, Color(1.0, 0.9, 0.45))
+	var nudge := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	nudge.tween_property(at.node, "global_position", at.at + push, 0.06 if hit.dmg > 0 else 0.12)
+	nudge.tween_property(at.node, "global_position", at.at, 0.25)
+
+
+func _set_hp(f: Dictionary, to: float) -> void:
+	f.hp = clampf(to, 0.0, f.stats.hp)
+	if f.node == player:
+		Game.hp = f.hp
+	elif f.mine:
+		f.toy.hp = f.hp
+	_fill(f, false)
+
+
+func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vector3) -> void:
+	arrow.visible = false
+	match result:
+		"win":
+			var gain := 0
+			for f in foes:
+				gain += Game.SPECIES[f.species].xp + 2 * f.level
+			Sound.finale("win")
+			message.text = "You won! You got %d XP." % gain
+			var before := Game.level
+			var ups: Array[String] = []
+			for f in my_toys:
+				if Game.add_toy_xp(f.toy, roundi(gain * Game.keepsake().get("toy_xp", 1.0))):
+					ups.append("Your %s is now level %d!" % [f.name, f.toy.level])
+			var pay := 0 if foe.species in Game.pals else Game.gold_for(foe.species, foe.level, foes.size() - 1)
+			var loot := {"scrap": {}, "sheets": []} if Game.SPECIES[foe.species].type == "owner" else Game.take_loot(foes.map(func(f): return f.species))      # toy owners only leave gold
+			Game.gold += pay
+			Game.add_xp(gain)                # this also saves
+			await _pause(1.3)
+			if loot.scrap:
+				message.text = "They left some scrap: %s." % Game.scrap_text(loot.scrap)
+				await _pause(1.5)
+			if pay:
+				Sound.play("gold")
+				message.text = "You earned %d gold!" % pay
+				await _pause(1.3)
+			for s in loot.sheets:
+				Sound.play("item")
+				message.text = "You found instructions: %s! Build it at the workbench (C)." % Game.SPECIES[s].name
+				await _pause(1.9)
+			if Game.level > before:
+				ups.push_front("Level up! Your nutcrackers are now level %d." % Game.level)
+			for line in ups:
+				Sound.play("level")
+				message.text = line
+				await _pause(1.3)
+		"lose":
+			Sound.finale("lose")
+			await _pause(0.6)            # let the wobble finish first
+			var tw := create_tween()
+			tw.tween_property(player.model, "rotation:x", -PI / 2, 0.6).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			message.text = "Your nutcracker toppled over! " + (Game.SPECIES[foe.species].name + " helps you up." if _friendly() else "Time for a rest...")
+			await _pause(2.2)
+
+	await _fade_to(1.0)
+	player.model.rotation.x = 0.0
+	player.model.rotation.z = 0.0
+	for f in my_toys:
+		f.node.queue_free()
+	my_toys.clear()
+	if _friendly() and result != "run":
+		Game.fix_up()
+	elif result == "lose":
+		Game.hp = Game.my_stats().hp
+		home = Vector3(0, 0.07, 0)
+		home_heading = 0.0
+	if result == "win":
+		foe.queue_free()
+	else:
+		foe.global_position = foe_home
+		foe.reset_physics_interpolation()
+		foe.model.play("Idle")
+		foe.line_up()
+		foe.calm = 5.0                   # leaves you alone for a moment
+		foe.frozen = false
+	over.emit(result)
+	foe = null
+	foes.clear()
+	_pause_room(false)
+	arena.visible = false
+	room.get_node("Village").visible = true
+	player.global_position = home
+	player.reset_physics_interpolation()
+	player.velocity = Vector3.ZERO
+	player.heading = home_heading
+	layer.visible = false
+	room.get_node("CameraRig/Camera3D").current = true
+	player.controlled = true
+	Game.in_battle = false
+	Game.save_game()
+	Game.changed.emit()
+	await _fade_to(0.0)
+
+
+# ---------- helpers ----------
+
+func _pause(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+
+func _face(f: Dictionary, h: float) -> void:
+	if f.leader:
+		f.node.heading = h
+		f.node.model.rotation.y = h
+	else:
+		f.node.rotation.y = h
+
+
+func _walk(f: Dictionary, on: bool) -> void:
+	if f.node == player:
+		player.puppet_walk = on
+	else:
+		f.body.play("Walk" if on else "Idle")
+
+
+## Everyone else steps out of view while you fight, and the room's own keys and cards are off.
+func _pause_room(on: bool) -> void:
+	if on:
+		_hidden.clear()
+		for g in [&"nutcrackers", &"minis", &"wild"]:
+			for n in get_tree().get_nodes_in_group(g):
+				if n != player and n != foe:
+					_hidden.append(n)
+		_hidden.append_array([room.get_node("XPOrbs"), room.get_node("Menu"), room.get_node("Inventory"), room.get_node("ToyBox"), room.get_node("Workbench"), room.get_node("Shop"),
+				room.get_node("HUD"), room.get_node("Talk"), room.get_node("CameraRig"), room.get_node("ToyTrain")])
+	for n in _hidden:
+		if not is_instance_valid(n):
+			continue
+		n.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+		if "visible" in n:
+			n.visible = not on
+	if on:
+		room.get_node("Menu").close()
+		room.get_node("Inventory").panel.visible = false
+		room.get_node("ToyBox").panel.visible = false
+		room.get_node("Workbench").panel.visible = false
+		room.get_node("Shop").panel.visible = false
+		room.get_node("Lessons").panel.visible = false
+		room.get_node("Talk").card.visible = false
+		for b in room.get_node("Talk").bubbles.values():
+			b.visible = false
+		room.card.visible = false
+	else:
+		room.get_node("CameraRig").dragging = false
+	room.set_process(not on)
+	room.set_process_unhandled_input(not on)
+
+
+func _fade_to(a: float) -> void:
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", a, 0.25)
+	await tw.finished
+
+
+func _pop(text: String, at: Vector3, color: Color) -> void:
+	var l := _label3d(text, color)
+	room.add_child(l)
+	l.global_position = at
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", at.y + 0.35, 0.8).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "transparency", 1.0, 0.3).set_delay(0.6)
+	tw.tween_callback(l.queue_free)
+
+
+func _label3d(text: String, color: Color) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = 110
+	l.outline_size = 30
+	l.pixel_size = 0.003
+	l.modulate = color
+	l.outline_modulate = Color(0.1, 0.2, 0.3)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	return l
+
+
+# ---------- screen ----------
+
+func _build_ui() -> void:
+	var top := CanvasLayer.new()
+	top.layer = 10
+	add_child(top)
+	fade = ColorRect.new()
+	fade.color = Color(0.9, 0.97, 1.0, 0.0)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(fade)
+
+	layer = CanvasLayer.new()
+	layer.layer = 5
+	layer.visible = false
+	add_child(layer)
+	left = VBoxContainer.new()
+	left.position = Vector2(24, 20)
+	layer.add_child(left)
+	right = VBoxContainer.new()
+	right.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	right.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	right.offset_left = -24
+	right.offset_right = -24
+	right.offset_top = 20
+	layer.add_child(right)
+	for b: VBoxContainer in [left, right]:
+		b.add_theme_constant_override("separation", 8)
+
+	var bottom := Kit.panel()
+	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bottom.offset_top = -14
+	bottom.offset_bottom = -14
+	layer.add_child(bottom)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	bottom.add_child(col)
+	message = Kit.label("", 21)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.custom_minimum_size.x = 740
+	col.add_child(message)
+	grid = GridContainer.new()
+	grid.columns = 4
+	for s in ["h_separation", "v_separation"]:
+		grid.add_theme_constant_override(s, 10)
+	col.add_child(grid)
+	for i in 4:
+		var b := Kit.button("", 18)
+		b.pressed.connect(choose.bind(i))
+		grid.add_child(b)
+		buttons.append(b)
+
+
+## Leaders get a full card; toys a slim one.
+func _make_card(f: Dictionary, parent: Control) -> void:
+	var p := Kit.panel()
+	var col := VBoxContainer.new()
+	p.add_child(col)
+	f.card = {"title": Kit.label("", 20 if f.leader else 15), "bar": Kit.bar(), "num": Kit.label("", 16), "tags": Kit.label("", 13)}
+	f.card.tags.visible = false
+	if f.leader:
+		for k in ["title", "bar", "num"]:
+			col.add_child(f.card[k])
+	else:
+		p.add_theme_stylebox_override("panel", Kit.box(Color(0.96, 0.98, 0.99, 0.93), 10, 8))
+		f.card.bar.custom_minimum_size = Vector2(240, 10)
+		var row := HBoxContainer.new()
+		f.card.title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(f.card.title)
+		f.card.num.add_theme_font_size_override("font_size", 14)
+		row.add_child(f.card.num)
+		col.add_child(row)
+		col.add_child(f.card.bar)
+	col.add_child(f.card.tags)
+	parent.add_child(p)
+	_fill(f, true)
+
+
+func _fill(f: Dictionary, instant: bool) -> void:
+	var c: Dictionary = f.card
+	c.title.text = "%s   Lv %d   %s" % [f.name, f.level, Game.type_name(f.species)]
+	c.num.text = "%s%d / %d" % ["Health  " if f.leader else "", ceili(f.hp), int(f.stats.hp)]
+	var tags: Array[String] = []
+	if f.guard or f.charged:
+		tags.append("Braced" if f.guard else "Next hit +50%")
+	if f.dizzy > 0.0:
+		tags.append("Dizzy, may miss")
+	if f.has("heap"):
+		tags.append("In pieces")
+	c.tags.text = ", ".join(tags)
+	c.tags.visible = not tags.is_empty() and f.hp > 0.0
+	c.bar.max_value = f.stats.hp
+	c.bar.step = 0.01
+	if instant:
+		c.bar.value = f.hp
+	else:
+		create_tween().tween_property(c.bar, "value", f.hp, 0.3)
+
+
+## "main" = Fight / Toys / Run, "toys" = pick a party member, "moves" = what who can do, "off" = nothing to choose now.
+func _menu(which: String, who := {}) -> void:
+	_waiting = which != "off"
+	grid.visible = _waiting                  # a clear view while the moves play out
+	if which == "off":
+		for b in buttons:
+			b.disabled = true
+		return
+	grid.columns = 3 if which == "main" else 4
+	buttons[3].visible = which != "main"
+	for b in buttons:
+		b.custom_minimum_size = {"moves": Vector2(205, 60), "toys": Vector2(177, 60), "main": Vector2(240, 44)}[which]
+		b.add_theme_font_size_override("font_size", 18 if which == "main" else 16)
+	if which == "moves":
+		var ids := Game.moves_of(who.species)
+		for i in ids.size():
+			var m: Dictionary = Game.MOVES[ids[i]]
+			var left_to_go := Game.ready_in(who, ids[i])
+			var note: String = m.note if left_to_go == 0 else "winding up: %d round%s" % [left_to_go, "" if left_to_go == 1 else "s"]
+			_button(i, "%d  %s%s\n%s" % [i + 1, "★ " if m.has("rest") else "", m.name, note], ids[i], left_to_go == 0)
+		_button(3, "4  Back", "back", true)
+		return
+	if which == "toys":
+		for i in 3:
+			var has := i < my_toys.size()
+			_button(i, "%s  %s\n%s" % [i + 1, my_toys[i].name, _odds(my_toys[i]) if my_toys[i].down == 0 else "in pieces"] if has else "%d  (empty)" % (i + 1), str(i), has and my_toys[i].hp > 0.0 and my_toys[i].down == 0)
+		_button(3, "4  Back", "back", true)
+		return
+	var fit := my_toys.any(func(f): return f.hp > 0.0 and f.down == 0)
+	_button(0, "1  Fight", "fight", true)
+	_button(1, "2  Toys" if not my_toys.is_empty() else "2  No toys yet", "toys", fit)
+	_button(2, "3  Run", "run", true)
+
+
+## A toy's type, and how it does against the one who is up now.
+func _odds(f: Dictionary) -> String:
+	var them: String = _foe_up().species
+	return Game.type_name(f.species) + (", strong here" if Game.beats(f.species, them) else ", weak here" if Game.beats(them, f.species) else "")
+
+
+func _button(i: int, text: String, action: String, on: bool) -> void:
+	buttons[i].text = text
+	buttons[i].disabled = not on
+	actions[i] = action
+
+
+func choose(i: int) -> void:
+	if _waiting and not buttons[i].disabled:
+		_waiting = false
+		chosen.emit(actions[i])
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _waiting and event is InputEventKey and event.pressed and not event.echo:
+		var n := [KEY_1, KEY_2, KEY_3, KEY_4].find(event.physical_keycode)
+		var shown := buttons.filter(func(b): return b.visible)      # the numbers follow what is on screen
+		if n >= 0 and n < shown.size():
+			choose(buttons.find(shown[n]))
+			get_viewport().set_input_as_handled()

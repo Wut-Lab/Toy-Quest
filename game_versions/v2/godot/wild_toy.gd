@@ -1,0 +1,162 @@
+extends "res://mini_nutcracker.gd"
+## A wild toy roaming the path, or a rat soldier on patrol beside it.
+## Touching it starts a battle; bonking it first starts the battle with a free hit.
+
+const ToyBody := preload("res://toy_body.gd")
+const SEE := 2.6                      ## metres at which a chaser notices you
+const TOUCH := 0.72                   ## metres between centres that starts the battle
+
+var species := ""
+var party: Array = []                 # toys it brings along: {species, level}
+var brings: Array = []                # the species it brings along
+var followers: Array[Node3D] = []     # their bodies, rolling along behind it
+var level := 1
+var battle: Node
+var calm := 2.0                       # seconds before it will chase or start a battle
+var partner: Node3D                   # the soldier across the path; they turn round together
+var turns := 0                        # how often it has reached an end of its patrol
+var _chasing := false
+var second := false                   # it lives on the second path
+var _asleep := false                  # too far from the camera to matter
+var frozen := false                   # the battle is moving it
+
+
+func setup(s: String, lv: int, b: Node) -> void:
+	species = s
+	level = lv
+	battle = b
+	var body := ToyBody.new()
+	body.name = "Model"
+	add_child(body)
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.25
+	shape.height = 0.8
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	col.position.y = 0.4
+	add_child(col)
+
+
+func _ready() -> void:
+	add_to_group(&"wild")
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	model.setup(species)
+	walk_speed = Game.SPECIES[species].walk
+	heading = randf_range(-PI, PI)
+	wait = randf_range(0.3, 1.5)
+	_pick_target()
+	party = brings.map(func(s): return {"species": s, "level": level})
+	for t in party:
+		var f := ToyBody.new()
+		f.top_level = true
+		add_child(f)
+		f.setup(t.species)
+		followers.append(f)
+	line_up()
+
+
+## Put the followers in a row behind it.
+func line_up() -> void:
+	for i in followers.size():
+		followers[i].global_position = global_position - Vector3(sin(heading), 0, cos(heading)) * 0.65 * (i + 1)
+		followers[i].rotation.y = heading
+		followers[i].play("Idle")
+		followers[i].reset_physics_interpolation()
+
+
+func _follow(delta: float) -> void:
+	var ahead := global_position
+	for f in followers:
+		var d := ahead - f.global_position
+		d.y = 0.0
+		var far := d.length() > 0.65
+		if far:
+			f.global_position += d.normalized() * minf(d.length() - 0.65, walk_speed * 2.2 * delta)
+			f.rotation.y = lerp_angle(f.rotation.y, atan2(d.x, d.z), minf(1.0, 8.0 * delta))
+		f.global_position.y = global_position.y
+		f.play("Walk" if far else "Idle")
+		ahead = f.global_position
+
+
+func get_bonked(_dir: Vector3) -> void:
+	battle.start(self, true)
+
+
+func _physics_process(delta: float) -> void:
+	if frozen:
+		return
+	var dist := _camera_distance(delta)
+	if dist < INF:
+		_asleep = dist > 55.0             # nobody can see it: it stands still and costs nothing
+		model.near(dist)
+		for f in followers:
+			f.near(dist)
+	if _asleep:
+		return
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	calm = maxf(0.0, calm - delta)
+	var speed := 0.0
+	var player: Node3D = battle.current_player()
+	var to := player.global_position - global_position
+	var flat := Vector2(to.x, to.z).length()
+	var level_with := absf(to.y) < 0.45
+	if calm <= 0.0 and level_with and flat < TOUCH:
+		battle.start(self, false)
+		return
+	var was_chasing := _chasing
+	_chasing = false
+	if calm <= 0.0 and level_with and Game.SPECIES[species].chases and flat < SEE \
+			and _clear(global_position, player.global_position):
+		wait = 0.0
+		_chasing = true
+		target = player.global_position
+		if absf(_turn_to(target, 3.0 * delta)) < 0.7:
+			speed = walk_speed * 1.6
+	elif wait > 0.0:
+		wait -= delta
+		if wait <= 0.0:
+			if route and is_instance_valid(partner) and partner.turns < turns and not partner._chasing:
+				wait = 0.1                # not until the other one is there too
+			else:
+				_pick_target()
+	else:
+		if was_chasing and route:
+			target = route[_leg]          # lost you: back to its patrol
+		if absf(_turn_to(target, turn_rate * delta)) < 0.6:
+			speed = walk_speed
+		if Vector2(target.x - global_position.x, target.z - global_position.z).length() < 0.15:
+			if route.is_empty():
+				wait = randf_range(0.8, 2.5)
+			elif _leg in [0, route.size() - 1]:
+				turns += 1
+				wait = 1.2
+			else:
+				_pick_target()
+	velocity.x = sin(heading) * speed
+	velocity.z = cos(heading) * speed
+	var before := global_position
+	move_and_slide()
+	_stuck = _stuck + delta if speed > 0.0 and before.distance_to(global_position) < speed * delta * 0.4 else 0.0
+	if _stuck > 0.4:
+		_stuck = 0.0
+		_pick_target()
+	model.rotation.y = heading
+	model.play("Walk" if speed > 0.0 else "Idle")
+	_follow(delta)
+
+
+## Toys stay on and beside the path; a soldier walks to the next point of its patrol (see mini_nutcracker.gd).
+func _pick_target() -> void:
+	if route:
+		super()
+		return
+	var here := global_position
+	var most := maxf(2.6, Map.off_path(here.x, here.z))
+	for i in 40:
+		var a := randf_range(-PI, PI)
+		var d := randf_range(1.0, 5.0)
+		target = here + Vector3(sin(a) * d, 0.0, cos(a) * d)
+		if target.x > 28.0 and (target.x < 70.0 or target.z > Map.data.orders.clear) and Map.off_path(target.x, target.z) < most and _clear(here, target):
+			return
+	target = here

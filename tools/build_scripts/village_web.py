@@ -1,0 +1,985 @@
+# village step of patch_web.py (run from there, uses its r() helper): swaps the grid room for the village
+import json as _j
+_v = _j.load(open(r'C:\BlenderAndAI\assets\village.json')); BS = r'C:\BlenderAndAI\tools\build_scripts'
+def cut(a, b, new=''):
+    global t; assert t.count(a) == 1 and b in t, a; i = t.index(a); j = t.index(b, i); t = t[:i]+new+t[j:]
+# ---- map, constants
+r("const HALF = 6;                                         // room is 12 x 12 m\nconst BOXES = [{x:-1.3, z:2.4, hx:0.8, hz:0.8, top:0.5}, {x:1.5, z:3.0, hx:1.2, hz:0.8, top:0.8}];",
+  "// the village map, made by layout.py and shared with the Godot version (village.json)\nconst VIL = "+_j.dumps({k: v for k, v in _v.items() if k not in ('dirt', 'lawns', 'paths', 'pebbles')}, separators=(',', ':'))+";\nconst HALF = VIL.half;                                  // the world reaches this far each way\nconst BOXES = VIL.boxes.map(([x, z, hx, hz, top]) => ({x, z, hx, hz, top}));")
+r("const BOXES = VIL.boxes", "const ROOM = {x:200, half:6};                            // the test room behind the doors, far off in the same world\nconst DOORS = VIL.doors.map(d => ({...d, x: d.at[0], z: d.at[1], rot: d.rot*Math.PI/180}));\nconst BOXES = VIL.boxes")
+r("// the toy train by the far wall:", "// the toy train on show beside the road:")
+r("x:-2.2, z:-4.4, scale:1.6, home: new THREE.Vector3(-2.2,0,-4.4)", "x:VIL.train[0], z:VIL.train[1], scale:1.6, home: new THREE.Vector3(VIL.train[0],0,VIL.train[1])")
+r("const MINI_RAD = 0.22,", "const KIT = {url: LOCAL ? 'village_kit.glb' : '/_blob/e89f4d6e42b93265c8bd969227a606f4'};\nconst MINI_RAD = 0.22,")
+r("TALK_RANGE = 1.0", "TALK_RANGE = 1.4"); r("const ORBS = 5, ", "const "); r("// orb count, height above", "// orb height above")
+for a, (x, z) in zip(('x:0.7, z:3.1', 'x:1.5, z:3.1', 'x:2.3, z:3.1'), _v['picks']): r(a, f'x:{x}, z:{z}')
+r("pos:[-1.4,0,-0.6]", "pos:[-1.1,0,-0.9]"); r("pos:[1.4,0,-0.6]", "pos:[1.1,0,-0.9]")
+r("// the little ones: they stroll around on their own and can be talked to", "// the denizens' three looks; who lives where is in VIL.npcs")
+for c in ("[-3,0,-2.5]", "[3,0,-3]", "[3.6,0,1]"): r(" line:'Hi!', pos:%s}" % c, " color:'%s'}" % {"[-3,0,-2.5]": 'green', "[3,0,-3]": 'red', "[3.6,0,1]": 'blue'}[c])
+# ---- light and sky
+r("scene.background = srgb(0.8,0.83,0.86);\n", ""); r("scene.environmentIntensity = 0.55;", "scene.environmentIntensity = 0.28;"); r("new THREE.PerspectiveCamera(55, 1, 0.05, 60)", "new THREE.PerspectiveCamera(55, 1, 0.08, 170)")
+r("new THREE.HemisphereLight(srgb(.92,.96,1), srgb(.7,.74,.8), 1.1)", "new THREE.HemisphereLight(srgb(.72,.78,.98), srgb(.52,.48,.42), 1.0)"); r("new THREE.DirectionalLight(srgb(.96,.98,1), 2.0)", "new THREE.DirectionalLight(srgb(1,.82,.62), 2.7)")
+r("{left:-4, right:4, top:4, bottom:-4, near:0.5, far:25}", "{left:-15, right:15, top:15, bottom:-15, near:1, far:80}"); r("sun.shadow.normalBias = 0.02;", "sun.shadow.normalBias = 0.04;")
+_grid = t[t.index('function gridMat(o){'):t.index('// ---- room ----')]      # the old room's glowing grid, now used by the test room
+cut("const glowLight = ", "\n", ""); cut("// ---- glowing grid material", "// ---- XP orbs:", open(BS+r'\village.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+_grid+open(BS+r'\doors.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+'\n'+open(BS+r'\benches.js', encoding='utf-8-sig').read()+'\n')
+# ---- orbs, bumps, standing
+cut("function spawnOrbs(){\n", "\nfunction updateOrbs", """function spawnOrbs(){                                    // the market stall's stock: what was taken stays gone, until you start over
+  for (const o of orbs) scene.remove(o.g, o.spot);
+  orbs = VIL.orbs.map(([x, z], i) => ({x, z, i})).filter(o => !G_.orbsTaken.includes(o.i)).map(({x, z, i}) => { const o = makeOrb(x, .8, z); o.spot.scale.setScalar(.35); return Object.assign(o, {i}); });
+}""")
+cut("    const p = o.g.position;\n    for (const c of chars){", "  }\n  orbs = orbs.filter", "")
+r("ORB_REACH = 0.42; ", "SHOP_REACH = 1.7; "); r("its surface, pickup radius", "its surface, how near one you must be to buy it")
+r("const scrapText = what =>", """const ORB_PRICE = 1;                                    // scrap for one XP orb at the market stall, of any kind
+function orbPrice(){                                    // what the next one costs you, taken from whatever you have most of; null = you can't pay
+  const left = {...G_.scrap}, price = {};
+  for (let n = 0; n < ORB_PRICE; n++){
+    let best = null; for (const m in MATERIALS) if ((left[m] || 0) > (best ? left[best] : 0)) best = m;
+    if (!best) return null;
+    left[best]--; price[best] = (price[best] || 0) + 1;
+  }
+  return price;
+}
+let offer = null;                                       // the orb you would buy
+function buyOrb(){
+  if (!offer) return false;
+  const price = orbPrice();
+  if (!price){ toast(`You need ${ORB_PRICE} scrap. Beat a wild toy to get some`); return true; }
+  addScrap(price, -1); G_.orbsTaken.push(offer.i); offer.pop = 0; offer = null; addXP(ORB_XP); updateTalk(); return true;      // addXP also saves
+}
+const scrapText = what =>""")
+r("function action(){ talk() || player.bonk(); }", "let doing = 'Bonk';\nfunction action(){ talk() || buyOrb() || player.bonk(); }"); r("tapBtn('talk', () => talk());", "tapBtn('talk', () => talk() || buyOrb());")
+r("was = talkTo; let best = TALK_RANGE; talkTo = null;", "was = doing; let best = TALK_RANGE; talkTo = null;")
+cut("  placeOver($('talk'), talkTo, 1.0,", "\n  placeOver($('say')", """  offer = null; best = SHOP_REACH;                        // nobody to talk to: at the market stall it buys an orb
+  if (!talkTo) for (const o of orbs){ const d = Math.hypot(o.g.position.x-p.x, o.g.position.z-p.z); if (o.pop < 0 && d < best){ best = d; offer = o; } }
+  if (offer){ const price = orbPrice(); $('talk').firstChild.textContent = price ? 'Buy XP orb for ' + scrapText(price) : `XP orb: ${ORB_PRICE} scrap`; }
+  else if (talkTo) $('talk').firstChild.textContent = 'Talk';
+  offer ? placeOver($('talk'), {root: offer.g}, .35, true) : placeOver($('talk'), talkTo, 1.0, !!talkTo && talkTo.talkLeft <= 0);""")
+cut("  if (!!was !== !!talkTo){", "\n  }\n}\nfunction takeNearby", """  doing = talkTo ? 'Talk' : offer ? 'Buy' : 'Bonk';
+  if (was !== doing){
+    const what = {Talk:'Talk to the villager', Buy:'Buy an XP orb', Bonk:'Bonk with the item in hand'}[doing];
+    $('bBonk').textContent = doing; $('bBonk').setAttribute('aria-label', what); $('talk').setAttribute('aria-label', what);""")
+r("sheets:{}, beaten:[], inBattle:false}", "sheets:{}, beaten:[], orbsTaken:[], inBattle:false}"); r("beaten:G_.beaten,\n", "beaten:G_.beaten, orbsTaken:G_.orbsTaken,\n")
+r("G_.bag = Array.isArray(d.bag) ? d.bag : [];", "G_.bag = Array.isArray(d.bag) ? d.bag : []; G_.orbsTaken = Array.isArray(d.orbsTaken) ? d.orbsTaken : [];")
+r("sheets:{}, beaten:[]}); G_.hp = fullHp();", "sheets:{}, beaten:[], orbsTaken:[]}); spawnOrbs(); G_.hp = fullHp();")
+r("// fresh orbs every time; level, XP and toys are kept", "// level, XP, toys and the stall's stock are kept"); r("Collect XP orbs to level up.", "Win battles to level up; the market stall sells a few XP orbs for scrap.")
+r("jolts = jolts.filter(j => j.b !== b); jolts.push({b, x: fx, z: fz, t: 0});", "if (b.mesh){ jolts = jolts.filter(j => j.b !== b); jolts.push({b, x: fx, z: fz, t: 0}); }")
+r("    let g = 0;\n    for (const b of BOXES){", "    let g = roadY(x, z);\n    for (const b of BOXES){")
+r("if (p.y <= ground && this.vy <= 0)", "if ((p.y <= ground || this.onFloor && p.y - ground < .08) && this.vy <= 0)")
+r("d = Math.hypot(dx,dz), R = RAD + MINI_RAD;", "d = Math.hypot(dx,dz), R = RAD + (o.rad ?? MINI_RAD);")
+# ---- denizens
+r("// ---- a mini nutcracker: strolls slowly, stops", "// ---- a denizen: stands at its house or walks a short path, stops")
+_m = "class Mini {\n  constructor(gltf, def){\n    this.def = def; this.root = new THREE.Group(); "
+r(_m+"this.root.position.fromArray(def.pos); scene.add(this.root);\n    this.model = gltf.scene; this.model.scale.setScalar(4);", _m+"this.root.position.set(def.route[0][0], 0, def.route[0][1]); scene.add(this.root);\n    this.model = gltf.scene; this.model.scale.setScalar(MINI_SCALE*def.size); this.speed = MINI_WALK*MINI_SCALE/4*def.size; this.rad = .34; this.leg = 0; this.way = 1; this.face = def.face*Math.PI/180;")
+r("const rnd = (a, b) =>", "const MINI_SCALE = 7.6;                                 // denizens stand about 1.5 m tall\nconst rnd = (a, b) =>")
+r("    this.heading = rnd(-Math.PI, Math.PI); this.wait = rnd(0.3, 1.5); this.talkLeft", "    this.heading = this.face; this.wait = rnd(0.3, 1.5); this.talkLeft")
+r("  pick(){                                  // a random spot nearby with a clear, straight way to it\n    const p = this.root.position;\n", """  pick(){                                  // next point of its path; toys without one: a random spot nearby with a clear, straight way to it
+    const p = this.root.position, way = this.def?.route;
+    if (way){
+      if (way.length === 1){ this.tx = p.x; this.tz = p.z; this.wait = 3; return; }
+      if (!way[this.leg + this.way]) this.way = -this.way;
+      this.leg += this.way; [this.tx, this.tz] = way[this.leg]; return;
+    }
+""")
+r("> HALF - 1) continue;", "> HALF - 2) continue;")
+r("      if (this.look) this.turnTo(this.look.root.position.x, this.look.root.position.z, 4*dt);\n", "      if (this.look) this.turnTo(this.look.root.position.x, this.look.root.position.z, 4*dt);\n      else if (this.def.route.length === 1) this.turnTo(p.x + Math.sin(this.face), p.z + Math.cos(this.face), MINI_TURN*dt);\n")
+r("< 0.6) v = MINI_WALK;", "< 0.6) v = this.speed;"); r("< 0.15) this.wait = rnd(0.8, 2.5);\n    }\n    const x0", "< 0.15) this.wait = this.leg === 0 || this.leg === this.def.route.length - 1 ? rnd(0.8, 2.5) : 0.01;\n    }\n    const x0")
+r("p.z += Math.cos(this.heading)*v*dt;\n    if (v) for (const o of [...chars, ...minis]){", "p.z += Math.cos(this.heading)*v*dt; p.y = roadY(p.x, p.z);\n    if (v) for (const o of [...chars, ...minis]){")
+r("R = MINI_RAD + (o instanceof Mini ? MINI_RAD : RAD);", "R = this.rad + (o.rad ?? RAD);")
+r("$('talk'), talkTo, 1.0,", "$('talk'), talkTo, 1.75,"); r("$('say'), sayer, 1.0,", "$('say'), sayer, 1.75,"); r("aria-label=\"Talk to this mini nutcracker\"", "aria-label=\"Talk to this villager\""); r("#say{font-size:22px;", "#say{font-size:18px;white-space:normal;width:max-content;max-width:min(320px,80vw);text-wrap:balance;text-align:center;")
+# ---- camera: a house in the way brings it closer
+r("d = cam.dist * (innerHeight > innerWidth ? 1.25 : 1);", """want = cam.dist * (innerHeight > innerWidth ? 1.25 : 1), ux = Math.sin(th)*c, uz = Math.cos(th)*c;
+  let far = want;
+  for (const b of BOXES) if (b.top === 6){
+    let t0 = 0, t1 = want + .3;
+    for (const [o, v, h] of [[t.x-b.x, ux, b.hx], [t.z-b.z, uz, b.hz]]){ const v_ = Math.abs(v) < 1e-5 ? 1e-5 : v, a = (-h-o)/v_, e = (h-o)/v_; t0 = Math.max(t0, Math.min(a, e)); t1 = Math.min(t1, Math.max(a, e)); }
+    if (t0 < t1) far = Math.min(far, Math.max(.9, t0 - .3));
+  }
+  const d = cam.now = cam.now === undefined || far < cam.now ? far : cam.now + (far - cam.now)*Math.min(1, 4*dt);""")
+r("  sun.target.position.set(t.x, t.y, t.z);\n  sun.position.set(t.x + 2.1, t.y + 8.66, t.z + 4.53);", "  aimSun(t);")
+# ---- wild toys and battles (rpg.js)
+r("const x0 = p.x, z0 = p.z; p.x += Math.sin(this.heading)*v*dt; p.z += Math.cos(this.heading)*v*dt;\n    if (v) for (const o of [...chars, ...minis, ...wilds]){", "const x0 = p.x, z0 = p.z; p.x += Math.sin(this.heading)*v*dt; p.z += Math.cos(this.heading)*v*dt; p.y = roadY(p.x, p.z);\n    if (v) for (const o of [...chars, ...minis, ...wilds]){")
+r("R = .25 + (o instanceof Nut ? RAD : .23);", "R = .25 + (o.rad ?? (o instanceof Nut ? RAD : .23));")
+r("f.play(far ? 'Walk' : 'Idle'); a = r;", "r.y = roadY(r.x, r.z); f.play(far ? 'Walk' : 'Idle'); a = r;")
+r("const STAGE = new THREE.Vector3(0, 0, -2.2)", "const STAGE = new THREE.Vector3(0, .05, 0)"); r("(mine ? -at[0] : at[0]), 0, STAGE.z + at[1])", "(mine ? -at[0] : at[0]), STAGE.y, STAGE.z + at[1])")
+r("for (const b of BOXES) b.mesh.visible = on;", "TRAIN.mesh.visible = on;"); r("sun.target.position.copy(STAGE); sun.position.set(STAGE.x + 2.1, 8.66, STAGE.z + 4.53);", "aimSun(STAGE);")
+r("setStageVisible(false); B.on = true;", "setStageVisible(false); for (const o of [player, wild, ...wild.followers]){ o.root.visible = true; detail(o, true); } B.on = true;")
+# ---- loading
+r("const prog = [...CHARS, ...PICKUPS, ...MINIS, TRAIN, ...CREATURES]", "const prog = [...CHARS, ...PICKUPS, ...MINIS, TRAIN, ...CREATURES, KIT]"); r(".then(g => new Mini(g, def)))),", ")),")
+r("+ 1 + i))), loadSave()])", "+ 1 + i))), load(KIT, CHARS.length + PICKUPS.length + MINIS.length + 1 + CREATURES.length), loadSave()])"); r("[list, found, little, train, beasts]", "[list, found, looks, train, beasts, kit]")
+r("    minis = little;\n", "    buildVillage(kit);\n    minis = VIL.npcs.map(n => { const g = looks[MINIS.findIndex(m => m.color === n.color)]; return new Mini({scene: cloneSkinned(g.scene), animations: g.animations}, {...n, line: n.name + ': ' + n.line}); });\n")
+r("  renderer.render(scene, camera);", "  cull(); renderer.render(scene, camera);"); r("window.__game = {minis,", "window.__game = {renderer, scene, camera, BOXES, roadY, isFree, minis,"); r("Loading the nutcrackers…", "Loading the village…", 2)
+r("in a glowing grid room, fight", "in a small village with a cobbled road, fight"); r("from the tall box and equip", "from the market stall and equip"); r("Three mini nutcrackers wander around and say hi when you talk to them.", "Twelve villagers stand by their houses or stroll about and chat when you talk to them.")
+r("Nutcracker room", "Nutcracker village")
+# ---- one Menu button for the bag, toys and workbench
+r('<button id="bag"', '<div id="menu"><button id="menuB" aria-expanded="false" aria-controls="menuL"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu<kbd>M</kbd></button><div id="menuL"><button id="bag"')
+r("Craft<kbd>C</kbd></button>", "Craft<kbd>C</kbd></button></div></div>")
+r("</style>", """#hud{z-index:3}#menu{position:relative}
+#menuB{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px 8px 11px;border:1px solid rgba(79,214,255,.7);border-radius:999px;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-weight:600}
+#menuB[aria-expanded=true]{background:#bff0ff}
+#menuB kbd{font:inherit;font-size:13px;padding:1px 7px;border-radius:6px;background:var(--deep);color:#fff}
+.touch #menuB kbd{display:none}
+#menuL{display:none;position:absolute;left:0;top:calc(100% + 8px);width:176px;flex-direction:column;gap:6px;padding:8px;border:1px solid rgba(79,214,255,.7);border-radius:16px;background:rgba(244,249,252,.94);box-shadow:0 6px 20px rgba(11,38,51,.25)}
+#menuL.show{display:flex;animation:cardIn .15s ease-out}
+#menuL button{width:100%;border-radius:10px;background:#fff}#menuL kbd{margin-left:auto}
+</style>""")
+r("function toggleInv(open = !$('inv').classList.contains('show')){\n", """function toggleMenu(open = !$('menuL').classList.contains('show')){      // the drop-down with Bag, Toys and Craft; one thing open at a time
+  if (open){ toggleInv(false); toggleBox(false); toggleBench(false); }
+  $('menuL').classList.toggle('show', open); $('menuB').setAttribute('aria-expanded', open);
+}
+$('menuB').addEventListener('click', e => { toggleMenu(); if (e.detail) cv.focus({preventScroll:true}); });
+addEventListener('pointerdown', e => { if (!$('menu').contains(e.target)) toggleMenu(false); }, true);
+function toggleInv(open = !$('inv').classList.contains('show')){
+  if (open) toggleMenu(false);
+""")
+r("  if (open){ toggleInv(false); toggleBox(false); } tradeFrom", "  if (open){ toggleMenu(false); toggleInv(false); toggleBox(false); } tradeFrom"); r("  if (open){ toggleInv(false); toggleBench(false); } sure", "  if (open){ toggleMenu(false); toggleInv(false); toggleBench(false); } sure")
+r("  if (e.code === 'KeyC') toggleBench();", "  if (e.code === 'KeyC') toggleBench();\n  if (e.code === 'KeyM') toggleMenu();")
+r("if (e.code === 'Escape'){ toggleInv(false);", "if (e.code === 'Escape'){ toggleMenu(false); toggleInv(false);"); r("G_.inBattle = true; toggleInv(false);", "G_.inBattle = true; toggleMenu(false); toggleInv(false);")
+r("<b>I</b> bag · <b>T</b> toys · <b>C</b> craft · drag", "<b>M</b> menu · drag"); r("state: G_, Save,", "state: G_, toggleMenu, Save,")
+# ---- the playable nutcrackers: 2 m tall instead of 1.7
+r("WALK = 0.8, RUN = 1.8, BACK = 0.5,", "WALK = 0.94, RUN = 2.1, BACK = 0.59,"); r("RAD = 0.3;", "RAD = 0.35;"); r("const HEIGHT = 1.72; ", "const HEIGHT = 2.02; "); r("this.model.scale.setScalar(4);", "this.model.scale.setScalar(4.7);")
+r("this.held.scale.setScalar(1/this.model.scale.x);", "this.held.scale.setScalar(1/4);"); r("{dist: 3.4, look: 1.15,", "{dist: 3.8, look: 1.35,"); r("SWITCH_RANGE = 1.05, CARD_Y = 1.98;", "SWITCH_RANGE = 1.2, CARD_Y = 2.3;"); r("SPECIES[species].top : 1.95,", "SPECIES[species].top : 2.25,")
+# ---- cards and speech bubbles never leave the screen
+r("if (show) el.style.transform = `translate(${(_v.x*0.5+0.5)*innerWidth}px,${(-_v.y*0.5+0.5)*innerHeight}px)", "const w = el.offsetWidth/2 + 8;\n    if (show) el.style.transform = `translate(${Math.max(w, Math.min(innerWidth - w, (_v.x*0.5+0.5)*innerWidth))}px,${Math.max(el.offsetHeight + 16, (-_v.y*0.5+0.5)*innerHeight)}px)")
+# ---- doors and the test room (doors.js)
+r("const MINI_RAD = 0.22,", "const EXIT = {url: LOCAL ? 'exit_door.glb' : '/_blob/1fa6e64ad1a419469dec130a009578f1'};\nconst MINI_RAD = 0.22,")
+r("CREATURES, KIT]", "CREATURES, KIT, EXIT]"); r("+ 1 + CREATURES.length), loadSave()])", "+ 1 + CREATURES.length), load(EXIT, CHARS.length + PICKUPS.length + MINIS.length + 2 + CREATURES.length), loadSave()])"); r("beasts, kit])", "beasts, kit, exit])"); r("    buildVillage(kit);\n", "    buildVillage(kit); placeExit(exit);\n")
+r("buyOrb() || player.bonk(); }", "buyOrb() || useDoor() || player.bonk(); }"); r("tapBtn('talk', () => talk() || buyOrb());", "tapBtn('talk', () => talk() || buyOrb() || useDoor());"); r("function action(){ talk()", "function action(){ doorRun || talk()")
+r("was = doing; let best = TALK_RANGE; talkTo = null;", "was = doing; let best = TALK_RANGE; talkTo = null; findDoor();")
+r("  for (const m of minis) m.setNear(", "  if (doorRun || doorDist < best) talkTo = null;           // a door closer by wins\n  for (const m of minis) m.setNear(")
+r("  if (!talkTo) for (const o of orbs)", "  if (!talkTo && !doorRun) for (const o of orbs)")
+r("  offer ? placeOver($('talk'), {root: offer.g}, .35, true)", "  if (talkTo || offer) doorTo = null;\n  if (doorTo){ $('talk').firstChild.textContent = 'Open door'; doorHead.root.position.copy(doorSpot(doorTo, 0, doorTo.wall)); }\n  doorTo ? placeOver($('talk'), doorHead, 1.95, true) : offer ? placeOver($('talk'), {root: offer.g}, .35, true)")
+r("offer ? 'Buy' : 'Bonk';", "offer ? 'Buy' : doorTo ? 'Open' : 'Bonk';"); r("Buy:'Buy an XP orb', ", "Buy:'Buy an XP orb', Open:'Open the door', ")
+r("function swap(){\n  if (chars.length < 2)", "function swap(){\n  if (doorRun || chars.length < 2)"); r("function takeNearby(){\n  if (!nearby)", "function takeNearby(){\n  if (doorRun || !nearby)")
+r("startBattle(wild, firstHit){\n  if (G_.inBattle)", "startBattle(wild, firstHit){\n  if (G_.inBattle || doorRun)")
+r("if (!this.onFloor || this.windup >= 0) return;", "if (this.guided || !this.onFloor || this.windup >= 0) return;")
+r("    const p = this.root.position;\n    if (!this.onFloor) this.vy -= G*dt;", """    const p = this.root.position;
+    if (this.guided){                                       // on his way through a door
+      this.model.rotation.y = this.heading; this.moving = this.guided === 'walk'; this.stride = 1; this.mb = Math.max(0, Math.min(1, this.mb + (this.moving ? 6 : -6)*dt)); return;
+    }
+    if (!this.onFloor) this.vy -= G*dt;""")
+r("    p.x = Math.max(-HALF+RAD, Math.min(HALF-RAD, p.x)); p.z = Math.max(-HALF+RAD, Math.min(HALF-RAD, p.z));", "    [p.x, p.z] = keepIn(p.x, p.z, RAD);")
+r("    if (Math.max(Math.abs(x), Math.abs(z)) > HALF - r) popText(Math.max(-HALF+.1, Math.min(HALF-.1, x)), y + 0.6, Math.max(-HALF+.1, Math.min(HALF-.1, z)));", "    const [ix, iz] = keepIn(x, z, r); if (Math.hypot(ix-x, iz-z) > 1e-4) popText(ix, y + 0.6, iz);")
+r("  cull(); renderer.render(scene, camera);", "  surroundings(); cull(); renderer.render(scene, camera);"); r("window.__game = {renderer,", "window.__game = {DOORS, doorSpot, get doorTo(){ return doorTo; }, get doorRun(){ return doorRun; }, renderer,")
+# ---- the path's toys (new ones for every visit, drawn by rarity) and the two rat soldiers beside it
+r("chance:.7}}, WILD = ['rat','train','windup_rat','fairy','bear','goose'];", "chance:.7}}, WILD_TOYS = 6, TICKETS = {Common:6, Uncommon:3, Rare:1};      // toys on the path at a time; tickets each kind has in the draw, by rarity")
+r("REGEN = .05, RESPAWN = 15, SEE", "REGEN = .05, SEE")
+cut("function spawnWild(species, level", "\n// ---- turn-based battles. Each round", """const offPath = (x, z) => Math.min(...VIL.trail.map(([a, b]) => Math.hypot(a-x, b-z)));
+Wild.prototype.pick = function(){                          // toys stay on and beside the path; a soldier walks to the next point of its patrol
+  const p = this.root.position, way = this.route;
+  if (way){ if (!way[this.leg + this.way]) this.way = -this.way; this.leg += this.way; [this.tx, this.tz] = way[this.leg]; return; }
+  const most = Math.max(2.6, offPath(p.x, p.z));
+  for (let i = 0; i < 40; i++){
+    const a = rnd(-Math.PI, Math.PI), d = rnd(1, 5), x = p.x + Math.sin(a)*d, z = p.z + Math.cos(a)*d;
+    if (x > 28 && offPath(x, z) < most && this.clear(x, z)){ this.tx = x; this.tz = z; return; }
+  }
+  this.tx = p.x; this.tz = p.z;
+};
+const wildLevel = () => Math.max(1, G_.level - Math.floor(Math.random()*2));
+function rollWild(){ const draw = Object.keys(SPECIES).flatMap(s => Array(TICKETS[SPECIES[s].rarity] || 0).fill(s)); return draw[Math.floor(Math.random()*draw.length)]; }
+function spawnWild(species, level = wildLevel(), party){
+  let x = 40, z = 0;
+  for (let i = 0; i < 300; i++){
+    const t = VIL.trail[Math.floor(Math.random()*VIL.trail.length)]; x = t[0] + rnd(-1, 1); z = t[1] + rnd(-2.6, 2.6);
+    if (x > 29 && isFree(x, z, .7) && [...chars, ...wilds].every(o => Math.hypot(o.root.position.x-x, o.root.position.z-z) > (o === player ? 6 : 2.5))) break;
+  }
+  const w = new Wild(species, level, x, z, party); wilds.push(w); return w;
+}
+let beenOut = false;                                    // someone has been out on the path since it was last filled
+function loadPath(){                                    // new toys, drawn by rarity, and the two rat soldiers on their patrols
+  beenOut = false; for (const w of [...wilds]) w.free();
+  const pair = VIL.bosses.map(way => { const w = new Wild('rat', wildLevel(), ...way[0]); Object.assign(w, {route: way, leg: 0, way: 1, turns: 0, wait: 1}); wilds.push(w); return w; });
+  pair[0].partner = pair[1]; pair[1].partner = pair[0];
+  for (let i = 0; i < WILD_TOYS; i++) spawnWild(rollWild());
+}
+function watchPath(){                                   // they change once you are back in the village, so you never see them appear
+  if (doorRun || G_.inBattle) return; const x = player.root.position.x;
+  if (x > VIL.end && x < VIL.east[0] + 5) beenOut = true; else if (beenOut && (x < 14 || x > ROOM.x/2)) loadPath();
+}
+""")
+r("Wild.prototype.pick = Mini.prototype.pick; ", ""); r("regen(dt); updateRespawns(dt);", "regen(dt); watchPath();"); r("wild.free(); respawns.push({species:wild.species, t:RESPAWN}); }", "wild.free(); }")
+r("for (const s of WILD) spawnWild(s);", "loadPath();"); r("toast('A fresh start');", "loadPath(); toast('A fresh start');")
+r("    if (!this.calm && level && info.chases && d < SEE", "    const chased = this.chasing; this.chasing = false;\n    if (!this.calm && level && info.chases && d < SEE")
+r("      this.wait = 0; this.tx = q.x; this.tz = q.z;", "      this.wait = 0; this.chasing = true; this.tx = q.x; this.tz = q.z;")
+r("{ this.wait -= dt; if (this.wait <= 0) this.pick(); }\n    else { if (Math.abs(this.turnTo(this.tx, this.tz, 1.6*dt)) < .6) v = info.walk; if (Math.hypot(this.tx-p.x, this.tz-p.z) < .15) this.wait = rnd(.8, 2.5); }", """{
+      this.wait -= dt; const o = this.partner;
+      if (this.wait <= 0){ if (o && wilds.includes(o) && o.turns < this.turns && !o.chasing) this.wait = .1; else this.pick(); }      // soldiers turn round together
+    } else {
+      if (chased && this.route) [this.tx, this.tz] = this.route[this.leg];      // lost you: back to its patrol
+      if (Math.abs(this.turnTo(this.tx, this.tz, 1.6*dt)) < .6) v = info.walk;
+      if (Math.hypot(this.tx-p.x, this.tz-p.z) < .15){
+        if (!this.route) this.wait = rnd(.8, 2.5); else if (this.leg === 0 || this.leg === this.route.length-1){ this.turns++; this.wait = 1.2; } else this.pick();
+      }
+    }""")
+r("startBattle, spawnWild,", "startBattle, spawnWild, loadPath, rollWild, offPath,")
+# ---- benches (benches.js)
+r("useDoor() || player.bonk(); }", "useDoor() || useSeat() || player.bonk(); }"); r("buyOrb() || useDoor());", "buyOrb() || useDoor() || useSeat());"); r("function action(){ doorRun || talk()", "function action(){ doorRun || seatRun || talk()")
+r("talkTo = null; findDoor();", "talkTo = null; findDoor(); findSeat();"); r("  if (doorTo){ $('talk')", "  if (talkTo || offer || doorTo) seatTo = null;\n  if (seatTo){ $('talk').firstChild.textContent = 'Sit'; doorHead.root.position.copy(seatSpot(seatTo, 0, 0)); }\n  if (doorTo){ $('talk')")
+r("  doorTo ? placeOver($('talk'), doorHead, 1.95, true)", "  doorTo || seatTo ? placeOver($('talk'), doorHead, doorTo ? 1.95 : 1.25, true)")
+r("doorTo ? 'Open' : 'Bonk';", "doorTo ? 'Open' : player.seat ? 'Stand' : seatTo ? 'Sit' : 'Bonk';"); r("Open:'Open the door', ", "Open:'Open the door', Sit:'Sit on the bench', Stand:'Get up', ")
+r("if (doorRun || chars.length < 2)", "if (doorRun || seatRun || chars.length < 2)"); r("if (doorRun || !nearby)", "if (doorRun || seatRun || !nearby)"); r("if (G_.inBattle || doorRun) return;", "if (G_.inBattle || doorRun || seatRun) return;\n  hopOff(player);")
+r("if (this.guided || !this.onFloor", "if (this.seat && this === player){ useSeat(); return; }\n    if (this.guided || !this.onFloor")
+r("const inp = readInput(); acc += dt;", "const inp = readInput(); acc += dt; if (player.seat && !seatRun && (inp.fwd || inp.turn)) getUp();")
+r("this.bonkT = -1; this.swung = false;", "this.sit = 0; this.seat = null; this.satDown = false; this.legs = ['Leg_L','Leg_R'].map(n => ({bone: this.model.getObjectByName(n), clean: new THREE.Quaternion()}));      // no knees: sitting, they stick straight out\n    this.bonkT = -1; this.swung = false;")
+r("    this.mixer.update(dt);\n    if (this.bonkT", "    if (this.satDown){ for (const a of this.legs) a.bone.quaternion.copy(a.clean); this.satDown = false; }\n    this.mixer.update(dt);\n    if (this.sit > 0){ for (const a of this.legs){ a.clean.copy(a.bone.quaternion); a.bone.quaternion.multiply(this._q.setFromAxisAngle(AX, -1.5*this.sit)); } this.satDown = true; }\n    if (this.bonkT")
+r("window.__game = {DOORS,", "window.__game = {VIL, SEATS, seatSpot, get seatTo(){ return seatTo; }, get seatRun(){ return seatRun; }, DOORS,")
+# ---- the market stall and its shop (shop.js)
+cut("let offer = null; ", "const scrapText = ", open(BS+r'\shop.js', encoding='utf-8-sig').read().replace('\r\n', '\n'))
+cut("function spawnOrbs(){", "function updateOrbs(dt){", ""); r("spawnOrbs();", "restock(true);", 2)
+cut("    if (o.pop >= 0){", "    o.t += dt;\n", ""); r("  orbs = orbs.filter(o => !o.dead);\n", ""); r(", pop: -1}", "}")
+cut("    if (chars.some(c => { const q", "  }\n}\n", "")
+r("  for (const it of [...pickups]){\n    it.t += dt;", "  watchStall();\n  for (const it of pickups){\n    if (!it.shown) continue; it.t += dt;")
+r("// ---- items: the sword and scepter wait on the tall box until somebody runs into them ----", "// ---- items: three things at a time lie on the market stall (shop.js) ----")
+r("p.wrap.visible = on;", "p.wrap.visible = on && !!p.shown;")
+r("talk() || buyOrb() || useDoor()", "talk() || useShop() || useDoor()", 2)
+cut("  offer = null; best = SHOP_REACH;", "  else if (talkTo) $('talk')", "  atStall = !talkTo && !doorRun && stallDist(p) < SHOP_REACH; if (stallDist(p) >= SHOP_REACH && $('shop').classList.contains('show')) toggleShop(false);      // he walked away\n  if (atStall){ $('talk').firstChild.textContent = 'Shop'; const s = stallAt(p); doorHead.root.position.set(s.x, s.top, s.z); }\n")
+r("  if (talkTo || offer) doorTo = null;\n  if (talkTo || offer || doorTo)", "  if (talkTo || atStall) doorTo = null;\n  if (talkTo || atStall || doorTo)")
+r("offer ? placeOver($('talk'), {root: offer.g}, .35, true)", "atStall ? placeOver($('talk'), doorHead, 1, !$('shop').classList.contains('show'))")
+r("offer ? 'Buy' : doorTo", "atStall ? 'Shop' : doorTo"); r("Buy:'Buy an XP orb'", "Shop:'Open the shop'")
+r("function toggleMenu(open = !$('menuL').classList.contains('show')){", "function toggleMenu(open = !$('menuL').classList.contains('show')){ if (open) toggleShop(false);")
+for _f, _i in (('Inv', 'inv'), ('Box', 'box'), ('Bench', 'bench')): r("function toggle%s(open = !$('%s').classList.contains('show')){\n" % (_f, _i), "function toggle%s(open = !$('%s').classList.contains('show')){\n  if (open) toggleShop(false);\n" % (_f, _i))
+r("toggleBox(false); toggleBench(false); }\n});", "toggleBox(false); toggleBench(false); toggleShop(false); }\n});")
+r("G_.inBattle = true; toggleMenu(false);", "G_.inBattle = true; toggleShop(false); toggleMenu(false);")
+r('<section id="box" aria', '<section id="shop" aria-label="Market stall"><header><h2>Market Stall</h2><button id="shopX" class="x">Close</button></header><div id="shopTabs"></div><ul id="wares"></ul><p id="shopScrap"></p></section>\n<section id="box" aria')
+r("#box .x,#bench .x{display", "#box .x,#bench .x,#shop .x{display"); r("#box,#bench{position", "#box,#bench,#shop{position"); r("#box.show,#bench.show{", "#box.show,#bench.show,#shop.show{")
+r("#box header,#bench header{", "#box header,#bench header,#shop header{"); r("#box h2,#bench h2{", "#box h2,#bench h2,#shop h2{"); r("#box .x,#bench .x{border", "#box .x,#bench .x,#shop .x{border")
+r("#toys,#recipes{", "#toys,#recipes,#wares{"); r("#toys li,#recipes li{display", "#toys li,#recipes li,#wares li{display"); r("#toys button,#recipes button{", "#toys button,#recipes button,#wares button{"); r("#recipes button:disabled,", "#recipes button:disabled,#wares button:disabled,")
+r("body:has(#bench.show,#box.show)", "body:has(#bench.show,#box.show,#shop.show)"); r(".battle #bench{display:none", ".battle #bench,.battle #shop{display:none"); r("#box,#bench{top", "#box,#bench,#shop{top")
+r("#scrap{display:grid", "#shopTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}#shopTabs button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;color:inherit;font-weight:600}#shopTabs button[aria-pressed=true]{background:#bff0ff;border-width:2px}\n#shopScrap{margin:10px 0 0;font-size:13px}#shopScrap:empty{display:none}#scrap{display:grid")
+r("startBattle, spawnWild, loadPath,", "startBattle, get shown(){ return shown; }, restock, toggleShop, orbsLeft, STALL, spawnWild, loadPath,")
+r("function orbPrice(){                                    // what the next one costs you, taken from whatever you have most of; null = you can't pay", "const WEAPON_PRICE = 3;                                 // and for a weapon\nfunction priceOf(amount){                               // which scrap pays for it, taken from whatever you have most of; null = you can't pay")
+r("n < ORB_PRICE; n++", "n < amount; n++")
+# ---- the guide at the start of the path: one more look, and a new tip each time
+r("color:'blue'}];", "color:'blue'},\n                {url: LOCAL ? 'mini_guide.glb' : '/_blob/7aab8eaa6241be015490110bbe63cb49', color:'guide'}];"); r("three looks; who lives", "looks; who lives")
+r("{...n, line: n.name + ': ' + n.line}); });", "{...n, line: n.name + ': ' + n.line, lines: n.lines && n.lines.map(l => n.name + ': ' + l)}); });")
+r("this.talkLeft = 2.2; this.wait = 2.6; this.chompT = 0;", "const d = this.def; this.talkLeft = 2.2; if (d?.lines){ this.said = this.said || 0; d.line = d.lines[this.said++ % d.lines.length]; this.talkLeft = 4.5; } this.wait = this.talkLeft + 0.4; this.chompT = 0;")
+r("$('talk'), talkTo, 1.75,", "$('talk'), talkTo, 1.75 + (talkTo?.def.up || 0),"); r("$('say'), sayer, 1.75,", "$('say'), sayer, 1.75 + (sayer?.def.up || 0),")
+# ---- gold: opponents pay it, shops take it. Scrap is for building toys
+cut("const ORB_PRICE = 1;", "// ---- the market stall.", """const ORB_PRICE = 5, TIPS_NEEDED = 2;                   // gold for one XP orb; how many of Howard's tips you must hear before he lets you onto the path
+const goldFor = (s, level, brought) => SPECIES[s].gold ? SPECIES[s].gold + 2*level + 2*brought : 0;      // what an opponent pays when beaten; wild toys pay nothing
+function pay(amount){ if (G_.gold < amount) return false; G_.gold -= amount; return true; }
+""")
+r("Sword:{atk:3", "Sword:{price:20, atk:3"); r("Scepter:{toyAtk", "Scepter:{price:25, toyAtk"); r("'Candy Cane':{heal", "'Candy Cane':{price:30, heal")
+r("drops:['wood','tin']", "gold:8")
+r("orbsTaken:[], inBattle:false}", "orbsTaken:[], gold:0, tips:0, inBattle:false}"); r("beaten:G_.beaten, orbsTaken:G_.orbsTaken,", "beaten:G_.beaten, orbsTaken:G_.orbsTaken, gold:G_.gold, tips:G_.tips,")
+r("G_.xp = Math.max(0, d.xp|0);", "G_.xp = Math.max(0, d.xp|0); G_.gold = Math.max(0, d.gold|0); G_.tips = Math.max(0, d.tips|0);")
+r("orbsTaken:[]}); restock(true);", "orbsTaken:[], gold:0, tips:0}); setGate(); restock(true);")
+r('<span id="hpN"></span>', '<span id="hpN"></span><span id="goldN"></span>')
+r("$('hpN').textContent = s;", "$('hpN').textContent = s; const g = `Gold ${G_.gold}`; if ($('goldN').textContent !== g) $('goldN').textContent = g;")
+r("const loot = takeLoot(B.foes.map(f => f.species)); saveGame();", "const loot = takeLoot(B.foes.map(f => f.species)), paid = goldFor(foe.species, foe.level, B.foes.length-1); G_.gold += paid; saveGame();")
+r("for (const s of loot.sheets){ say(", "if (paid){ say(`You earned ${paid} gold!`); await wait(1.3); }\n    for (const s of loot.sheets){ say(")
+# ---- Howard blocks the path until you have heard two of his tips
+r("const d = this.def; this.talkLeft = 2.2; if (d?.lines){ this.said = this.said || 0; d.line = d.lines[this.said++ % d.lines.length]; this.talkLeft = 4.5; }", "const d = this.def; if (d?.lines && this.talkLeft > TIP_TIME - 1.5) return; this.talkLeft = 2.2;      // he has only just begun this tip\n    if (d?.lines){ const i = this.said++ % d.lines.length; d.line = i || !document.body.classList.contains('touch') ? d.lines[i] : d.touch; this.talkLeft = TIP_TIME; heardTip(this.said); }\n   ")
+r("talk(to){ this.look = to; const d", "talk(to){ const d"); r("this.wait = this.talkLeft + 0.4; this.chompT = 0;", "this.look = to; this.wait = this.talkLeft + 0.4; this.chompT = 0;")
+r("lines: n.lines && n.lines.map(l => n.name + ': ' + l)}", "lines: n.lines && n.lines.map(l => n.name + ': ' + l), touch: n.name + ': ' + n.touch}")
+r("if (way.length === 1){ this.tx = p.x; this.tz = p.z; this.wait = 3; return; }", "if (way.length === 1){ [this.tx, this.tz] = way[0]; if (Math.hypot(this.tx-p.x, this.tz-p.z) < .2) this.wait = 3; return; }      // walks back to its place if it isn't there")
+r("function watchPath(){", """// Howard stands in the middle of the road and lets nobody by, not even over the grass, until you have heard two of his tips; then he steps aside
+const TIP_TIME = 8; let warned = 0;
+const gatekeeper = () => minis.find(m => m.def.block), gateShut = () => G_.tips < TIPS_NEEDED;
+function setGate(){
+  const g = gatekeeper(); if (!g) return; g.post = g.post || g.def.route[0]; g.said = G_.tips; g.talkLeft = 0; const at = gateShut() ? g.def.block.at : g.post;
+  g.def.route = [at]; g.root.position.set(at[0], 0, at[1]); g.pick();
+}
+function heardTip(n){
+  const was = gateShut(); G_.tips = Math.max(G_.tips, n); saveGame();
+  if (was && !gateShut()){ const g = gatekeeper(); g.def.route = [g.post]; toast('The path is open!'); }
+}
+function watchGate(dt){
+  warned -= dt; const p = player.root.position, g = gatekeeper(); if (!g || !gateShut() || p.x <= g.def.block.line || p.x > ROOM.x/2) return;
+  p.x = g.def.block.line; if (warned > 0 || g.talkLeft > 0) return; warned = 4;
+  const text = 'Howard: ' + (G_.tips ? 'One more tip, then off you go!' : 'Hold on! Hear two of my tips before you go.');
+  if (p.distanceTo(g.root.position) < 6){ g.look = player; g.talkLeft = 3; g.wait = 3.4; sayer = g; $('say').textContent = text; } else toast(text);
+}
+function watchPath(){""")
+r("      for (const m of minis) m.step(1/60);\n", "      watchGate(1/60); for (const m of minis) m.step(1/60);\n")
+r("showItems(); restock(true); showXP(false); ", "showItems(); restock(true); setGate(); showXP(false); ")
+# ---- Howard's words, a lighter load and smoother play
+cut("function watchGate(dt){", "function watchPath(){", """let goer = null, goerX = 0, beside = false;                              // who was walking here a moment ago, and where
+function howardSays(g, text){ if (player.root.position.distanceTo(g.root.position) < 6){ g.look = player; g.talkLeft = 3; g.wait = 3.4; sayer = g; $('say').textContent = text; } else toast(text); }
+function watchGate(dt){
+  warned -= dt; const p = player.root.position, g = gatekeeper(); if (!g) return;
+  const line = g.def.block.line, out = line - 1.5, passed = goer === player && goerX <= out && p.x > out && p.x - goerX < 1; goer = player; goerX = p.x;      // on the way out just now, while Howard is still in view
+  if (!gateShut()){ if (passed && p.distanceTo(g.root.position) < 6) howardSays(g, 'Howard: Good luck, friend!'); return; }
+  const d = p.distanceTo(g.root.position), came = !beside && d < 2.4; beside = d < (beside ? 4 : 2.4);      // walked up to him
+  if (p.x > line && p.x < ROOM.x/2) p.x = goerX = line; else if (!came) return;
+  if (warned > 0 || g.talkLeft > 0) return; warned = 4;
+  howardSays(g, 'Howard: Hey! Hold on! Hear me out, before you adventure off.');
+}
+""")
+# everyone moves by exactly the time a picture takes, so walking is even on every screen (60, 90, 120 Hz...)
+cut("    const inp = readInput(); acc += dt;", "    regen(dt); watchPath();", """    const inp = readInput(), n = Math.max(1, Math.ceil(dt*60 - .2)), h = dt/n; if (player.seat && !seatRun && (inp.fwd || inp.turn)) getUp();
+    for (let i = 0; i < n && !B; i++){
+      for (const c of chars) c.step(h, c === player ? inp : NEUTRAL, chars.filter(o => o !== c));
+      watchGate(h); for (const m of minis) m.step(h);
+      for (const w of [...wilds]) if (!B) w.step(h);
+    }
+""")
+r("let last = performance.now(), acc = 0;\n", """let last = performance.now();
+// slower devices: when it stays below 45 pictures a second, draw fewer pixels and refresh the shadows every other time; a step that brings nothing is taken back
+const Q = {level: 0, t: -4, n: 0, slow: 0, before: 0, settled: false}; let turn = 0;
+function setQuality(l){ Q.level = l; const full = Math.min(devicePixelRatio, coarse ? 1.75 : 2); renderer.setPixelRatio(Math.max(Math.min(full, .6), full*[1,.8,.64,.5][l])); }
+function judge(took){
+  if (Q.before && took > Q.before*.95){ setQuality(Q.level - 1); Q.before = 0; Q.settled = true; return; }
+  Q.before = 0; Q.slow = took > 1/45 ? Q.slow + 1 : 0;
+  if (Q.slow >= 2 && Q.level < 3){ Q.slow = 0; Q.before = took; setQuality(Q.level + 1); }
+}
+function watchSpeed(s){
+  if (Q.settled) return; if (s > .25){ Q.t = Q.n = 0; return; }
+  Q.t += s; if (Q.t < 0) return; Q.n++; if (Q.t >= 2){ judge(Q.t/Q.n); Q.t = Q.n = 0; }
+}
+""")
+r("  const real = Math.min(0.05, (now - last)/1000); last = now;\n", "  const took = Math.max(0, (now - last)/1000), real = Math.min(0.05, took); last = now; watchSpeed(took);\n")
+r("surroundings(); cull(); renderer.render(scene, camera);", "surroundings(); cull(); renderer.shadowMap.needsUpdate = !(coarse || Q.level) || !(turn++ & 1); renderer.render(scene, camera);")
+r("renderer.shadowMap.enabled = true;", "renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false;")
+cut("  for (const o of [...chars, ...minis, ...wilds.flatMap(w => [w, ...w.followers])]){\n", "\nfunction gridMat(o){", """  for (const o of chars) look(o); for (const o of minis) look(o); for (const w of wilds){ look(w); for (const f of w.followers) look(f); }
+}
+function look(o){
+  const d = ball.center.copy(o.root.position).distanceTo(camera.position); o.root.visible = d < (coarse ? 30 : 50) && view.intersectsSphere(ball);
+  detail(o, d < 13);
+}
+""")
+# nobody sees them: no need to work out their animation
+r("    this.mixer.update(dt); this.model.rotation.y = this.heading;\n", "    if (this.root.visible) this.mixer.update(dt); this.model.rotation.y = this.heading;\n")
+r("    if (this.mixer){ this.mixer.update(dt); return; }\n", "    if (!this.root.visible) return; if (this.mixer){ this.mixer.update(dt); return; }\n")
+r("    this.mixer.update(dt);\n    if (this.sit > 0)", "    if (this.root.visible || this === player) this.mixer.update(dt);\n    if (this.sit > 0)")
+r("im.computeBoundingSphere(); scene.add(im);", "im.computeBoundingSphere(); im.matrixAutoUpdate = false; scene.add(im);")
+# writing the same label again made the browser lay the page out anew every time
+r("$('talk').firstChild.textContent = ", "TALK.label = ", 4)
+r("let talkTo = null, sayer = null;\n", "let talkTo = null, sayer = null;\nconst TALK = {el: $('talk').firstChild, set label(s){ if (this.el.textContent !== s) this.el.textContent = s; }};\n")
+r("clear(x, z){ const p = this.root.position; for (let k = 1; k <= 12; k++) for (const b of BOXES) if (", "clear(x, z){ const p = this.root.position, mx = (p.x+x)/2, mz = (p.z+z)/2, rx = Math.abs(x-p.x)/2 + .4, rz = Math.abs(z-p.z)/2 + .4; for (const b of BOXES) if (Math.abs(b.x-mx) < b.hx+rx && Math.abs(b.z-mz) < b.hz+rz) for (let k = 1; k <= 12; k++) if (")
+# once a battle has begun nothing else may start, not even while the screen fades
+r("  if (doorRun || seatRun || chars.length < 2) return;\n", "  if (G_.inBattle || doorRun || seatRun || chars.length < 2) return;\n")
+r("  if (doorRun || seatRun || !nearby) return;\n", "  if (G_.inBattle || doorRun || seatRun || !nearby) return;\n")
+r("function action(){ doorRun ||", "function action(){ G_.inBattle || doorRun ||")
+r("tapBtn('talk', () => talk() ||", "tapBtn('talk', () => G_.inBattle || talk() ||")
+r("tapBtn('bJump', () => player?.jump());", "tapBtn('bJump', () => G_.inBattle || player?.jump());")
+# the camera never ends up inside a fence or a tree
+r("  const d = cam.now = cam.now === undefined || far < cam.now ? far : cam.now", """  const ex = t.x + ux*far, ez = t.z + uz*far, ey = cam.y - Math.sin(cam.pitch)*far; let soft = far;
+  for (const b of BOXES) if (b.top !== 6 && ey < b.top + .15 && Math.abs(ex-b.x) < b.hx+.25 && Math.abs(ez-b.z) < b.hz+.25){
+    const into = Math.max(Math.abs(ux) > 1e-4 ? (b.x - Math.sign(ux)*(b.hx+.25) - t.x)/ux : 0, Math.abs(uz) > 1e-4 ? (b.z - Math.sign(uz)*(b.hz+.25) - t.z)/uz : 0); if (into > 0) soft = Math.min(soft, Math.max(.9, into));
+  }
+  const d = cam.now = cam.now === undefined || far < cam.now && soft === far ? soft : soft < far && cam.now > soft ? Math.min(cam.now, far) + (soft - Math.min(cam.now, far))*Math.min(1, 12*dt) : cam.now""")
+r("cam.now + (far - cam.now)*Math.min(1, 4*dt);", "cam.now + (soft - cam.now)*Math.min(1, 4*dt);")
+r("window.__game = {VIL,", "window.__game = {VIL, Q, judge, setQuality, watchGate,")
+# ---- Howard's menu: pick a lesson, or leave (same as lessons.gd)
+r('<section id="shop"', '<section id="lessons" aria-label="Howard\'s lessons"><header><h2>Howard</h2><span id="lessonHint"></span></header><p id="lessonText" aria-live="polite"></p><div id="lessonRow"></div></section>\n<section id="shop"')
+r('#shopTabs{display:grid;', """#lessons{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);z-index:3;display:none;width:min(700px,calc(100vw - 24px));padding:14px 16px;border-radius:16px;border:2px solid var(--line);background:rgba(244,249,252,.93);box-shadow:0 0 18px rgba(79,214,255,.5)}
+#lessons.show{display:block;animation:cardIn .15s ease-out}#lessons header{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}#lessons h2{font-size:20px;line-height:1.2;margin:0;font-weight:600;flex:1}#lessonHint{font-size:14px}
+#lessonText{margin:0 0 12px;font-size:17px;line-height:1.4;min-height:4.2em}#lessonRow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#lessonRow button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;color:inherit;font-weight:600}#lessonRow button[aria-pressed=true]{background:#bff0ff;border-width:2px}
+@media (max-width:560px){#lessonRow{grid-template-columns:1fr 1fr}#lessonText{font-size:16px;min-height:5.6em}}.battle #lessons{display:none!important}
+body:has(#lessons.show) :is(#help,#stick,#btns){display:none!important}
+#shopTabs{display:grid;""")
+cut("  talk(to){ const d = this.def;", "    this.look = to; this.wait", "  talk(to){ this.talkLeft = this.def.lessons ? 0 : 2.2;\n")
+r(" lines: n.lines && n.lines.map(l => n.name + ': ' + l), touch: n.name + ': ' + n.touch}", "}")
+r("orbsTaken:[], gold:0, tips:0, inBattle:false}", "orbsTaken:[], gold:0, heard:[], inBattle:false}"); r("orbsTaken:[], gold:0, tips:0});", "orbsTaken:[], gold:0, heard:[]}); toggleLessons(false);")
+r(" G_.tips = Math.max(0, d.tips|0);", " G_.heard = [...new Set(Array.isArray(d.heard) ? d.heard : [0,1,2].slice(0, d.tips|0))];      // older saves only counted them")
+r("tips:G_.tips,", "heard:G_.heard,"); r("TIPS_NEEDED = 2;                   // gold for one XP orb; how many of Howard's tips", "LESSONS_NEEDED = 2;                // gold for one XP orb; how many of Howard's lessons")
+r("const TIP_TIME = 8; let warned = 0;", "let warned = 0;"); r("until you have heard two of his tips;", "until you have heard two of his lessons;")
+r("G_.tips < TIPS_NEEDED", "G_.heard.length < LESSONS_NEEDED"); r(" g.said = G_.tips;", "")
+cut("function heardTip(n){", "let goer = null,", """const lessonsOpen = () => $('lessons').classList.contains('show'); let teacher = null, lesson = -1;
+function toggleLessons(open, who){
+  if (open){ teacher = who; lesson = -1; toggleShop(false); toggleMenu(false); toggleInv(false); toggleBox(false); toggleBench(false); showLessons(); }
+  $('lessons').classList.toggle('show', open);
+}
+function showLessons(){
+  const all = teacher.def.lessons, now = all[lesson], more = LESSONS_NEEDED - G_.heard.length;
+  $('lessonText').textContent = !now ? 'What would you like to learn?' : now.touch && document.body.classList.contains('touch') ? now.touch : now.text;
+  $('lessonHint').textContent = more > 0 ? `Hear ${more} more to open the path` : '';
+  $('lessonRow').replaceChildren(...all.map((l, i) => {
+    const b = mk('button', '', l.title + (G_.heard.includes(i) ? ' \\u2713' : '')); b.setAttribute('aria-pressed', i === lesson);
+    b.addEventListener('click', e => { pickLesson(i); refocus(e, '#lessonRow button', i); }); return b;
+  }), (() => { const b = mk('button', '', 'Leave'); b.addEventListener('click', () => { toggleLessons(false); cv.focus({preventScroll:true}); }); return b; })());
+}
+function pickLesson(i){
+  const was = gateShut(); lesson = i; teacher.talk(player); if (!G_.heard.includes(i)){ G_.heard.push(i); saveGame(); }
+  if (was && !gateShut()){ teacher.def.route = [teacher.post]; toast('The path is open!'); }      // he steps aside once you leave the menu
+  showLessons();
+}
+function watchLessons(){                                   // he waits and looks at you; walk away and the menu closes
+  if (!lessonsOpen()) return; if (doorRun || player.root.position.distanceTo(teacher.root.position) > 2.6){ toggleLessons(false); return; }
+  teacher.look = player; teacher.wait = Math.max(teacher.wait, .5);
+}
+""")
+r("if (warned > 0 || g.talkLeft > 0) return; warned = 4;", "if (warned > 0 || g.talkLeft > 0 || lessonsOpen()) return; warned = 4;")
+r("function talk(){ if (!talkTo) return false; talkTo.talk(player);", "function talk(){ if (!talkTo) return false; if (talkTo.def.lessons){ toggleLessons(!lessonsOpen(), talkTo); if (!lessonsOpen()) return true; } talkTo.talk(player);")
+r("!!talkTo && talkTo.talkLeft <= 0);", "!!talkTo && (talkTo.talkLeft <= 0 || !!talkTo.def.lessons) && !lessonsOpen());")
+r("!!sayer && sayer.talkLeft > 0);\n", """!!sayer && sayer.talkLeft > 0);
+  if (talkTo?.def.lessons && sayer === talkTo && talkTo.talkLeft > 0) $('talk').style.transform = $('say').style.transform.replace('calc(-100% - 8px)', '-2px');      // a teacher can be asked while he speaks: the prompt sits under his words
+""")
+r("talkTo = null; findDoor(); findSeat();", "talkTo = null; watchLessons(); findDoor(); findSeat();")
+r("toggleShop(false); toggleMenu(false); toggleInv(false); toggleBox(false); toggleBench(false);\n", "toggleLessons(false); toggleShop(false); toggleMenu(false); toggleInv(false); toggleBox(false); toggleBench(false);\n")
+r("toggleBench(false); toggleShop(false); }\n", "toggleBench(false); toggleShop(false); toggleLessons(false); }\n")
+r("{ if (open) toggleShop(false);      // the drop-down", "{ if (open){ toggleShop(false); toggleLessons(false); }      // the drop-down"); r("  if (open) toggleShop(false);\n", "  if (open){ toggleShop(false); toggleLessons(false); }\n", 3)
+r("  if (open){ toggleMenu(false); toggleInv(false); toggleBox(false); toggleBench(false); showShop(); }", "  if (open){ toggleLessons(false); toggleMenu(false); toggleInv(false); toggleBox(false); toggleBench(false); showShop(); }")
+r("window.__game = {VIL,", "window.__game = {VIL, lessonsOpen, toggleLessons,")
+# a tap opens a window as the finger lands; lifting it must not press whatever has appeared underneath (Leave, on a phone)
+r("const tapBtn = (id, fn) =>", """const windowAt = e => e.target.closest?.('#lessons,#shop,#inv,#box,#bench,#menuL') || null; let pressedIn = null;
+addEventListener('pointerdown', e => { pressedIn = windowAt(e); }, true);
+addEventListener('click', e => { const at = windowAt(e); if (e.detail && at && at !== pressedIn){ e.preventDefault(); e.stopPropagation(); } }, true);
+const tapBtn = (id, fn) =>""")
+# ---- battle screens (arenas in layout.py): a small stage of its own for each kind of place, and nothing else is drawn. Any number of gates.
+r("const STAGE = new THREE.Vector3(0, .05, 0)", "const STAGE = new THREE.Vector3(0, 0, -300)")
+r("// only draw what matters: grass close by,", """const arenas = [];
+function buildArenas(gltf){
+  const kit = gltf.scene, mats = {}, up = new THREE.Vector3(0, 1, 0), M = new THREE.Matrix4(), T = new THREE.Matrix4();
+  scene.getObjectByName('ground').traverse(o => { if (o.isMesh) mats[/turf|cobble|dirt/i.exec(o.material.name)?.[0].toLowerCase()] = o.material; });
+  for (const a of VIL.arenas){
+    const g = new THREE.Group(); g.position.copy(STAGE); g.visible = false; g.from = a.from; g.name = a.name; arenas.push(g); scene.add(g);
+    for (const [k, x, z, hx, hz, y, tile] of a.floor){
+      const geo = new THREE.PlaneGeometry(hx*2, hz*2).rotateX(-Math.PI/2).translate(x, y, z), p = geo.attributes.position, uv = geo.attributes.uv; if (tile) for (let i = 0; i < 4; i++) uv.setXY(i, p.getX(i)/tile, p.getZ(i)/tile);
+      if (mats[k].vertexColors) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(16).fill(1), 4));
+      const m = new THREE.Mesh(geo, mats[k]); m.receiveShadow = true; m.renderOrder = k === 'dirt' ? 1 : 0; g.add(m);
+    }
+    for (const [kind, places] of Object.entries(a.put)) kit.getObjectByName(kind).traverse(o => {
+      if (!o.isMesh) return; const glow = /Flame|Glass/.test(o.name + o.parent.name), im = new THREE.InstancedMesh(o.geometry, o.material, places.length);
+      places.forEach(([x, z, rot, s, sx], i) => im.setMatrixAt(i, M.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(up, rot*Math.PI/180), new THREE.Vector3(s*sx, s, s)).multiply(T.copy(o.matrixWorld))));
+      im.castShadow = !glow && !kind.startsWith('grass'); im.receiveShadow = !glow; im.computeBoundingSphere(); g.add(im);
+    });
+    for (const l of a.put.streetlight || []){ const h = new THREE.Sprite(haloMat); h.position.set(l[0], 3.64, l[1]); h.scale.setScalar(1.7); g.add(h); }
+  }
+}
+// five lights shared by all lamps: they sit in the five nearest (every light costs time, wherever it stands)
+let haloMat = null; const lampLights = [];
+function lightLamps(){
+  const near = VIL.lamps.map(l => [Math.hypot(l[0]-camera.position.x, l[2]-camera.position.z), l]).sort((a, b) => a[0]-b[0]).slice(0, lampLights.length).map(q => q[1]);
+  const free = lampLights.filter(p => !near.includes(p.lamp)); for (const l of near) if (!lampLights.some(p => p.lamp === l)){ const p = free.pop(); p.lamp = l; p.position.fromArray(l); }
+}
+// only draw what matters: grass close by,""")
+r("  for (const l of VIL.lamps){\n    const p = new THREE.PointLight(srgb(1, .84, .62), 26, 14, 1.8); p.position.fromArray(l); const h = new THREE.Sprite(halo); h.position.copy(p.position); h.scale.setScalar(1.7); scene.add(p, h);\n  }",
+  "  haloMat = halo;\n  VIL.lamps.forEach((l, i) => {\n    const h = new THREE.Sprite(halo); h.position.fromArray(l); h.scale.setScalar(1.7); scene.add(h);\n    if (i < 5){ const p = new THREE.PointLight(srgb(1, .84, .62), 26, 14, 1.8); p.position.fromArray(l); p.lamp = l; lampLights.push(p); scene.add(p); }\n  });")
+r("  if (B) return;\n  camera.updateMatrixWorld();", "  if (B) return; lightLamps();\n  camera.updateMatrixWorld();")
+r("buildVillage(kit); placeExit(exit);", "buildVillage(kit); buildArenas(kit); placeExit(exit);")
+cut("function setStageVisible(on){", "async function startBattle(", """let stash = [];
+function setStageVisible(on, x){ // during a battle only its own small screen and the fighters are drawn
+  for (const a of arenas) a.visible = false;
+  if (on){ for (const o of stash) o.visible = true; stash = []; return; }
+  const show = arenas.filter(a => x >= a.from).at(-1), keep = new Set([show, sun, sun.target, hemi, ...everyone().map(f => f.node)]); show.visible = true;
+  stash = scene.children.filter(o => o.visible && !keep.has(o)); for (const o of stash) o.visible = false;
+}
+""")
+r("setStageVisible(false); for", "setStageVisible(false, home.x); for")
+r("  await fade(0); await wait(.9);\n  let res", "  await wait(.15); await fade(0); await wait(.9);\n  let res")
+r(", LESSONS_NEEDED = 2;                // gold for one XP orb; how many of Howard's lessons you must hear before he lets you onto the path", ";                                    // gold for one XP orb")
+r("let warned = 0;\nconst gatekeeper = () => minis.find(m => m.def.block), gateShut = () => G_.heard.length < LESSONS_NEEDED;", "const gates = () => minis.filter(m => m.def.block), heardOf = g => g.def.lessons.filter(l => G_.heard.includes(l.id)).length, gateShut = g => heardOf(g) < g.def.block.needs;")
+r("  const g = gatekeeper(); if (!g) return; g.post = g.post || g.def.route[0]; g.talkLeft = 0; const at = gateShut() ? g.def.block.at : g.post;\n  g.def.route = [at]; g.root.position.set(at[0], 0, at[1]); g.pick();",
+  "  for (const g of gates()){ g.warned = 0; g.post = g.post || g.def.route[0]; g.talkLeft = 0; const at = gateShut(g) ? g.def.block.at : g.post; g.def.route = [at]; g.root.position.set(at[0], 0, at[1]); g.pick(); }")
+r("more = LESSONS_NEEDED - G_.heard.length;", "more = teacher.def.block.needs - heardOf(teacher);"); r("!now ? 'What would you like to learn?'", "!now ? teacher.def.greet"); r("`Hear ${more} more to open the path`", "`Hear ${more} more ${teacher.def.block.hint}`"); r("G_.heard.includes(i) ? ' ", "G_.heard.includes(l.id) ? ' ")
+r("const was = gateShut(); lesson = i; teacher.talk(player); if (!G_.heard.includes(i)){ G_.heard.push(i); saveGame(); }", "const was = gateShut(teacher), id = teacher.def.lessons[i].id; lesson = i; teacher.talk(player); if (!G_.heard.includes(id)){ G_.heard.push(id); saveGame(); }")
+r("if (was && !gateShut()){ teacher.def.route = [teacher.post]; toast('The path is open!'); }", "if (was && !gateShut(teacher)){ teacher.def.route = [teacher.post]; toast(teacher.def.block.open); }")
+r("let goer = null, goerX = 0, beside = false;                              // who was walking here a moment ago, and where", "let goer = null, goerX = 0;                              // who was walking here a moment ago, and where")
+cut("function watchGate(dt){", "function watchPath(){", """function watchGate(dt){
+  const p = player.root.position, was = goer === player ? goerX : Infinity;
+  for (const g of gates()){
+    g.warned -= dt; const {line, bye, hold} = g.def.block, out = line - 1.5, d = p.distanceTo(g.root.position);
+    if (!gateShut(g)){ if (was <= out && p.x > out && p.x - was < 1 && d < 6) howardSays(g, 'Howard: ' + bye); continue; }      // on the way out just now, while he is still in view
+    const came = !g.beside && d < 2.4; g.beside = d < (g.beside ? 4 : 2.4);      // walked up to him
+    if (p.x > line && p.x < ROOM.x/2) p.x = line; else if (!came) continue;
+    if (g.warned > 0 || g.talkLeft > 0 || lessonsOpen()) continue; g.warned = 4; howardSays(g, 'Howard: ' + hold);
+  }
+  goer = player; goerX = p.x;
+}
+""")
+r("window.__game = {VIL,", "window.__game = {VIL, arenas, lampLights, setGate,")
+# ---- types: who beats whom, and toys of one type in the party boost each other (same numbers as BEATS and TEAM in game_state.gd)
+r("type:'wood', role:'All-rounder'", "type:'owner', role:'All-rounder'"); r("type:'wood', role:'Soldier'", "type:'owner', role:'Soldier'")
+r("const typeName = s => MATERIALS[SPECIES[s].type].name;       // the one material it counts as; no effect in battle yet", """// toy owners are no material: no strength, no weakness, no team boost
+const OWNER = {name:'Heirloom', color:'#d9a531'}, typeOf = s => MATERIALS[SPECIES[s].type] || OWNER, typeName = s => typeOf(s).name;
+// Wood cracks Glass, Glass cuts Paper, Paper wraps up Plush, Plush jams Tin, Tin saws Wood: 25% more damage
+const BEATS = {wood:'glass', glass:'paper', paper:'plush', plush:'tin', tin:'wood'}, STRONG = 1.25, beats = (a, b) => BEATS[SPECIES[a].type] === SPECIES[b].type;
+// for every other toy of its own type beside it in your party: [stat, share more, stat, share less]
+const TEAM = {wood:['def', .15, 'spd', .05], tin:['atk', .15, 'luck', .05], paper:['spd', .3, 'hp', .05], plush:['hp', .15, 'atk', .05], glass:['luck', .5, 'def', .05]}, STAT_NAMES = {hp:'Health', atk:'Attack', def:'Defense', spd:'Speed', luck:'Luck'};
+const partyToys = () => G_.party.map(i => G_.toys[i]), mates = t => partyToys().includes(t) ? partyToys().filter(o => SPECIES[o.species].type === SPECIES[t.species].type).length - 1 : 0;
+function toyStats(t){ const s = statsOf(t.species, t.level), n = mates(t); if (n > 0){ const [u, more, d, less] = TEAM[SPECIES[t.species].type]; s[u] *= 1 + more*n; s[d] *= 1 - less*n; s.hp = Math.round(s.hp); } return s; }
+function teamText(){
+  const t = partyToys().find(o => mates(o) > 0); if (!t) return ''; const n = mates(t), [u, more, d, less] = TEAM[SPECIES[t.species].type], pc = v => Math.round(v*n*100) + '%';
+  return `${typeName(t.species)} team of ${n + 1}: ${STAT_NAMES[u]} +${pc(more)}, ${STAT_NAMES[d]} -${pc(less)}`;
+}""")
+r("e.style.setProperty('--c', MATERIALS[SPECIES[s].type].color)", "e.style.setProperty('--c', typeOf(s).color)")
+r("{                 // {dmg, big}; dmg 0", "{                 // {dmg, big, strong}; dmg 0")
+r("*m.power*(big ? 1.5 : 1)*", "*m.power*(big ? 1.5 : 1)*(strong ? STRONG : 1)*"); r("const big = Math.random() < bigChance(a.stats), atk", "const strong = beats(a.species, t.species), big = Math.random() < bigChance(a.stats), atk"); r("Math.round(d)), big};", "Math.round(d)), big, strong};")
+r("const f = statsOf(t.species, t.level).hp; t.hp =", "const f = toyStats(t).hp; t.hp =")
+r("f.hp = t.hp >= 1 ? Math.ceil(t.hp) : 0;", "f.stats = toyStats(t); f.hp = t.hp >= 1 ? Math.ceil(t.hp) : 0;")
+r("hit.big ? 'Big hit! -' + hit.dmg : '-' + hit.dmg", "(hit.strong ? 'Strong! ' : '') + (hit.big ? 'Big hit! ' : '') + '-' + hit.dmg"); r("hit.big ? '#ff9a4d'", "hit.big || hit.strong ? '#ff9a4d'")
+r("B.my[i] ? typeName(B.my[i].species) : ''", "B.my[i] ? typeName(B.my[i].species) + (beats(B.my[i].species, foeUp().species) ? ', strong here' : beats(foeUp().species, B.my[i].species) ? ', weak here' : '') : ''")
+r("function statRow(name, species, lv){\n  const s = statsOf(species, lv), d", "function statRow(name, species, lv, s = statsOf(species, lv)){\n  const d"); r("c.append(mk('b', '', s[k])); dl", "c.append(mk('b', '', Math.round(s[k]))); dl")
+r("t.species, t.level), b, x);", "t.species, t.level, toyStats(t)), b, x);"); r("statRow('Nutcrackers', 'nutcracker', G_.level));", "statRow('Nutcrackers', 'nutcracker', G_.level), ...(teamText() ? [mk('div', 'nums', teamText())] : []));")
+r("window.__game = {VIL,", "window.__game = {toyStats, teamText, beats, VIL,")
+# ---- the station grounds: worn earth up to a placeholder box
+r("""    for (const [k, x, z, hx, hz, y, tile] of a.floor){
+""", """    layFloor(a.floor, mats, g);
+""")
+cut("      const geo = new THREE.PlaneGeometry(hx*2, hz*2)", "    for (const [kind, places] of Object.entries(a.put))", "")
+r("const arenas = [];\n", """const arenas = [];
+function layFloor(list, mats, into){                       // flat pieces of ground: [material, x, z, half x, half z, height, metres per tile (0 = one picture)]
+  for (const [k, x, z, hx, hz, y, tile] of list){
+    const geo = new THREE.PlaneGeometry(hx*2, hz*2).rotateX(-Math.PI/2).translate(x, y, z), p = geo.attributes.position, uv = geo.attributes.uv; if (tile) for (let i = 0; i < 4; i++) uv.setXY(i, p.getX(i)/tile, p.getZ(i)/tile);
+    if (mats[k].vertexColors) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(16).fill(1), 4));
+    const m = new THREE.Mesh(geo, mats[k]); m.receiveShadow = true; m.renderOrder = k === 'dirt' ? 1 : 0; into.add(m);
+  }
+}
+""")
+r("  for (const a of VIL.arenas){\n", "  layFloor(VIL.patches, mats, scene);\n  for (const a of VIL.arenas){\n")
+# ---- the wood around the village: firs without shadows
+r("for (const [kind, places] of Object.entries(VIL.put)){", "for (const [kind, places, bare] of [...Object.entries(VIL.put), ['tree_fir', VIL.ring, true]]){")
+r("im.castShadow = !isGrass && !glow; im.receiveShadow = !glow; im.computeBoundingSphere(); im.matrixAutoUpdate", "im.castShadow = !isGrass && !glow && !bare; im.receiveShadow = !glow; im.computeBoundingSphere(); im.matrixAutoUpdate")
+# ---- Pine Block Station: a second, small file of pieces, and a platform to walk up on
+r("const EXIT = {", "const STK = {url: LOCAL ? 'station_kit.glb' : '/_blob/0'};\nconst EXIT = {")
+r("CREATURES, KIT, EXIT]", "CREATURES, KIT, EXIT, STK]"); r("+ 2 + CREATURES.length), loadSave()])", "+ 2 + CREATURES.length), load(STK, CHARS.length + PICKUPS.length + MINIS.length + 3 + CREATURES.length), loadSave()])"); r("beasts, kit, exit])", "beasts, kit, exit, stk])")
+r("buildVillage(kit); buildArenas", "for (const c of [...stk.scene.children]) kit.scene.add(c);\n    buildVillage(kit); buildArenas")
+r("  const o = Math.min(Math.abs(x), Math.abs(z)); return o < VIL.road", "  for (const q of VIL.raised) if (x < q.x1 && x > q.x0 - q.slope && z > q.z0 && z < q.z1) return q.top*(x < q.x0 ? 1 - (q.x0 - x)/q.slope : 1);      // the platform, and the slope of its steps\n  const o = Math.min(Math.abs(x), Math.abs(z)); return o < VIL.road")
+r("im.castShadow = !isGrass && !glow && !bare;", "im.castShadow = !isGrass && !glow && !bare && !/^(track|kerb|platform)$/.test(kind);")
+# ---- pieces that stand higher than the ground, and small lamps on a wall
+r("([x, z, rot, s, sx], i) => im.setMatrixAt(i, M.compose(new THREE.Vector3(x, 0, z)", "([x, z, rot, s, sx, y = 0], i) => im.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z)", 2)
+r("h.position.fromArray(l); h.scale.setScalar(1.7); scene.add(h);", "h.position.fromArray(l); h.scale.setScalar(l[1] > 3 ? 1.7 : 1.1); scene.add(h);")
+r("p.lamp = l; p.position.fromArray(l); }", "p.lamp = l; p.position.fromArray(l); p.intensity = l[1] > 3 ? 26 : 5; }")
+# ---- easier on phones (light.js)
+r("const arenas = [];\n", open(BS+r'\light.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"const arenas = [];\n")
+r(".then(g => new Nut(g, def))", ".then(g => new Nut(fuse(g), def))")
+r("beasts.forEach((g, i) => { MODELS[CREATURES[i].key] = g; }); MODELS.train = {scene: train.scene.clone(true), animations: []};", "const parts = k => { const s = Object.values(SPECIES).find(s => (s.model || '') === k) || SPECIES[k] || {}; return [s.key, s.shot, ...(s.wheels || []), ...(s.wings || []), ...(s.drum || []).map(d => d[0])].filter(Boolean); };\n    for (const g of looks) fuse(g); beasts.forEach((g, i) => { MODELS[CREATURES[i].key] = fuse(g, parts(CREATURES[i].key)); }); MODELS.train = fuse({scene: train.scene.clone(true), animations: []}, parts('train')); plainAll(kit.scene); plainAll(stk.scene);")
+r("src.animations.length ? cloneSkinned(src.scene) : src.scene.clone(true)", "cloneSkinned(src.scene)")
+r("{ o.castShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; }", "{ if (o.isSkinnedMesh) o.frustumCulled = false; else o.castShadow = true; }")
+r("this.model.traverse(o => { if (o.isMesh) o.castShadow = true; });", "")
+r("this.model.traverse(o => { if (o.isMesh){ o.castShadow = true; o.frustumCulled = false; } });", "this.model.traverse(o => { if (o.isMesh){ o.castShadow = !o.isSkinnedMesh; o.frustumCulled = false; } });")
+r("  o.root.traverse(m => { if (!m.isMesh) return;\n", "  o.root.traverse(m => { if (!m.isMesh) return; if (m.material === shadeMat){ m.castShadow = m.visible = dark; return; } if (m.geometry.far){ m.castShadow = false; m.geometry = near ? m.geometry.fine : m.geometry.far; return; }\n")
+r("function look(o){\n", "function look(o){\n  if (!o.calm_){ o.calm_ = true; const all = o.root.updateMatrixWorld; o.root.updateMatrixWorld = function(f){ if (this.visible) all.call(this, f); }; }      // who isn't in view needs no working out\n")
+r("new THREE.PerspectiveCamera(55, 1, 0.08, 170)", "new THREE.PerspectiveCamera(55, 1, 0.08, coarse ? 56 : 170)"); r(", .0085);", ", coarse ? .025 : .0085);      // phones see less far, behind a thicker evening haze"); r("d < (coarse ? 30 : 50)", "d < (coarse ? 26 : 50)")
+r("detail(o, d < 13);", "detail(o, d < (coarse && o !== player ? 8 : 13), d < (coarse ? 9 : 13));"); r("function detail(o, near){", "function detail(o, near, dark = near){"); r("if (o.near_ === near) return; o.near_ = near;", "if (o.near_ === near && o.dark_ === dark) return; o.near_ = near; o.dark_ = dark;"); r("  if (B) return; lightLamps();", "  if (B) return; farShapes(); lightLamps();")
+r("scene.add(im); if (isGrass) grass.push(im);", "scene.add(im); if (isGrass) grass.push(im); else { simplerFar(im, kind, T.copy(o.matrixWorld).getMaxScaleOnAxis()); trifle(im); }")
+r("    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf", "    const casts = !isGrass && !bare && !/^(track|kerb|platform)$/.test(kind), solid = [];\n    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf")
+r("im.castShadow = !isGrass && !glow && !bare && !/^(track|kerb|platform)$/.test(kind); im.receiveShadow", "im.receiveShadow")
+r("simplerFar(im, kind, T.copy(o.matrixWorld).getMaxScaleOnAxis()); trifle(im); }\n      }\n    });\n", """simplerFar(im, kind, T.copy(o.matrixWorld).getMaxScaleOnAxis()); trifle(im); }
+      }
+      if (casts && !glow) solid.push(o);
+    });
+    if (casts) for (const [g, m] of shadowsOf(solid, kind)) for (const list of Object.values(cells)){
+      const im = new THREE.InstancedMesh(g, m, list.length); list.forEach(([x, z, rot, s, sx, y = 0], i) => im.setMatrixAt(i, M.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(up, rot*Math.PI/180), new THREE.Vector3(s*sx, s, s))));
+      im.castShadow = true; im.computeBoundingSphere(); im.matrixAutoUpdate = false; scene.add(im);
+    }
+""")
+r("t.anisotropy = 8;", "t.anisotropy = coarse ? 2 : 8;"); r("m.roughness = 1; m.envMapIntensity = 0;", "if (m.isMeshStandardMaterial){ m.roughness = 1; m.envMapIntensity = 0; }")
+r("if (i < 5){ const p", "if (i < (coarse ? 3 : 5)){ const p")
+r("p.intensity = l[1] > 3 ? 26 : 5; }\n", "}\n  const next = Math.min(...VIL.lamps.filter(l => !near.includes(l)).map(l => Math.hypot(l[0]-camera.position.x, l[2]-camera.position.z)));      // the furthest one fades out before its light moves on\n  for (const p of lampLights) p.intensity = (p.lamp[1] > 3 ? 26 : 5)*Math.max(0, Math.min(1, (next - Math.hypot(p.lamp[0]-camera.position.x, p.lamp[2]-camera.position.z))/2.5));\n")
+r("renderer.shadowMap.type = THREE.PCFSoftShadowMap;", "renderer.shadowMap.type = coarse ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;")
+r("coarse ? 1.75 : 2", "coarse ? 1.5 : 2", 2)
+r("renderer.shadowMap.needsUpdate = !(coarse || Q.level) || !(turn++ & 1);", "renderer.shadowMap.needsUpdate = !(turn++ % (coarse ? 3 : Q.level ? 2 : 1));")
+r("Q.before = 0; Q.settled = true; return; }", "Q.before = 0; Q.settled = true; Q.base = took; return; }")
+r("  if (Q.settled) return; if (s > .25)", "  if (Q.settled && !Q.base) return; if (s > .25)")
+r("if (Q.t >= 2){ judge(Q.t/Q.n);", "if (Q.t >= 2){ if (!Q.settled) judge(Q.t/Q.n); else if (Q.t/Q.n > Math.max(Q.base*1.3, 1/45)){ if (++Q.slow > 2){ Q.settled = false; Q.slow = 0; } } else Q.slow = 0;      // it got much slower later on (a warm phone): look again\n")
+r("</style>", "@media (pointer:coarse){:root{--glass:rgba(244,249,252,.9)}*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}      /* blurring a moving picture costs phones a lot */\n</style>")
+r("g.talkLeft = 0; const at = gateShut(g) ? g.def.block.at : g.post;", "g.talkLeft = 0; const at = gateShut(g) ? g.def.block.at : g.post; g.face = (at === g.post ? g.def.block.face ?? g.def.face : g.def.face)*Math.PI/180;")
+# ---- keepsakes: sold at the station (shop.js), worn by the nutcrackers. The bag shows two slots, Weapon and Keepsake; tapping one lists what fits it
+r("const fullHp = () => statsOf('nutcracker', G_.level).hp;", "const fullHp = () => meStats().hp;")
+r("gold:0, heard:[], inBattle:false}", "gold:0, heard:[], keepsakes:[], worn:'', inBattle:false}"); r("gold:G_.gold, heard:G_.heard,", "gold:G_.gold, heard:G_.heard, keepsakes:G_.keepsakes, worn:G_.worn,")
+r("  G_.bag = Array.isArray(d.bag) ? d.bag : [];", "  G_.keepsakes = Object.keys(KEEPSAKES).filter(k => Array.isArray(d.keepsakes) && d.keepsakes.includes(k)); G_.worn = G_.keepsakes.includes(d.worn) ? d.worn : '';\n  G_.bag = Array.isArray(d.bag) ? d.bag : [];")
+r("gold:0, heard:[]}); toggleLessons(false);", "gold:0, heard:[], keepsakes:[], worn:''}); showItems(); toggleLessons(false);")
+r("statRow('Nutcrackers', 'nutcracker', G_.level)", "statRow('Nutcrackers', 'nutcracker', G_.level, meStats())")
+r("player.root, null, LEADER_AT); B.me.hp", "player.root, null, LEADER_AT); B.me.stats = meStats(); B.me.hp")
+r("if (addToyXP(f.toy, gain))", "if (addToyXP(f.toy, Math.round(gain*(worn().toyXp || 1))))")
+r("say('The candy cane tastes good.'); await wait(.7);\n  }\n", """say('The candy cane tastes good.'); await wait(.7);
+  }
+  const tired = worn().toyHeal ? B.my.filter(f => f.hp > 0 && f.hp < f.stats.hp) : [];
+  if (tired.length){
+    for (const f of tired){ const n = Math.min(Math.ceil(f.stats.hp*worn().toyHeal), f.stats.hp - f.hp); setHp(f, f.hp + n); popText(f.at.x, f.top, f.at.z, '+' + Math.ceil(n), '#8dffa0'); }
+    say('The music box plays for your toys.'); await wait(.7);
+  }
+""")
+cut("function showItems(){", "function useItem(it){", """let bagTab = 0;                                              // 0 = weapons, 1 = keepsakes
+function showItems(){
+  const mine = items.find(i => i.holder === player);
+  $('slots').replaceChildren(...[['Weapon', mine?.name], ['Keepsake', G_.worn]].map(([t, n], i) => {
+    const b = mk('button'); b.append(mk('small', '', t), mk('b', n ? '' : 'none', n || 'None')); b.setAttribute('aria-pressed', i === bagTab);
+    b.addEventListener('click', e => { bagTab = i; showItems(); refocus(e, '#slots button', i); }); return b;
+  }));
+  const row = (name, note, on, verbs, who, use, i) => {
+    const li = mk('li', on ? 'on' : ''), s = mk('span', '', name), b = mk('button', '', verbs[+on]); s.append(mk('small', '', note)); if (who) s.append(mk('small', '', who));
+    b.setAttribute('aria-label', b.textContent + ' ' + name.toLowerCase()); b.addEventListener('click', e => { use(); refocus(e, '#items button', i); }); li.append(s, b); return li;
+  };
+  $('items').replaceChildren(...(bagTab ? G_.keepsakes.map((n, i) => row(n, KEEPSAKES[n].note, n === G_.worn, ['Wear', 'Take off'], '', () => wear(n), i))
+    : items.map((it, i) => row(it.name, WEAPONS[it.name].note, it === mine, ['Equip', 'Unequip'], it.holder && it !== mine ? it.holder.def.name + ' has it' : '', () => useItem(it), i))));
+  $('invEmpty').hidden = $('items').children.length > 0; $('invEmpty').textContent = bagTab ? 'No keepsakes yet. The shop at the station sells them.' : 'No weapons yet. The market stall in the village sells them.';
+}
+""")
+r("<h2>Inventory</h2>", "<h2>Bag</h2>"); r('<p id="invEmpty">', '<div id="gear"><canvas id="me" role="img" aria-label="Your nutcracker, with what he holds"></canvas><div id="slots"></div></div><p id="invEmpty">')
+r("#items{list-style:none", """#gear{display:grid;grid-template-columns:132px 1fr;gap:10px;margin-bottom:10px}#inv #me{position:static;display:block;width:132px;height:172px;border-radius:12px;border:1px solid var(--line)}#slots{display:grid;gap:8px}
+#slots button{min-height:52px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:inherit;text-align:left}#slots button[aria-pressed=true]{background:#bff0ff;border-width:2px}
+#slots small{display:block;font-size:12px}#slots b{font-weight:600}#slots .none{font-weight:500;opacity:.65}
+#inv{max-height:calc(100dvh - 84px);overflow:auto;touch-action:pan-y}#items li.on{background:#d5f4e0}
+#items{list-style:none""")
+r("toggleShop, orbsLeft,", "toggleShop, toggleInv, meStats, buyKeepsake, wear, KEEPSAKES, orbsLeft,")
+# ---- the nutcracker himself in the bag: the same model, drawn on his own (layer 5) into a corner of the big picture and copied out before that is drawn. Costs nothing while the bag is closed
+r("let bagTab = 0; ", """const meCam = new THREE.PerspectiveCamera(25.5, 132/172, .5, 12), ME = 5; meCam.layers.set(ME); let meTurn = 0, meAt = 0;      // he turns slowly, so what is on his back shows too
+function portrait(){
+  if (!$('inv').classList.contains('show')){ meAt = 0; return; }
+  if (!player || G_.inBattle || meTurn++ % (coarse ? 3 : 2)) return;
+  const pic = $('me'), W = 132, H = 172, pr = renderer.getPixelRatio(), w = Math.floor(W*pr), h = Math.floor(H*pr), p = player.root.position; meAt = meAt || performance.now(); const a = player.heading + .3 + Math.max(0, performance.now() - meAt - 1500)/1000*.55;
+  if (pic.width !== w || pic.height !== h){ pic.width = w; pic.height = h; }
+  for (const c of chars) c.root.traverse(o => { if (c === player) o.layers.enable(ME); else o.layers.disable(ME); });
+  for (const o of scene.children) if (o.isLight) o.layers.enable(ME);
+  meCam.position.set(p.x + Math.sin(a)*5, p.y + 1.35, p.z + Math.cos(a)*5); meCam.lookAt(p.x, p.y + 1.0, p.z);
+  const sky = scene.background, bright = renderer.toneMappingExposure; scene.background = MEBACK; renderer.toneMappingExposure = bright*1.25; renderer.shadowMap.needsUpdate = false;
+  renderer.setScissorTest(true); renderer.setScissor(0, 0, W, H); renderer.setViewport(0, 0, W, H); renderer.render(scene, meCam);
+  pic.getContext('2d').drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h);
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, innerWidth, innerHeight); scene.background = sky; renderer.toneMappingExposure = bright;
+}
+const MEBACK = srgb(.62, .76, .84);
+let bagTab = 0; """)
+r("cull(); renderer.shadowMap.needsUpdate =", "cull(); portrait(); renderer.shadowMap.needsUpdate =")
+r("#inv h2{font-size:17px}}", "#inv h2{font-size:17px}#inv{width:300px;max-height:calc(100dvh - 70px)}}")
+# ---- the keepsake shows on all three (keepsakes.py): every one is already in place, so it only has to hang on the right part of him
+r("const EXIT = {", "const KEEPS = {url: LOCAL ? 'keepsakes.glb' : '/_blob/b2d2117f27723e17d5e24877b4728574'}, keepModels = {};\nconst EXIT = {")
+r("KIT, EXIT, STK]", "KIT, EXIT, STK, KEEPS]"); r("+ 3 + CREATURES.length), loadSave()])", "+ 3 + CREATURES.length), load(KEEPS, CHARS.length + PICKUPS.length + MINIS.length + 4 + CREATURES.length), loadSave()])"); r("beasts, kit, exit, stk])", "beasts, kit, exit, stk, keeps])")
+r("plainAll(stk.scene);", "plainAll(stk.scene); plainAll(keeps.scene); for (const o of keeps.scene.children) keepModels[o.name] = o;")
+r("  support(x, z, y){ ", """  wear(name){
+    if (name === this.worn) return; this.worn = name; this.keep?.removeFromParent(); const m = keepModels[name.replace(' ', '')]; this.keep = m ? m.clone() : null;
+    if (m) this.model.getObjectByName(name === 'Old Ribbon' ? 'Head' : 'Spine').add(this.keep);
+  }
+  support(x, z, y){ """)
+r("function showItems(){\n", "function showItems(){\n  for (const c of chars) c.wear(G_.worn);\n")
+# ---- the second path out of the station's square, who lives on it, and the two rat soldiers in front of it (Godot: village/orders.gd, village/rat_guard.gd)
+r("b = [Math.max(0, Math.min(ex-r, x)), Math.max(-ez+r, Math.min(ez-r, z))];\n  return Math.hypot(a[0]-x, a[1]-z) <= Math.hypot(b[0]-x, b[1]-z) ? a : b;", "b = [Math.max(0, Math.min(ex-r, x)), Math.max(-ez+r, Math.min(ez-r, z))], q = VIL.south, c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))];\n  let best = a, off = Infinity; for (const o of [a, b, c]){ const d = Math.hypot(o[0]-x, o[1]-z); if (d < off){ off = d; best = o; } } return best;")
+r("const ROOM = {x:200, half:6};", "const onSecond = p => p.x > VIL.south.x0 && p.x < VIL.south.x1 && p.z > VIL.south.z0;      // on the second path, the one that leaves the station's square\nconst ROOM = {x:200, half:6};")
+r("setStageVisible(false, home.x);", "setStageVisible(false, onSecond(home) ? VIL.end + 1 : home.x);")      # the second path looks like the first
+r("cost:{glass:3, tin:1}, chases:true, xp:6, scale:1, cz:0, walk:.5, hitT:.3, top:.9, shout:'HONK!',\n    drum:[['GooseNeck', [0,1,.12], [0,.8,.62], 1, .2], ['GooseWing_L', [.39,.56,-.82], [1,.75,-.45], 1, .12], ['GooseWing_R', [-.39,.56,-.82], [-1,.75,-.45], 1, .12]]}};", """cost:{glass:3, tin:1}, chases:true, xp:6, scale:1, cz:0, walk:.5, hitT:.3, top:.9, shout:'HONK!',
+    drum:[['GooseNeck', [0,1,.12], [0,.8,.62], 1, .2], ['GooseWing_L', [.39,.56,-.82], [1,.75,-.45], 1, .12], ['GooseWing_R', [-.39,.56,-.82], [-1,.75,-.45], 1, .12]]},
+  dove: {name:'Paper Dove', type:'paper', role:'Quick messenger', special:'delivery', hp:20, atk:6, def:3, spd:10, luck:5, up:{hp:3.5, atk:1.4, def:.8, spd:1.5, luck:.5},
+    rarity:'Common', cost:{paper:2}, xp:3, scale:1, cz:0, walk:.5, hitT:.2, top:.85, hover:.14, shout:'Coo!', pace:2.2,      // its wings swing like the drumsticks do, "pace" times as fast
+    drum:[['DoveWing_L', [.91,.41,0], [.95,-.3,0], 1, .7], ['DoveWing_R', [-.91,.41,0], [-.95,-.3,0], 1, .7]]}};""")
+r("power:1.1, dizzy:.5, rest:3}};", "power:1.1, dizzy:.5, rest:3},\n  delivery: {name:'Special Delivery', note:'Lands first, never misses', power:.8, first:true, sure:true, rest:3}};")
+r("(this.roll ? 5 : walk ? 1.6 : .7)", "(this.roll ? 5 : (this.info.pace || 1)*(walk ? 1.6 : .7))")
+r("{key:'goose', url: LOCAL", "{key:'dove', url: LOCAL ? 'paper_dove.glb' : '/_blob/c8b9e059f11509093db835bfb232d237'}, {key:'goose', url: LOCAL")
+r("worn:'', inBattle:false}", "worn:'', orders:0, soldiers:[], inBattle:false}"); r("keepsakes:[], worn:''}); showItems();", "keepsakes:[], worn:'', orders:0, soldiers:[]}); setGuards(); showItems();")
+r("  G_.toys = (Array.isArray(d.toys)", "  G_.orders = Math.max(0, Math.min(2, d.orders|0)); G_.soldiers = [0, 1, 2].filter(i => G_.orders === 2 && Array.isArray(d.soldiers) && d.soldiers.includes(i));\n  G_.toys = (Array.isArray(d.toys)"); r("keepsakes:G_.keepsakes, worn:G_.worn,", "keepsakes:G_.keepsakes, worn:G_.worn, orders:G_.orders, soldiers:G_.soldiers,")
+r("const offPath = (x, z) => Math.min(...VIL.trail.map(([a, b]) => Math.hypot(a-x, b-z)));", "const TRAILS = [...VIL.trail, ...VIL.trail2], offPath = (x, z) => { let d = Infinity; for (const [a, b] of TRAILS) d = Math.min(d, (a-x)**2 + (b-z)**2); return Math.sqrt(d); };")
+r("if (x > 28 && offPath(x, z) < most", "if (x > 28 && (x < 70 || z > VIL.orders.clear) && offPath(x, z) < most")
+r("this.calm = Math.max(0, this.calm - dt); let v = 0;", "if (d > 55) return;                                   // nobody can see it: it stands still and costs nothing\n    this.calm = Math.max(0, this.calm - dt); let v = 0;")
+cut("function rollWild(){", "// Howard stands in the middle", """const FIRST = ['windup_rat', 'train', 'bear', 'fairy'], SECOND = ['dove', 'goose', 'fairy'], SECOND_TOYS = 5;      // who lives on the first path and on the second; how many on the second at a time
+function rollWild(second){ const draw = (second ? SECOND : FIRST).flatMap(s => Array(TICKETS[SPECIES[s].rarity] || 0).fill(s)); return draw[Math.floor(Math.random()*draw.length)]; }
+function spawnWild(species, level = wildLevel(), party, second = false){
+  const way = second ? VIL.trail2 : VIL.trail; let [x, z] = second ? way[45] : [40, 0];
+  for (let i = 0; i < 300; i++){
+    const t = way[Math.floor(Math.random()*way.length)]; x = t[0] + rnd(-1, 1)*(second ? 2.6 : 1); z = t[1] + rnd(-1, 1)*(second ? 1 : 2.6);
+    if (x > 29 && (!second || z > VIL.orders.clear + 1) && isFree(x, z, .7) && [...chars, ...wilds, ...minis].every(o => Math.hypot(o.root.position.x-x, o.root.position.z-z) > (o === player ? 6 : 2.5))) break;
+  }
+  const w = new Wild(species, level, x, z, party); w.second = second; wilds.push(w); return w;
+}
+let beenOut = false, beenSouth = false;                 // someone has been out on that path since it was last filled
+function loadPath(){ stockPath(false); stockPath(true); }
+function stockPath(second){                              // new toys, drawn by rarity
+  if (second) beenSouth = false; else beenOut = false;
+  for (const w of [...wilds]) if (!!w.second === second) w.free();
+  for (let i = 0; i < (second ? SECOND_TOYS : WILD_TOYS); i++) spawnWild(rollWild(second), undefined, undefined, second);
+}
+// The rat soldiers' story. Two of them stand in front of the second path and let nobody by until they get their new orders: a letter
+// that Post has for them on the platform. It is from the third one, at the end of the path: nobody passes without a duel, one at a time.
+// Each of the two runs to the third when he is beaten; when he is beaten too, they all run away.
+// G_.orders: 0 = nobody has the letter yet, 1 = you carry it, 2 = delivered. G_.soldiers: who has been beaten (0, 1, 2).
+let guards = [], halts = 0, warned = 0, duel = null, beatenG = null, leaving = false;      // duel = {g, t, wild}: who is about to fight, in how many seconds, and his stand-in once it has begun
+class Guard {
+  constructor([x, z], i){
+    this.def = {name: 'Rat Soldier', up: -.45, route: [[x, z]], line: ''}; this.body = new ToyBody('rat'); this.root = this.body.root; this.root.position.set(x, 0, z);
+    this.rad = .34; this.i = i; this.heading = this.face = Math.PI; this.wait = this.talkLeft = 0; this.look = null; this.path = [];
+  }
+  talk(to){ this.look = to; }
+  setNear(){}
+  animate(){ this.root.rotation.y = this.heading; }
+  step(dt){
+    const p = this.root.position, to = this.path[0]; let v = 0; this.talkLeft = Math.max(0, this.talkLeft - dt);
+    if (this.talkLeft && this.look) this.turnTo(this.look.root.position.x, this.look.root.position.z, 4*dt);
+    else if (to){ if (Math.abs(this.turnTo(...to, 10*dt)) < .8) v = 3.2; if (Math.hypot(to[0]-p.x, to[1]-p.z) < .35) this.path.shift(); }
+    else this.turnTo(p.x + Math.sin(this.face), p.z + Math.cos(this.face), MINI_TURN*dt);
+    p.x += Math.sin(this.heading)*v*dt; p.z += Math.cos(this.heading)*v*dt; this.body.play(v ? 'Walk' : 'Idle');
+  }
+}
+Guard.prototype.turnTo = Mini.prototype.turnTo;
+const RAT = 'Rat Soldier: ', lost = i => G_.soldiers.includes(i), front = () => guards.filter(g => g.i < 2 && !lost(g.i));      // front = the ones who still bar the way
+function dismiss(){ for (const g of guards) g.body.free(); minis = minis.filter(m => !guards.includes(m)); if (guards.includes(sayer)) sayer = null; if (guards.includes(talkTo)) talkTo = null; guards = []; }
+function setGuards(){ dismiss(); duel = beatenG = null; leaving = false; const o = VIL.orders; if (!lost(2)){ guards = [0, 1, 2].map(i => new Guard(i === 2 || lost(i) ? o.ends[i] : o.rats[i], i)); minis.push(...guards); } }
+const halt = () => RAT + VIL.orders.halt[halts++ % 2];
+function challenge(g){ duel = {g, t: 1.6}; return RAT + (g.i === 2 ? VIL.orders.last : VIL.orders.duel[G_.soldiers.length]); }      // he says so first; the battle starts a moment later
+function guardSays(g, text, time = 3){ g.look = player; g.talkLeft = time; sayer = g; $('say').textContent = text; }
+function answer(who){                                    // what somebody says when you talk to them: their part of this story, or their own line
+  const o = VIL.orders;
+  if (guards.includes(who)){
+    if (lost(who.i)) return RAT + o.hide; if (who.i === 2) return challenge(who); if (G_.orders === 0) return halt(); if (G_.orders === 2) return challenge(who);
+    G_.orders = 2; saveGame(); toast(o.fight); return RAT + o.read;
+  }
+  if (who.def.name === o.from && G_.orders < 2){ if (G_.orders === 1) return o.from + ': ' + o.again; G_.orders = 1; saveGame(); toast(o.got); return o.from + ': ' + o.letter; }
+  return who.def.line;
+}
+function watchGuards(dt){
+  warned -= dt; if (!guards.length || G_.inBattle) return; const p = player.root.position, o = VIL.orders;
+  if (beatenG) runAway();
+  if (leaving){ if (guards.every(g => !g.path.length)) dismiss(); return; }
+  const bar = front(), over = bar.length && p.z > o.line && p.x >= VIL.south.x0 && p.x <= 90; if (over) p.z = o.line;      // (the platform reaches a little further than the fence)
+  if (duel){ duel.t -= dt; if (duel.t <= 0){ if (duel.g.root.position.distanceTo(p) < 4) fight(); else duel = null; } return; }
+  const quiet = warned <= 0 && guards.every(g => !g.talkLeft);
+  if (over){
+    const g = bar.sort((a, b) => a.root.position.distanceTo(p) - b.root.position.distanceTo(p))[0];
+    if (quiet && g.root.position.distanceTo(p) < 3){ warned = 5; guardSays(g, G_.orders === 0 ? halt() : G_.orders === 1 ? RAT + 'Is that a letter?' : challenge(g)); }
+  } else if (!bar.length && quiet && guards[2].root.position.distanceTo(p) < 3.2){ warned = 12; guardSays(guards[2], RAT + o.stop); }
+}
+function fight(){                                        // a wild rat soldier takes his place for the battle
+  const g = duel.g, w = duel.wild = new Wild('rat', wildLevel(), g.root.position.x, g.root.position.z); w.second = true; w.heading = w.root.rotation.y = g.heading; w.lineUp(); wilds.push(w);
+  startBattle(w, false); if (G_.inBattle) g.talkLeft = 0; else { w.free(); duel = null; }      // not if you sat down, or went through a door
+}
+function duelOver(res, wild){                            // while the screen is still dark
+  if (duel?.wild !== wild) return; if (res === 'win'){ G_.soldiers.push(duel.g.i); beatenG = duel.g; } else wild.free(); duel = null; warned = 5;
+}
+function runAway(){
+  const o = VIL.orders, g = beatenG; beatenG = null;
+  if (g.i === 2){ guardSays(g, RAT + o.end, 1.8); toast(o.gone); for (const k of guards) k.path = [[k.root.position.x, k.root.position.z + 8.5]]; leaving = true; return; }
+  guardSays(g, RAT + o.lost[G_.soldiers.length - 1], 2); if (!front().length) toast(o.open); const to = o.ends[g.i], z = g.root.position.z;
+  g.path = [...VIL.trail2.filter((q, i) => i % 4 === 0 && q[1] > z + .5 && q[1] < to[1] - 2.5).map(q => [q[0] + (g.i ? .8 : -.8), q[1]]), to];
+}
+""")
+r("B = null; G_.inBattle = false; document.body", "duelOver(res, wild); B = null; G_.inBattle = false; document.body")
+r("const x = player.root.position.x;\n", "const x = player.root.position.x;\n  if (onSecond(player.root.position)) beenSouth = true; else if (beenSouth && (x < 62 || x > ROOM.x/2)) stockPath(true);      // far enough from the station, or indoors\n")
+r("(x < 14 || x > ROOM.x/2)) loadPath();", "(x < 14 || x > ROOM.x/2)) stockPath(false);")
+r("watchGate(h); for", "watchGate(h); watchGuards(h); for")
+r("$('say').textContent = talkTo.def.line; updateTalk();", "{ const said = talkTo.def.lessons ? talkTo.def.line : answer(talkTo); $('say').textContent = said; if (said !== talkTo.def.line){ talkTo.talkLeft = 5; talkTo.wait = 5.4; } } updateTalk();")
+r("showItems(); restock(true); setGate(); showXP(false);", "showItems(); restock(true); setGate(); setGuards(); showXP(false);")
+r("toggleShop, toggleInv, meStats,", "toggleShop, toggleInv, onSecond, answer, stockPath, get guards(){ return guards; }, talkNow(m){ talkTo = m; talk(); return $('say').textContent; }, meStats,")
+# ---- Post's box and the envelope on his hat (post.py)
+r("const EXIT = {", "const POST = {url: LOCAL ? 'post_kit.glb' : '/_blob/5a255f0096b6481de5137a7c18d00f8f'};\nconst EXIT = {")
+r("KIT, EXIT, STK, KEEPS]", "KIT, EXIT, STK, KEEPS, POST]"); r("+ 4 + CREATURES.length), loadSave()])", "+ 4 + CREATURES.length), load(POST, CHARS.length + PICKUPS.length + MINIS.length + 5 + CREATURES.length), loadSave()])"); r("exit, stk, keeps])", "exit, stk, keeps, post])")
+r("plainAll(keeps.scene);", "plainAll(keeps.scene); plainAll(post.scene);"); r("for (const c of [...stk.scene.children])", "for (const c of [...stk.scene.children, ...post.scene.children])")
+r("    chars = list; found", "    for (const m of minis) if (m.def.hat) m.model.getObjectByName('Head').add(kit.scene.getObjectByName(m.def.hat).clone());      // already in place, so it only has to hang on his head\n    chars = list; found")
+# ---- showing new players the way at the station (Godot: village/pointer.gd)
+r("#hud{z-index:3}", "#goal{display:none;align-items:center;gap:8px;padding:6px 14px 6px 10px;border:1px solid rgba(79,214,255,.7);border-radius:14px;background:var(--glass);font-size:15px;line-height:1.25;font-weight:600;pointer-events:none}#goal.show{display:flex}#goal svg{flex:none}\nbody:has(#bench.show,#box.show,#shop.show,#inv.show,#lessons.show) #goal{display:none}\n#hud{z-index:3}")
+r("function frame(now){\n", """// The letter floats over whoever comes next in the rat soldiers' story, and a small line says what to do, with an arrow
+// that points the way. Only around the station, and only until the second path is open.
+let mark = null, goalWas = '';
+const goalEl = document.createElement('div'); goalEl.id = 'goal'; goalEl.innerHTML = '<svg width="22" height="22" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-11 9 9 0 4-9 9Z" fill="#c22a30"/></svg><span role="status"></span>'; $('hud').append(goalEl);
+function makeMark(letter){
+  mark = letter; mark.visible = false;
+  mark.traverse(o => { o.castShadow = false; }); scene.add(mark);
+}
+const ahead = new THREE.Vector3();
+function showGoal(){
+  const o = VIL.orders, p = player.root.position, on = G_.orders < 2 && !B && p.x > o.near;
+  if (!on){ mark.visible = false; if (goalWas){ goalWas = ''; goalEl.classList.remove('show'); } return; }
+  const post = G_.orders === 0, q = post && minis.find(m => m.def.name === o.from).root.position;
+  let x = post ? q.x : (o.rats[0][0] + o.rats[1][0])/2, z = post ? q.z : o.rats[0][1];
+  mark.visible = Math.hypot(x - p.x, z - p.z) > 2.4;       // close by, the "Talk" card takes over
+  mark.position.set(x, (post ? q.y : 0) + 2.05 + Math.sin(clock.value*3)*.07, z); mark.rotation.y = Math.atan2(camera.position.x - x, camera.position.z - z);
+  if (!o.goals.length) return;                             // the line is switched off (layout.py)
+  const up = p.x > o.steps[0]; if (up !== post){ x = o.steps[0] + (up ? -.9 : .9); z = o.steps[1]; }      // the platform is only reached by its steps
+  camera.getWorldDirection(ahead); const dx = x - p.x, dz = z - p.z, turn = Math.round(Math.atan2(dz*ahead.x - dx*ahead.z, dx*ahead.x + dz*ahead.z)*36/Math.PI)*5, now = G_.orders + ' ' + turn;
+  if (now === goalWas) return;                             // the page is only touched when something changes
+  if (now[0] !== goalWas[0]){ goalEl.lastChild.textContent = o.goals[G_.orders]; goalEl.classList.add('show'); }
+  goalWas = now; goalEl.firstChild.style.transform = `rotate(${turn}deg)`;
+}
+function frame(now){
+""")
+r("  wasBattle = !!B?.on;\n", "  wasBattle = !!B?.on; showGoal();\n")
+r("    chars = list; found", "    makeMark(kit.scene.getObjectByName('rat_letter').clone());\n    chars = list; found")
+# ---- music and sound effects (sound.js, notes from music.py) and Post's thank-you
+r("const arenas = [];\n", open(BS+r'\sound.js', encoding='utf-8-sig').read().replace('\r\n', '\n').replace('/*NOTES*/', open(r'C:\BlenderAndAI\assets\music.json', encoding='utf-8').read())+"const arenas = [];\n")
+r('let last = performance.now();', 'Snd.init(); let last = performance.now();')
+r('  wasBattle = !!B?.on; showGoal();', '  wasBattle = !!B?.on; showGoal(); Snd.tick(real);')
+r('G_.orders === 2) return challenge(who);', 'G_.orders >= 2) return challenge(who);')
+r('Math.min(2, d.orders|0)', 'Math.min(3, d.orders|0)')
+r('G_.orders === 2 && Array.isArray(d.soldiers)', 'G_.orders >= 2 && Array.isArray(d.soldiers)')
+r("G_.orders = 1; saveGame(); toast(o.got); return o.from + ': ' + o.letter; }", "G_.orders = 1; saveGame(); toast(o.got); Snd.play('item'); return o.from + ': ' + o.letter; }\n  if (who.def.name === o.from && G_.orders === 2){ G_.orders = 3; G_.gold += o.gift; saveGame(); showXP(false); toast(o.gave); Snd.play('gold'); return o.from + ': ' + o.thanks; }      // once")
+r('const o = VIL.orders, g = beatenG; beatenG = null;', "const o = VIL.orders, g = beatenG; beatenG = null; Snd.play('flee');")
+r('function guardSays(g, text, time = 3){', "function guardSays(g, text, time = 3){ Snd.play('talk');")
+r('function howardSays(g, text){ if (player.root.position.distanceTo(g.root.position) < 6){', "function howardSays(g, text){ if (player.root.position.distanceTo(g.root.position) < 6){ Snd.play('talk');")
+r('talkTo.talk(player); showBeside(talkTo);', "talkTo.talk(player); Snd.play('talk'); showBeside(talkTo);")
+r('const me = player, p = me.root.position; doorRun = true; doorTo = null;', "const me = player, p = me.root.position; doorRun = true; doorTo = null; Snd.play('door');")
+r('this.bonkT = 0; this.bonkHit = false; this.chomp(); }', "this.bonkT = 0; this.bonkHit = false; this.chomp(); Snd.play('swing'); }")
+r('text = "Bonk!", col = "#ffd140"){\n', 'text = "Bonk!", col = "#ffd140"){\n  if (text === "Bonk!") Snd.play(\'bonk\');\n')
+r('items.push(it); showItems(); saveGame(); restock(false); showShop();', "items.push(it); Snd.play('buy'); showItems(); saveGame(); restock(false); showShop();")
+r('G_.keepsakes.push(name); showItems();', "G_.keepsakes.push(name); Snd.play('buy'); showItems();")
+r('G_.orbsTaken.push(i); addXP(ORB_XP);', "G_.orbsTaken.push(i); Snd.play('buy'); addXP(ORB_XP);")
+r('  if (!canBuild(s)) return false;\n', "  if (!canBuild(s)) return false; Snd.play('build');\n")
+r('a.guard = a.charged = true; popText(', "a.guard = a.charged = true; Snd.play('brace'); popText(")
+r('if (dazed){ await wait(.4); popText(', "if (dazed){ await wait(.4); Snd.play('dizzy'); popText(")
+r('  if (m.heal){\n', "  if (m.heal){ Snd.play('heal');\n")
+r("say('The candy cane tastes good.');", "Snd.play('heal'); say('The candy cane tastes good.');")
+r("say('The music box plays for your toys.');", "Snd.play('heal'); say('The music box plays for your toys.');")
+r('  setHp(t, t.hp - hit.dmg);\n', "  setHp(t, t.hp - hit.dmg); Snd.play(!hit.dmg ? 'miss' : hit.big || hit.strong ? 'big' : 'hit');\n")
+r('    say(`You won! You got ${gain} XP.`);', "    Snd.finale('win'); say(`You won! You got ${gain} XP.`);")
+r('if (paid){ say(', "if (paid){ Snd.play('gold'); say(")
+r('for (const s of loot.sheets){ say(', "for (const s of loot.sheets){ Snd.play('item'); say(")
+r('for (const u of ups){ say(u);', "for (const u of ups){ Snd.play('level'); say(u);")
+r("  } else if (res === 'lose'){\n", "  } else if (res === 'lose'){ Snd.finale('lose');\n")
+r('toggleShop, toggleInv, onSecond,', 'toggleShop, toggleInv, Snd, synth, MUS, onSecond,')
+r("if (up && !G_.inBattle) toast(", "if (up && !G_.inBattle) Snd.play('level'), toast(")
+r('#toysB,#benchB,#box .x,', '#musicB,#soundsB,#toysB,#benchB,#box .x,')
+# ---- title screen and main menu (title.js, credits from credits.py)
+cut('#load{position:fixed', '#err{color', '#title{position:fixed;inset:0;z-index:20;color:#fff5dc;background:#16222f;transition:background-color .6s,opacity .35s,visibility .35s}\n#title.loaded{background:linear-gradient(90deg,rgba(8,18,30,.82),rgba(8,18,30,0) 72%)}\nbody:not(.titled) #title{opacity:0;visibility:hidden;pointer-events:none}\n.titled :is(#hud,#xp,#help,#stick,#btns,#card,#talk,#say,#toast){display:none!important}\n#tHome{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:26px;padding:0 0 0 max(8vw,env(safe-area-inset-left))}\n#tHome h1{margin:0;font-size:clamp(72px,13vw,136px);line-height:1;font-weight:600;letter-spacing:-.02em;text-shadow:0 4px 0 #0d1a28,0 10px 34px rgba(0,0,0,.55)}\n#tFoot{width:min(300px,76vw);min-height:220px}\n#bar{height:8px;border-radius:8px;background:rgba(255,245,220,.2);overflow:hidden;margin:8px 0 10px}\n#bar span{display:block;height:100%;width:0;background:#ffcf5c}\n#lt{margin:0;font-size:16px}#title.loaded #bar{display:none}#title.loaded #lt{font-size:22px;font-weight:600;animation:tBlink 1.8s ease-in-out infinite}\n@keyframes tBlink{50%{opacity:.35}}\n#tMenu{display:none;flex-direction:column;gap:12px}\n#title[data-page=menu] #tMenu{display:flex}#title[data-page=menu] #tLoad{display:none}\n#title :is(#tMenu button,.tHead button,#tFull){min-height:54px;padding:10px 24px;border:2px solid var(--line);border-radius:14px;background:rgba(246,252,255,.95);color:var(--deep);font-weight:600;font-size:20px}\n#title .tHead button,#title #tFull{min-height:44px;padding:6px 18px;font-size:16px}\n#title button:focus-visible{outline:4px solid #ffcf5c;outline-offset:2px}\n.tSheet{display:none;position:absolute;inset:max(4vh,env(safe-area-inset-top)) max(4vw,calc(50vw - 440px)) max(4vh,env(safe-area-inset-bottom));flex-direction:column;border-radius:20px;background:#f4f9fc;color:var(--ink);overflow:hidden;box-shadow:0 18px 60px rgba(0,0,0,.45)}\n#title[data-page=files] #tFiles,#title[data-page=sure] #tSure,#title[data-page=quit] #tQuit,#title[data-page=options] #tOptions,#title[data-page=credits] #tCredits{display:flex}\n.tHead{display:flex;align-items:center;justify-content:space-between;padding:14px 22px;border-bottom:1px solid rgba(11,38,51,.15)}.tHead h2{margin:0;font-size:28px;font-weight:600}\n.tBody{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;padding:18px 22px 30px;-webkit-overflow-scrolling:touch;user-select:text;-webkit-user-select:text}\n.tRow{display:grid;grid-template-columns:96px 1fr 52px;gap:14px;align-items:center;min-height:52px;font-size:17px;font-weight:600;max-width:520px}.tRow[hidden]{display:none}.tRow input{width:100%;height:32px;accent-color:#149bc8;touch-action:none}.tRow output{text-align:right;font-variant-numeric:tabular-nums}\n#tFull{justify-self:start}\n#title:not([data-page=start],[data-page=menu]) #tFoot{visibility:hidden}.tSheet.low{bottom:auto;top:50%;transform:translateY(-50%);max-height:92vh}#title :is(#tSlots,.tTwo) button{min-height:54px;padding:10px 18px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--deep);font-weight:600;font-size:18px}\n#tSlots{display:grid;gap:12px}#title #tSlots button{min-height:84px;text-align:left}#title #tSlots button:disabled{opacity:.55}#tSlots small{display:block;margin-top:2px;font-size:15px;font-weight:500;line-height:1.4;white-space:pre-line}\n.tTwo{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}.tTwo button{flex:1 1 150px}#title .tTwo #tErase{border-color:#b3121b;color:#b3121b}#tSureT{margin:0;white-space:pre-line}#tQuitT{margin:0;font-size:18px}\n.tBody h3{margin:30px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line);font-size:22px;font-weight:700;line-height:1.2}.tBody h3:first-child{margin-top:0}\n#tCred section{margin:0 0 14px 18px}#tCred h4{margin:0 0 2px;font-size:16px;font-weight:700}#tCred section p{margin:0 0 0 34px}#tCred a{color:#0b6b8a}\n#tCred details{margin:0 0 12px 18px}#tCred summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}#tCred summary::before{content:"+";width:22px;flex:none;font-size:20px}#tCred details[open] summary::before{content:"\\2212"}#tCred details p{white-space:pre-line;font-size:13px;margin:0 0 0 22px;max-width:70ch}\n#tKeys{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin:0}#tKeys dt{font-weight:700}#tKeys dd{margin:0}\n@media (max-aspect-ratio:1/1){#title.loaded{background:linear-gradient(180deg,rgba(8,18,30,.7),rgba(8,18,30,0) 34%,rgba(8,18,30,0) 56%,rgba(8,18,30,.78))}\n#tHome{align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 9vh) 0 calc(env(safe-area-inset-bottom) + 4vh);text-align:center}#tHome h1{font-size:clamp(72px,24vw,120px)}#tFoot{min-height:190px}}\n@media (max-height:460px){#tHome{gap:10px}#tHome h1{font-size:64px}#tFoot{min-height:178px}#title #tMenu button{min-height:46px;padding:6px 12px}#title[data-page=menu] #tMenu{display:grid;grid-template-columns:1fr 1fr}#tMenu button:first-child{grid-column:1/-1}#menu #menuL.show{display:grid;grid-template-columns:1fr 1fr;width:330px}}\n@media (prefers-reduced-motion:reduce){#title.loaded #lt{animation:none}}\n')
+cut('<div id="load">', '<canvas' if False else '<div id="hud">' if t.index('<div id="hud">') > t.index('<div id="load">') else '\n', '<div id="title" data-page="start"><div id="tHome"><h1>Title</h1><div id="tFoot"><div id="tLoad"><div id="bar"><span></span></div><p id="lt" role="status">Loading the village…</p></div><nav id="tMenu" aria-label="Main menu"><button data-go="play">Play</button><button data-go="new">New Game</button><button data-go="options">Options</button><button data-go="credits">Credits</button><button data-go="quit">Quit</button></nav></div></div>\n<section id="tFiles" class="tSheet low" aria-labelledby="tFilesH"><div class="tHead"><h2 id="tFilesH">Pick a file</h2><button data-go="menu">Back</button></div><div class="tBody" id="tSlots"></div></section>\n<section id="tSure" class="tSheet low" aria-labelledby="tSureH"><div class="tHead"><h2 id="tSureH"></h2></div><div class="tBody"><p id="tSureT"></p><p><b>Are you sure? This save will be deleted for good.</b></p><div class="tTwo"><button data-go="files">Keep it</button><button id="tErase">Erase and start</button></div></div></section>\n<section id="tQuit" class="tSheet low" aria-label="Quit"><div class="tHead"><h2>See you soon!</h2><button data-go="menu">Back</button></div><div class="tBody"><p id="tQuitT" role="status"></p></div></section>\n<section id="tOptions" class="tSheet" aria-label="Options"><div class="tHead"><h2>Options</h2><button data-go="menu">Back</button></div><div class="tBody"><label class="tRow">Music<input id="tMusic" type="range" min="0" max="100" step="5"><output></output></label><label class="tRow">Sounds<input id="tSounds" type="range" min="0" max="100" step="5"><output></output></label><div class="tRow"><span>Full screen</span><button id="tFull">Off</button></div><h3 style="margin-top:22px">Controls</h3><dl id="tKeys"></dl></div></section>\n<section id="tCredits" class="tSheet" aria-label="Credits"><div class="tHead"><h2>Credits</h2><button data-go="menu">Back</button></div><div class="tBody"><div id="tCred"></div></div></section></div>')
+r("const arenas = [];\n", open(BS+r'\title.js', encoding='utf-8-sig').read().replace('\r\n', '\n').replace('/*CREDITS*/', _j.dumps(_j.load(open(r'C:\BlenderAndAI\assets\credits.json', encoding='utf-8')), ensure_ascii=False, separators=(',', ':')))+"const arenas = [];\n")
+r('Snd.init(); let last', 'Snd.init(); Title.init(); let last')
+r('real = Math.min(0.05, took); last = now;', 'real = Math.min(0.05, took); last = now; if (Title.still){ Snd.tick(real); return; }')
+r('if (B?.on) battleCamera(); else { if (wasBattle)', 'if (Title.on) Title.camera(real); else if (B?.on) battleCamera(); else { if (wasBattle)')
+r('const inp = readInput(), n = ', 'const inp = Title.on ? NEUTRAL : readInput(), n = ')
+r("$('load').style.opacity = 0; setTimeout(() => $('load').remove(), 450);", 'Title.ready(s && !s.titled, s?.file > 0 ? s.file : 0);')
+r('snapshot?.(() => ({active,', 'snapshot?.(() => ({active, titled:Title.on, file:Save.file,')
+r('toggleShop, toggleInv, Snd,', 'toggleShop, toggleInv, Title, Snd,')
+r('#musicB,#soundsB,#toysB,', '#quitB,#mainB,#musicB,#soundsB,#toysB,')
+r('o.root.visible = d < (coarse ? 26 : 50) && view.intersectsSphere(ball);', 'o.root.visible = d < (coarse ? 26 : 50) && view.intersectsSphere(ball) && !Title.on;      // nobody about on the title screen')
+r('Space+Grotesk:wght@500;600&', 'Space+Grotesk:wght@500;600;700&')
+# ---- three save files; the first is the save from before there were more
+r('<button id="reset">Start over</button>', ''); r("$('reset').addEventListener('click', startOver);\n", ''); r("  $('reset').textContent = sure ? 'Erase everything? Tap again' : 'Start over';\n", ''); cut('#reset{', '\n'); r('let sure = false, apart = -1;', 'let apart = -1;'); r('sure = false; apart = -1; showBox();', 'apart = -1; showBox();')
+cut("const Save = {doc:null", "const timeLimit", "const Save = {ok:false, files:[null, null, null], file:-1, write:null, todo:new Set(), run:null, bad:false};      // files = the saves as text; file = the one being played, -1 = none yet\n")
+cut("      const doc = db.doc('data/users/'", "  } catch (e){ console.warn('save not available', e); }", """      const docs = ['save', 'save2', 'save3'].map(n => db.doc('data/users/' + id + '/' + n)), snaps = await timeLimit(Promise.all(docs.map(d => d.get())), 10000);
+      if (snaps.some(s => !s.exists && s.metadata?.fromCache)) throw new Error('not reached');
+      Save.files = snaps.map(s => s.exists ? s.data().json : null); Save.write = (n, json) => docs[n].set({json}); Save.ok = true;
+      return;
+    }
+    const keys = ['nutcracker-rpg', 'nutcracker-rpg-2', 'nutcracker-rpg-3'];
+    Save.files = keys.map(k => localStorage.getItem(k)); Save.write = (n, json) => localStorage.setItem(keys[n], json); Save.ok = true;
+""")
+cut("async function saveGame(){", "function addXP(n){", """function saveGame(){
+  if (!Save.ok || Save.file < 0) return;
+  Save.files[Save.file] = JSON.stringify({level:G_.level, xp:G_.xp, toys:G_.toys.map(t => ({species:t.species, level:t.level, xp:t.xp})), party:G_.party, scrap:G_.scrap, sheets:G_.sheets, beaten:G_.beaten, orbsTaken:G_.orbsTaken, gold:G_.gold, heard:G_.heard, keepsakes:G_.keepsakes, worn:G_.worn, orders:G_.orders, soldiers:G_.soldiers,
+    bag:items.map(i => ({name:i.name, holder:i.holder ? chars.indexOf(i.holder) : -1}))});
+  Save.todo.add(Save.file); Save.run ||= writeSaves();
+}
+async function writeSaves(){                                   // one at a time, always the newest text of each file
+  await null;
+  while (Save.todo.size){ const [n] = Save.todo; Save.todo.delete(n); try { await Save.write(n, Save.files[n]); Save.bad = false; } catch (e){ Save.bad = true; console.warn('save failed', e); } }
+  Save.run = null;
+}
+function fileInfo(json){                                       // what the main menu says about a save file
+  let d; try { d = JSON.parse(json); } catch {} if (!d || typeof d !== 'object') return {ok:false, text:"This save can't be read"};
+  const h = Array.isArray(d.heard) ? d.heard : [], n = d.toys?.length || 0, o = d.orders|0;
+  return {ok:true, text:`Level ${Math.max(1, d.level|0)} · ${n} ${n === 1 ? 'toy' : 'toys'} · ${d.gold|0} gold\\n` + (d.soldiers?.length === 3 ? 'All three rat soldiers beaten' : o >= 2 ? 'Dueling the rat soldiers' : o === 1 ? 'Delivering the letter' : h.includes(3) && h.includes(4) ? 'At Pine Block Station' : h.length >= 2 ? 'On Station Lane East' : 'In Pine Block Village')};
+}
+function placeBag(){                                           // what was in the bag, and in whose hand
+  for (const b of G_.bag){
+    const it = pickups.find(p => p.name === b.name); if (!it) continue;
+    pickups = pickups.filter(o => o !== it); scene.remove(it.wrap); it.wrap.remove(it.model); items.push(it);
+    const who = chars[b.holder]; if (who && !items.some(o => o.holder === who)){ it.holder = who; who.hold(it); }
+  }
+}
+""")
+cut("async function startOver(){", "// ---- the visible part of a creature", """function openFile(n, anew){                                    // play a save file, or begin a new game in it (which writes over whatever was there)
+  for (const it of items){ it.holder?.hold(null); it.holder = null; it.model.removeFromParent(); it.model.quaternion.identity(); it.model.scale.setScalar(1); it.model.position.set(0,0,0); it.wrap.add(it.model); scene.add(it.wrap); pickups.push(it); }
+  items.length = 0; Save.file = n; toggleBox(false); toggleInv(false); toggleBench(false); toggleShop(false); toggleLessons(false);
+  Object.assign(G_, {level:1, xp:0, toys:[], party:[], bag:[], scrap:{}, sheets:{}, beaten:[], orbsTaken:[], gold:0, heard:[], keepsakes:[], worn:'', orders:0, soldiers:[]});
+  if (!anew && Save.files[n]) applySave(JSON.parse(Save.files[n])); else anew = true;
+  active = 0; player = chars[0]; placeBag(); updateWho(); setGuards(); setGate(); restock(true); G_.hp = fullHp(); showXP(false); loadPath(); if (anew) saveGame();
+}
+
+""")
+cut("    for (const b of G_.bag){                                  // what was in the bag", "    showItems(); restock(true); setGate(); setGuards(); showXP(false);")
+r("""    if (!Save.ok) toast("Couldn't reach your save, so progress won't be kept this time");\n""", '')
+r("    const s = saved && Array.isArray(saved.chars) ? saved : null;", "    Title.home = chars.map(c => [c.root.position.clone(), c.heading]);\n    const s = saved && Array.isArray(saved.chars) ? saved : null;")
+r('takeApart, startOver, rollHit', 'takeApart, openFile, fileInfo, rollHit')
+# ---- the Tin Cannon, and the third rat soldier who brings it
+r("[-.95,-.3,0], 1, .7]]}};", """[-.95,-.3,0], 1, .7]]},
+  cannon: {name:'Tin Cannon', type:'tin', role:'Slow and strong', special:'cork', hp:23, atk:7, def:4, spd:2, luck:3, up:{hp:3.8, atk:1.5, def:.8, spd:.4, luck:.3},
+    rarity:'Uncommon', cost:{tin:3, wood:1}, xp:6, scale:1, cz:0, walk:.35, hitT:.15, top:.7, wheels:['CannonWheels'], shot:'CannonCork', shout:'Bang!',      // shot = the part that flies at its target
+    drum:[['CannonCord', [0,-.66,-.75], [0,-.1,-1], 1, .12]]}};""")
+r("power:.8, first:true, sure:true, rest:3}};", "power:.8, first:true, sure:true, rest:3},\n  cork: {name:'Cork Shot', note:'A big shot from afar', power:1.5, shot:true, rest:3}};      // shot = fired from where it stands")
+r("{key:'dove', url: LOCAL", "{key:'cannon', url: LOCAL ? 'tin_cannon.glb' : '/_blob/b6d5b303786a244d2546cb389bb93244'}, {key:'dove', url: LOCAL")
+r("face(a, Math.atan2(way.x, way.z)); walkF(a, true);\n    await slide(", "face(a, Math.atan2(way.x, way.z)); if (m.shot) await wait(.3); else { walkF(a, true);\n    await slide(")
+r("m.defToo ? .24 : .42); walkF(a, false);\n", "m.defToo ? .24 : .42); walkF(a, false); }\n")
+r("    await perform(a, id);\n", "    await perform(a, id); if (m.shot) await shoot(a, t);\n")
+r("if (m.all) await wait(.3); else {", "if (m.all || m.shot){ await wait(.3); if (m.shot) face(a, a.mine ? Math.PI/2 : -Math.PI/2); } else {")
+r("function land(t, hit, way){", """async function shoot(a, t){                                   // its cork flies at the target; a new one is in the barrel a moment later
+  const cork = a.body.root.getObjectByName(SPECIES[a.species].shot), home = cork.position.clone(), to = cork.parent.worldToLocal(t.at.clone().setY(t.top*.5));
+  Snd.play('cannon'); await run(.18, k => cork.position.lerpVectors(home, to, k)); cork.position.copy(home); cork.visible = false; wait(.9).then(() => { cork.visible = true; });
+}
+function land(t, hit, way){""")
+r("const g = duel.g, w = duel.wild = new Wild('rat', wildLevel(), g.root.position.x, g.root.position.z);", "const g = duel.g, lv = wildLevel(), w = duel.wild = new Wild('rat', lv, g.root.position.x, g.root.position.z, VIL.orders.brings[g.i].map(species => ({species, level:lv})));")
+# toy owners only leave gold, and bring what the map says; the workbench lists what can be found by now
+r("BRINGS = {rat:{toys:['windup_rat'], chance:.7}}, ", "")
+cut("function rollParty(species, lv){", "class Wild {", ""); r("party = rollParty(species, level)", "party = []")
+r("(SPECIES[s].drops || Object.keys(SPECIES[s].cost)).forEach(", "Object.keys(SPECIES[s].cost).forEach("); r("if (SPECIES[s].cost && (first || Math.random() < SHEET_CHANCE)){", "if (first || Math.random() < SHEET_CHANCE){")
+r("const loot = takeLoot(B.foes.map(f => f.species)), paid = goldFor(foe.species, foe.level, B.foes.length-1);", "const paid = goldFor(foe.species, foe.level, B.foes.length-1), loot = paid ? {scrap:{}, sheets:[]} : takeLoot(B.foes.map(f => f.species));      // toy owners only leave gold\n   ")
+r("    say(`They left some scrap: ${scrapText(loot.scrap)}.`); await wait(1.5);", "    if (!paid){ say(`They left some scrap: ${scrapText(loot.scrap)}.`); await wait(1.5); }")
+r("filter(s => SPECIES[s].cost).map((s, i) => {", "filter(s => SPECIES[s].cost && (FIRST.includes(s) || SECOND.includes(s) || sheetsOf(s))).map((s, i) => {")
+# ---- the station's waiting room and the log house's room (station_inside.py, house_inside.py)
+r("const EXIT = {", "const WAITING = {url: LOCAL ? 'station_inside.glb' : '/_blob/1c8e74a546bc59cb8f40f3bd91d4f6de'}, HOME = {url: LOCAL ? 'house_inside.glb' : '/_blob/6a13d24b00ac78733c4e4d1088607a85'};\nconst EXIT = {")
+r("KIT, EXIT, STK, KEEPS, POST]", "KIT, EXIT, STK, KEEPS, POST, WAITING, HOME]"); r("+ 5 + CREATURES.length), loadSave()])", "+ 5 + CREATURES.length), load(WAITING, CHARS.length + PICKUPS.length + MINIS.length + 6 + CREATURES.length), load(HOME, CHARS.length + PICKUPS.length + MINIS.length + 7 + CREATURES.length), loadSave()])"); r("exit, stk, keeps, post])", "exit, stk, keeps, post, wait_, home_])")
+r("plainAll(post.scene);", "plainAll(post.scene); plainAll(wait_.scene); plainAll(home_.scene);"); r("placeExit(exit);", "placeExit(exit); placeInside(wait_, VIL.rooms[0]); placeInside(home_, VIL.rooms[1]);")
+# the ticket clerk stands on a step behind the counter; somebody else wanders about the waiting room
+r("p.y = roadY(p.x, p.z);\n    if (v) for (const o of [...chars, ...minis]){", "p.y = Math.max(roadY(p.x, p.z), this.def.y ?? 0);\n    if (v) for (const o of [...chars, ...minis]){")
+r("way = this.def?.route;\n", "roam = this.def?.roam, way = roam ? null : this.def?.route;\n")
+r("      if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 2) continue;", "      if (roam ? x < roam[0] || z < roam[1] || x > roam[2] || z > roam[3] : Math.max(Math.abs(x), Math.abs(z)) > HALF - 2) continue;")
+r("    this.tx = p.x; this.tz = p.z;\n  }\n  turnTo(x, z, step){", "    [this.tx, this.tz] = roam ? this.def.route[0] : [p.x, p.z];\n  }\n  turnTo(x, z, step){")
+r("else if (this.def.route.length === 1) this.turnTo", "else if (this.def.route.length === 1 && !this.def.roam) this.turnTo")
+# ---- Marbles, who owns toys and battles for fun (Godot: village/friends.gd)
+r("{url: LOCAL ? 'mini_guide.glb'", "{url: LOCAL ? 'friend.glb' : '/_blob/9c704fa1510a26df7a211041519dd6cc', color:'friend'},\n                {url: LOCAL ? 'mini_guide.glb'")
+r("    for (const g of looks) fuse(g);", "    looks.forEach((g, i) => fuse(g, MINIS[i].color === 'friend' ? ['TossMarble'] : [])); MODELS.friend = looks[MINIS.findIndex(m => m.color === 'friend')];")
+r("  train: {name:'Toy Train',", """  friend: {name:'Marbles', type:'owner', role:'Toy collector', special:'lucky_marble', hp:22, atk:6, def:4, spd:6, luck:6, up:{hp:3, atk:1.3, def:.8, spd:1, luck:.4},      // battles for fun: pays gold only the first time
+    friendly:true, gold:8, xp:8, scale:6.99, cz:0, walk:.55, hitT:.34, top:1.5, shot:'TossMarble', shotFx:'swing'},
+  train: {name:'Toy Train',""")
+r("power:1.5, shot:true, rest:3}};", "power:1.5, shot:true, rest:3},\n  lucky_marble: {name:'Lucky Marble', note:'Thrown from afar, never misses', power:1.2, shot:true, sure:true, rest:3}};")
+r("Snd.play('cannon'); await run(.18", "Snd.play(SPECIES[a.species].shotFx || 'cannon'); await run(.18")
+r("orders:0, soldiers:[], inBattle:false}", "orders:0, soldiers:[], pals:[], inBattle:false}"); r("worn:'', orders:0, soldiers:[]});\n", "worn:'', orders:0, soldiers:[], pals:[]});\n"); r("soldiers:G_.soldiers,", "soldiers:G_.soldiers, pals:G_.pals,")
+r("  G_.toys = (Array.isArray(d.toys)", "  G_.pals = (Array.isArray(d.pals) ? d.pals : []).filter(s => SPECIES[s]);\n  G_.toys = (Array.isArray(d.toys)")
+r("  say(!SPECIES[wild.species].chases ?", "  say(SPECIES[wild.species].friendly ? `${nm} wants a friendly battle, with ${n} toys!` : !SPECIES[wild.species].chases ?")
+r("const paid = goldFor(foe.species, foe.level, B.foes.length-1), loot = paid ?", "const owner = SPECIES[foe.species].type === 'owner', paid = G_.pals.includes(foe.species) ? 0 : goldFor(foe.species, foe.level, B.foes.length-1), loot = owner ?")
+r("    if (!paid){ say(`They left some scrap", "    if (!owner){ say(`They left some scrap")
+r("say('Your nutcracker toppled over! Time for a rest...');", "say('Your nutcracker toppled over! ' + (friendly ? foe.name + ' helps you up.' : 'Time for a rest...'));")
+r("  arrow.visible = false; const wild = B.wild, foe = B.foes.at(-1);", "  arrow.visible = false; const wild = B.wild, foe = B.foes.at(-1), friendly = SPECIES[foe.species].friendly;")
+r("  if (res === 'lose'){ G_.hp = fullHp(); home =", "  if (friendly && res !== 'run'){ G_.hp = fullHp(); for (const t of G_.toys) t.hp = toyStats(t).hp; }      // everybody is fixed up, and nobody is sent home\n  else if (res === 'lose'){ G_.hp = fullHp(); home =")
+r("  duelOver(res, wild); B = null;", "  duelOver(res, wild); playOver(res, wild); B = null;")
+r("  const all = teacher.def.lessons, now = all[lesson], more = teacher.def.block.needs - heardOf(teacher);", "  const all = teacher.def.lessons, now = all[lesson], more = teacher.def.block ? teacher.def.block.needs - heardOf(teacher) : 0, duel = teacher.def.duel; $('lessons').querySelector('h2').textContent = teacher.def.name;")
+r("!now ? teacher.def.greet :", "!now ? (duel && (teacher.met || G_.pals.includes(duel.species)) ? teacher.def.again : teacher.def.greet) :")
+r("mk('button', '', 'Leave')", "mk('button', '', teacher.def.leave || 'Leave')")
+r("function pickLesson(i){\n", "function pickLesson(i){\n  if (teacher.def.lessons[i].duel){ toggleLessons(false); cv.focus({preventScroll:true}); play = {g:teacher, t:1.6}; friendSays(teacher, teacher.def.duel.ready, 1.6); return; }      // a friendly battle instead\n")
+r("function watchLessons(){", """// friendly battles: nobody is sent home, everybody is fixed up afterwards, and only the first win pays gold (G_.pals)
+let play = null;                                         // {g, t, wild, after}: who is about to play, in how many seconds; the stand-in on the battle screen; what is said once you are back
+function friendSays(g, text, time){ Snd.play('talk'); g.look = player; g.talkLeft = time; g.wait = time + .4; sayer = g; $('say').textContent = g.def.name + ': ' + text; }
+function watchPlay(dt){
+  if (!play || G_.inBattle) return; const g = play.g, d = g.def.duel;
+  if (play.after){ friendSays(g, play.after, 5); play = null; return; }
+  if ((play.t -= dt) > 0) return; if (g.root.position.distanceTo(player.root.position) > 4){ play = null; return; }      // you walked off
+  const lv = wildLevel(), w = play.wild = new Wild(d.species, lv, g.root.position.x, g.root.position.z, d.brings.map(species => ({species, level:lv}))); w.second = true; w.heading = w.root.rotation.y = g.heading; w.lineUp(); wilds.push(w);
+  startBattle(w, false); if (G_.inBattle) g.talkLeft = 0; else { w.free(); play = null; }      // not if you sat down, or went through a door
+}
+function playOver(res, wild){                            // while the screen is still dark
+  if (!play || play.wild !== wild) return; const known = G_.pals.includes(wild.species); play.after = play.g.def.duel[res === 'win' && known ? 'more' : res]; play.g.met = true;
+  if (res !== 'win') wild.free(); else if (!known) G_.pals.push(wild.species);
+}
+function watchLessons(){""")
+r("      watchGate(h); watchGuards(h);", "      watchGate(h); watchPlay(h); watchGuards(h);")
+# ---- the Block Golem, whose Collapse leaves it in pieces for a round
+r("shout:'Bang!',      // shot", "shout:'Bang!',      // shot "); r("[0,-.1,-1], 1, .12]]}};", """[0,-.1,-1], 1, .12]]},
+  golem: {name:'Block Golem', type:'wood', role:'Sturdy bruiser', special:'collapse', hp:25, atk:7, def:5, spd:2, luck:3, up:{hp:4.2, atk:1.4, def:1, spd:.4, luck:.3},      // for now only Marbles has one
+    rarity:'Rare', cost:{wood:4, paper:1}, xp:6, scale:1.25, cz:0, walk:.35, hitT:.33, top:1, shout:'A-B-C!'}};""")
+r("  lucky_marble: {name:", "  collapse: {name:'Collapse', note:'Huge, then rebuilds a turn', power:2.1, falls:true, hitT:.52, rest:3}, rebuild: {name:'Rebuild', note:'Puts itself back together'},      // falls = in pieces until the end of the next round\n  lucky_marble: {name:")
+r("{key:'cannon', url: LOCAL", "{key:'golem', url: LOCAL ? 'block_golem.glb' : '/_blob/d5946a14f2b58abf65dd35e3387d01a3'}, {key:'cannon', url: LOCAL")
+r("guard:false, dizzy:0});", "guard:false, dizzy:0, down:0, heap:false});")
+r("f.rest[id] = Math.max(0, f.rest[id]-1); }", "f.rest[id] = Math.max(0, f.rest[id]-1); f.down = Math.max(0, f.down-1); }")
+r("  const s = SPECIES[f.species].special; if (!readyIn", "  if (f.down) return 'rebuild'; const s = SPECIES[f.species].special; if (!readyIn")
+r("this.cur !== this.acts.Defeat) this.fade('Idle')", "this.cur !== this.acts.Defeat && this.cur !== this.acts.Collapse) this.fade('Idle')")
+r("if (n === 'Attack' || n === 'Hit') this.move = 'Idle';", "if (n === 'Attack' || n === 'Hit' || n === 'Rebuild') this.move = 'Idle';")
+r("  for (const f of everyone()){ endRound(f); fillCard(f); }\n", "  for (const f of everyone()){ endRound(f); fillCard(f); }\n  for (const f of B.my) if (f.heap && !f.down && f.hp > 0) await rebuild(f);      // yours get up at the end of the round they had to sit out; theirs use their turn for it\n")
+r("async function useMove(a, t, id){\n", """async function rebuild(a){                                    // back in one piece, after a round of doing nothing else
+  say(`${a.mine ? 'Your ' : ''}${a.name} puts itself back together.`); a.down = 0; a.heap = false; a.body.play('Rebuild'); Snd.play('build'); fillCard(a); await wait(1.3);
+}
+async function tumble(a){                                     // a pile of blocks tumbles back to its own side, still in pieces
+  const from = a.node.position.clone(); await wait(.35);
+  await run(.55, k => { a.node.position.lerpVectors(from, a.at, k); a.node.position.y += Math.abs(Math.sin(k*Math.PI*3))*.16*(1 - .6*k); }); a.node.position.copy(a.at); Snd.play('land'); face(a, a.mine ? Math.PI/2 : -Math.PI/2);
+}
+async function useMove(a, t, id){
+  if (id === 'rebuild') return rebuild(a);
+""")
+r("a.body.play('Attack'); const s = SPECIES[a.species];", "const m = BATTLE_MOVES[id]; a.body.play(m.falls ? 'Collapse' : 'Attack'); if (m.falls) wait(.36).then(() => Snd.play('flee')); const s = SPECIES[a.species];"); r("await wait(s.hitT);\n}", "await wait(m.hitT || s.hitT);\n}")
+r("a.charged = false; a.dizzy = 0; fillCard(a);", "a.charged = false; a.dizzy = 0; if (m.falls){ a.heap = true; a.down = 2; } fillCard(a);")
+r("-Math.PI/2); } else { walkF(a, true); await slide(a.node, a.at, .36);", "-Math.PI/2); } else if (m.falls) await tumble(a); else { walkF(a, true); await slide(a.node, a.at, .36);")
+r("if (t.body) t.body.play(t.hp <= 0 ? 'Defeat' : 'Hit'); else {", "if (t.heap); else if (t.body) t.body.play(t.hp <= 0 ? 'Defeat' : 'Hit'); else {")
+r("f.dizzy && 'Dizzy, may miss']", "f.dizzy && 'Dizzy, may miss', f.heap && 'In pieces']")
+r("B.my[i]?.hp > 0, B.my[i] ? typeName", "B.my[i]?.hp > 0 && !B.my[i].down, B.my[i]?.down ? 'in pieces' : B.my[i] ? typeName"); r("'toys', B.my.some(f => f.hp > 0));", "'toys', B.my.some(f => f.hp > 0 && !f.down));")
+# light copies of the models, made by slim_all.ps1
+# (upload changed ones to the artifact as assets, then put their new ids here)
+import re as _re
+for _f, _id in {'green':'78250dbd0b56268853f5b86601faa155', 'red':'c09c43f6fe03ad7281062ba46802f1c8', 'blue':'c5242ab70650853ae7e2f110b5896c35', 'mini_green':'8b19f5f7f43b21654f8cab764b251408', 'mini_red':'ad63a8fe97de5ef19f0c05b7adf26e31', 'mini_blue':'d5ac9307c071cb728d2e8030f57f9fdf', 'mini_guide':'bae2d0a46181555640cd967be8b2480e', 'rat_soldier':'d5757a9601b5a24bb6763a87bae7c87c', 'teddy_drummer':'b51de0ec3bd34fa02c79837456c39c13', 'toy_train':'3fd3e49a29ebc29cc2968166a497b512', 'glass_goose':'57ac3a8f79df9eaab7e3b1c2b2696942', 'windup_fairy':'89803eddd48f5163987ef00e931dd3a3', 'village_kit':'5355c3664ee53f0752c6c33831338198', 'station_kit':'210c497f528cff079e3f96df8c9c14e0'}.items():
+    t, _n = _re.subn(r"'"+_f+r"\.glb'( *): '/_blob/[0-9a-f]+'", "'"+_f+".glb' : '/_blob/"+_id+"'", t); assert _n == 1, (_f, _n)
+import shutil as _s
+for _a, _b in {'green':'green', 'red':'red', 'blue':'blue', 'nutcracker_mini_green':'mini_green', 'nutcracker_mini_red':'mini_red', 'nutcracker_mini_blue':'mini_blue', 'nutcracker_mini_guide':'mini_guide', 'rat_soldier':'rat_soldier', 'teddy_drummer_game':'teddy_drummer', 'toy_train':'toy_train', 'glass_goose':'glass_goose', 'windup_fairy':'windup_fairy', 'village_kit':'village_kit'}.items():
+    _s.copy(r'C:\BlenderAndAI\assets\models\slim'+'\\'+_a+'.glb', V2+'\\'+_b+'.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\exit_door.glb', V2+r'\exit_door.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\keepsakes.glb', V2+r'\keepsakes.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\paper_dove.glb', V2+r'\paper_dove.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\tin_cannon.glb', V2+r'\tin_cannon.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\station_inside.glb', V2+r'\station_inside.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\house_inside.glb', V2+r'\house_inside.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\block_golem.glb', V2+r'\block_golem.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\friend.glb', V2+r'\friend.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\post_kit.glb', V2+r'\post_kit.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\station_kit.glb', V2+r'\station_kit.glb')

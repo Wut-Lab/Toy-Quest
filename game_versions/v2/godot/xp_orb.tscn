@@ -1,0 +1,66 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://xp_orb.gd" id="1_orb"]
+[ext_resource type="Shader" path="res://xp_orb_glow.gdshader" id="2_glow"]
+
+[sub_resource type="SphereShape3D" id="PickupShape"]
+radius = 0.36
+
+[sub_resource type="SphereMesh" id="CoreMesh"]
+radius = 0.13
+height = 0.26
+radial_segments = 24
+rings = 12
+
+[sub_resource type="StandardMaterial3D" id="CoreMat"]
+shading_mode = 0
+albedo_color = Color(0.25, 1, 0.45, 1)
+emission_enabled = true
+emission = Color(0.15, 1, 0.38, 1)
+emission_energy_multiplier = 3.0
+
+[sub_resource type="SphereMesh" id="HaloMesh"]
+radius = 0.32
+height = 0.64
+radial_segments = 24
+rings = 12
+
+[sub_resource type="ShaderMaterial" id="HaloMat"]
+render_priority = 1
+shader = ExtResource("2_glow")
+
+[sub_resource type="TorusMesh" id="RingMesh"]
+inner_radius = 0.19
+outer_radius = 0.21
+rings = 32
+ring_segments = 8
+
+[node name="XPOrb" type="Area3D"]
+monitorable = false
+script = ExtResource("1_orb")
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("PickupShape")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Core" type="MeshInstance3D" parent="Visual"]
+cast_shadow = 0
+mesh = SubResource("CoreMesh")
+surface_material_override/0 = SubResource("CoreMat")
+
+[node name="Halo" type="MeshInstance3D" parent="Visual"]
+cast_shadow = 0
+mesh = SubResource("HaloMesh")
+surface_material_override/0 = SubResource("HaloMat")
+
+[node name="Ring" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0.866, -0.5, 0, 0.5, 0.866, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("RingMesh")
+surface_material_override/0 = SubResource("CoreMat")
+
+[node name="Light" type="OmniLight3D" parent="."]
+light_color = Color(0.45, 1, 0.6, 1)
+light_energy = 0.9
+omni_range = 1.4

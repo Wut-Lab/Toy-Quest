@@ -1,0 +1,104 @@
+extends Node
+# Run by game_guide.ps1 inside a copy of the game: takes a picture of everything and writes the game's own numbers and words to data.json.
+var title = load("res://title.gd")
+var r: Node
+var box: SubViewport
+var cam: Camera3D
+var layer_on: Array = []
+
+func _ready() -> void:
+	title.seen = true
+	DirAccess.make_dir_recursive_absolute("res://out")
+	for i in 60: await get_tree().physics_frame
+	r = get_tree().current_scene; seed(5)
+	data()
+	if OS.get_environment("NC_PART") == "things": await things()
+	else: await places()
+	print("DONE export"); get_tree().quit()
+
+func wait(n: int) -> void:
+	for i in n: await get_tree().physics_frame
+
+func data() -> void:
+	var M = load("res://village/village_map.gd").data
+	var mats := {}
+	for k in Game.MATERIALS: mats[k] = {"name": Game.MATERIALS[k].name, "color": "#" + Game.MATERIALS[k].color.to_html(false)}
+	var sp := {}
+	for k in Game.SPECIES:
+		sp[k] = {}
+		for q in Game.SPECIES[k]:
+			if q in ["name", "type", "role", "hp", "atk", "def", "spd", "luck", "special", "up", "rarity", "cost", "drops", "chases", "xp", "gold", "shout"]: sp[k][q] = Game.SPECIES[k][q]
+	var pay := [Game.gold_for("rat", 1, 0), Game.gold_for("rat", 2, 0), Game.gold_for("rat", 1, 1)]
+	var d := {"species": sp, "moves": Game.MOVES, "weapons": Game.WEAPONS, "keepsakes": Game.KEEPSAKES, "materials": mats, "owner": {"name": Game.OWNER.name, "color": "#" + Game.OWNER.color.to_html(false)}, "beats": Game.BEATS, "team": Game.TEAM,
+		"stats": Game.STAT_NAMES, "strong": Game.STRONG, "first": Game.FIRST_PATH, "second": Game.SECOND_PATH, "tickets": Game.TICKETS, "orb": Game.ORB_PRICE, "orbs": M.orbs.size(), "orb_xp": r.get_node("Shop").ORB_XP, "pay": pay, "trade": Game.TRADE, "sheet": Game.SHEET_CHANCE, "second_scrap": Game.SECOND_SCRAP, "start": Game.START_LEVELS, "party": Game.PARTY_MAX, "npcs": M.npcs, "orders": M.orders}
+	var f := FileAccess.open("res://out/data.json", FileAccess.WRITE); f.store_string(JSON.stringify(d, " ", false))
+
+# ---------- one thing at a time, on nothing at all
+func things() -> void:
+	box = SubViewport.new(); box.own_world_3d = true; box.transparent_bg = true; box.size = Vector2i(1000, 1000); box.msaa_3d = Viewport.MSAA_4X; box.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(box)
+	var e := WorldEnvironment.new(); e.environment = Environment.new(); e.environment.background_mode = Environment.BG_COLOR; e.environment.background_color = Color(0.62, 0.68, 0.76); e.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.environment.ambient_light_color = Color(0.85, 0.9, 1.0); e.environment.ambient_light_energy = 0.5; e.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC; box.add_child(e)
+	for l in [[Vector3(-38, 32, 0), 1.25, Color(1, 0.95, 0.86)], [Vector3(-12, -65, 0), 0.4, Color(0.8, 0.88, 1.0)]]:
+		var s := DirectionalLight3D.new(); s.rotation_degrees = l[0]; s.light_energy = l[1]; s.light_color = l[2]; s.shadow_enabled = l[1] > 1.0; box.add_child(s)
+	cam = Camera3D.new(); cam.fov = 26; box.add_child(cam); cam.current = true
+	for k in Game.SPECIES:
+		if Game.SPECIES[k].has("scene"):
+			var b = load("res://toy_body.gd").new(); b.setup(k); await snap("toy_" + k, b, 0.5)
+	for k in [["goldfinch", "nutcracker_goldfinch_game"], ["cardinal", "nutcracker_red_game"], ["bluejay", "nutcracker_blue_game"]]: await snap("player_" + k[0], idle(k[1] + ".glb"), 0.42)
+	for k in ["green", "red", "blue", "guide"]: await snap("npc_" + k, idle("nutcracker_mini_%s.glb" % k), 0.42)
+	var kit = load("res://village/post_kit.glb").instantiate(); var post := idle("nutcracker_mini_blue.glb"); post.find_child("Head", true, false).add_child(part(kit, "post_letter")); await snap("npc_post", post, 0.42)
+	await snap("item_letter", part(kit, "rat_letter"), 0.3); await snap("item_postbox", part(kit, "post_box"), 0.45)
+	for k in ["sword", "scepter", "candy_cane"]: await snap("item_" + k, load("res://%s.tscn" % k).instantiate(), 0.3, 0.6)
+	var all = load("res://keepsakes.glb").instantiate()
+	for k in Game.KEEPSAKES: await snap("item_" + k.to_lower().replace(" ", "_"), part(all, k.replace(" ", "")), PI + 0.4 if k != "Old Ribbon" else 0.4)
+	var orb = load("res://xp_orb.tscn").instantiate(); await snap("item_xp_orb", orb, 0.0)
+
+func idle(file: String) -> Node3D:
+	var m: Node3D = load("res://" + file).instantiate(); var a: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]
+	for n in a.get_animation_list():
+		if n.contains("Idle"): a.autoplay = n
+	return m
+
+func part(kit: Node, n: String) -> Node3D:
+	return kit.find_child(n, true, false).duplicate()
+
+func bounds(n: Node3D) -> AABB:
+	var all := AABB(); var any := false
+	for m in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		if m.is_visible_in_tree():
+			var b: AABB = m.global_transform * m.get_aabb(); all = all.merge(b) if any else b; any = true
+	return all
+
+func snap(file: String, n: Node3D, yaw: float, tilt := 0.0) -> void:
+	box.add_child(n); await wait(12)
+	if tilt: n.rotation.z = tilt; await wait(2)
+	var b := bounds(n); var c := b.get_center(); var far := b.size.length() * 0.5 / sin(deg_to_rad(13)) * 1.25; var img: Image
+	for go in 2:                          # once to find it, once to fill the picture with it
+		cam.look_at_from_position(c + Vector3(sin(yaw), 0.16, cos(yaw)).normalized() * far, c); cam.near = far * 0.02; cam.far = far * 4.0
+		await wait(4); await RenderingServer.frame_post_draw; img = box.get_texture().get_image(); var u := img.get_used_rect(); if u.size.x == 0: print("EMPTY ", file); break
+		if go == 0:
+			var off := Vector2(u.get_center()) - Vector2(500, 500); var per := 2.0 * far * tan(deg_to_rad(13)) / 1000.0
+			c += cam.global_basis.x * off.x * per - cam.global_basis.y * off.y * per; far *= maxf(u.size.x, u.size.y) / 900.0
+	img.resize(480, 480, Image.INTERPOLATE_LANCZOS); img.save_webp("res://out/%s.webp" % file, true, 0.86); print("pic ", file, " ", img.get_used_rect().size); n.queue_free(); await wait(1)
+
+# ---------- places, seen in the game itself
+func places() -> void:
+	Game.heard.assign([0, 1, 2, 3, 4]); var p = r.get_node("Player"); var M = load("res://village/village_map.gd").data; var a: Array = M.trail; var b: Array = M.trail2; var e: Array = M.orders.ends[2]
+	for l: CanvasLayer in r.find_children("*", "CanvasLayer", true, false):
+		if l.visible: l.visible = false; layer_on.append(l)
+	var c := Camera3D.new(); c.fov = 55; r.add_child(c); c.current = true; c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	for k in [["village", Vector3(0, 0.05, 0), Vector3(1.2, 3.4, 11.5), Vector3(0, 1.6, 0)], ["stall", Vector3(0.6, 0.05, 3.6), Vector3(-0.9, 1.75, 7.6), Vector3(2.9, 0.95, 6.1)], ["path", at(a[14]), at(a[20]) + Vector3(0, 1.7, 0), at(a[34]) + Vector3(0, 0.8, 0)],
+			["station", Vector3(78, 0.05, 2), Vector3(73.8, 3.0, 5.6), Vector3(87, 1.3, -1.6)], ["waiting", Vector3(319.2, 0.05, 0.9), Vector3(321.4, 2.5, 6.2), Vector3(319.7, 1.35, -1.5)], ["home", Vector3(439.7, 0.05, 0.6), Vector3(441.7, 2.5, 5.9), Vector3(439.75, 1.3, -1.5)], ["shop", Vector3(85.6, 0.05, 5.6), Vector3(85.9, 1.75, 3.9), Vector3(87.5, 0.8, 7.2)], ["post", Vector3(90.6, 0.5, 5.8), Vector3(91.2, 1.75, 4.7), Vector3(91.75, 1.1, 1.8)],
+			["path2", at(b[12]), at(b[16]) + Vector3(0, 1.7, 0), at(b[32]) + Vector3(0, 0.8, 0)], ["trees", Vector3(e[0] - 3, 0.05, e[1] - 6), Vector3(e[0] + 0.4, 1.7, e[1] - 5.2), Vector3(e[0], 1.2, e[1] + 1)]]:
+		p.global_position = k[1]; p.reset_physics_interpolation(); c.look_at_from_position(k[2], k[3]); await wait(45); await shoot(k[0])
+	for s in ["bear", "dove", "train"]: Game.add_toy(s, 3)
+	Game.level = 3; Game.hp = Game.my_stats().hp; p.global_position = Vector3(40, 0.05, 0)
+	for l in layer_on: l.visible = true
+	await wait(20); var foe = get_tree().get_nodes_in_group(&"wild").filter(func(w): return w.species == "fairy" or w.species == "windup_rat" and not w.second)[0]; var B = r.get_node("Battle"); B.start(foe, false)
+	while not B._waiting: await wait(1)
+	await wait(20); await shoot("battle")
+
+func at(q: Array) -> Vector3:
+	return Vector3(q[0], 0.05, q[1])
+
+func shoot(file: String) -> void:
+	await RenderingServer.frame_post_draw; var img := get_viewport().get_texture().get_image(); img.resize(1000, 563, Image.INTERPOLATE_LANCZOS); img.save_webp("res://out/place_%s.webp" % file, true, 0.8); print("place ", file)

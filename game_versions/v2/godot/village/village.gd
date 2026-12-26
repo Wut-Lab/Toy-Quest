@@ -1,0 +1,263 @@
+extends Node3D
+## Builds the village from the map: ground, houses, fences, plants, street lights, solid shapes and the denizens.
+## Pieces come from village_kit.glb and are drawn in batches, so that hundreds of them stay cheap.
+
+const Gate := preload("res://village/gate.gd")
+const Friends := preload("res://village/friends.gd")
+const Orders := preload("res://village/orders.gd")
+const Pointer := preload("res://village/pointer.gd")
+const Map := preload("res://village/village_map.gd")
+const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
+const SCENERY := 4                    ## render layer of whatever casts shadows by lamplight
+const FLAT := ["track", "kerb", "platform", "marble_ring"]    ## too low to need shadows of their own
+const CELL := 24.0                    ## batches cover this many metres, so unseen parts can be skipped
+const MINI_SCALE := 7.6               ## denizens stand about 1.5 m tall
+const MINIS := {
+	"green": preload("res://nutcracker_mini_green.tscn"),
+	"red": preload("res://nutcracker_mini_red.tscn"),
+	"blue": preload("res://nutcracker_mini_blue.tscn"),
+	"guide": preload("res://nutcracker_mini_guide.tscn"),
+	"friend": preload("res://nutcracker_mini_friend.tscn"),
+}
+
+var arenas: Array[Node3D] = []        # one battle screen per kind of place, only visible during a battle there
+
+
+func _ready() -> void:
+	var kit := Map.kit()
+	for kind in Map.data.put:
+		var piece := kit.find_child(kind, true, false) as Node3D
+		for part: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+			if part.name.ends_with("Door"):
+				continue                  # doors swing: see doors.gd
+			_batch(kind, part, Map.data.put[kind], self)
+	for part: MeshInstance3D in kit.find_child("tree_fir", true, false).find_children("*", "MeshInstance3D", true, false):
+		_batch("tree_fir", part, Map.data.ring, self, false)      # the wood around the village
+	var ground := kit.find_child("ground", true, false)
+	ground.get_parent().remove_child(ground)
+	ground.owner = null
+	add_child(ground)
+	for part: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_floors(Map.data.patches, ground, self)
+	for a in Map.data.arenas:
+		_arena(a, kit, ground)
+	_solids()
+	for l in Map.data.lamps:
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(l[0], l[1], l[2])
+		lamp.light_color = Color(1.0, 0.66, 0.34)
+		lamp.light_energy = 5.0
+		lamp.light_size = 0.04
+		lamp.omni_range = 13.0
+		lamp.omni_attenuation = 1.4
+		lamp.shadow_enabled = l[1] > 3.0      # not the small ones on a wall
+		lamp.shadow_bias = 0.06
+		lamp.distance_fade_enabled = true     # far lamps: no shadows, then no light
+		lamp.distance_fade_shadow = 14.0
+		lamp.distance_fade_begin = 45.0
+		lamp.distance_fade_length = 8.0
+		lamp.shadow_caster_mask = SCENERY     # figures only cast shadows in sunlight: lamp shadows are the dearest part of the picture
+		if lamp.shadow_enabled:
+			lamp.add_to_group(&"lamps")
+		else:
+			lamp.light_energy = 2.5
+			lamp.omni_range = 8.0
+		add_child(lamp)
+	for n in Map.data.npcs:
+		_denizen(n, kit)
+	var pointer := Pointer.new()
+	pointer.name = "Pointer"
+	pointer.letter = kit.find_child("rat_letter", true, false).duplicate()
+	add_child(pointer)
+	kit.free()
+	var orders := Orders.new()
+	orders.name = "Orders"
+	add_child(orders)
+	var friends := Friends.new()
+	friends.name = "Friends"
+	add_child(friends)
+
+
+## The battle screen for this place. The second path looks like the first.
+func arena_for(at: Vector3) -> Node3D:
+	var x: float = Map.data.end + 1.0 if Map.on_second(at) else at.x
+	var best := arenas[0]
+	for i in arenas.size():
+		if x >= Map.data.arenas[i].from:
+			best = arenas[i]
+	return best
+
+
+func _arena(a: Dictionary, kit: Node, ground: Node) -> void:
+	var g := Node3D.new()
+	g.name = "Arena_" + a.name
+	g.position = STAGE
+	g.visible = false
+	arenas.append(g)
+	_floors(a.floor, ground, g)
+	for kind in a.put:
+		for part: MeshInstance3D in kit.find_child(kind, true, false).find_children("*", "MeshInstance3D", true, false):
+			_batch(kind, part, a.put[kind], g)
+	for l in a.put.get("streetlight", []):
+		var lamp := OmniLight3D.new()        # no shadows: this has to stay cheap
+		lamp.position = Vector3(l[0], 3.64, l[1])
+		lamp.light_color = Color(1.0, 0.66, 0.34)
+		lamp.light_energy = 3.0
+		lamp.omni_range = 9.0
+		g.add_child(lamp)
+	add_sibling.call_deferred(g)             # next to the village, which is hidden during a battle
+
+
+func _floors(list: Array, ground: Node, into: Node3D) -> void:
+	for f in list:
+		for part: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+			for i in part.mesh.get_surface_count():
+				var mat := part.mesh.surface_get_material(i)
+				if mat.resource_name.to_lower().begins_with(f[0]):
+					into.add_child(_floor(f, mat))
+
+
+func _floor(f: Array, mat: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c in [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]:
+		var p := Vector3(f[1] + c[0] * f[3], f[5], f[2] + c[1] * f[4])
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(p.x, p.z) / f[6] if f[6] > 0.0 else Vector2(c[0] + 1, c[1] + 1) / 2.0)
+		st.add_vertex(p)
+	st.set_material(mat)
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return m
+
+
+func _batch(kind: String, part: MeshInstance3D, places: Array, into: Node3D, shadows := true) -> void:
+	var cells := {}
+	for p in places:
+		var key := Vector2i(floori(p[0] / CELL), floori(p[1] / CELL))
+		var t := Transform3D(Basis(Vector3.UP, deg_to_rad(p[2])) * Basis.from_scale(Vector3(p[3] * p[4], p[3], p[3])), Vector3(p[0], p[5] if p.size() > 5 else 0.0, p[1]))
+		if not cells.has(key):
+			cells[key] = []
+		cells[key].append(t * part.transform)
+	var grass := kind.begins_with("grass")
+	if kind in FLAT:
+		shadows = false
+	for key in cells:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = part.mesh
+		mm.instance_count = cells[key].size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, cells[key][i])
+		var m := MultiMeshInstance3D.new()
+		m.multimesh = mm
+		if grass or not shadows or part.name.contains("Flame") or part.name.contains("Glass"):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if part.name.contains("LampPost"):
+			m.layers = 2                  # its own lamp must not shadow it into a black stick
+		elif kind == "train":
+			m.layers = 1                  # sunlight only: too many parts to draw again for every lamp
+		else:
+			m.layers = 1 | SCENERY
+		if grass:
+			m.visibility_range_end = 34.0
+		into.add_child(m)
+
+
+func _shape(body: StaticBody3D, s: Shape3D, at: Vector3) -> void:
+	var c := CollisionShape3D.new()
+	c.shape = s
+	c.position = at
+	body.add_child(c)
+
+
+func _box(body: StaticBody3D, x: float, z: float, hx: float, hz: float, bottom: float, top: float) -> void:
+	var s := BoxShape3D.new()
+	s.size = Vector3(hx * 2, top - bottom, hz * 2)
+	_shape(body, s, Vector3(x, (top + bottom) / 2, z))
+
+
+func _solids() -> void:
+	var body := StaticBody3D.new()
+	var tall := StaticBody3D.new()        # houses also stop the camera (layer 2)
+	tall.collision_layer = 3
+	add_child(body)
+	add_child(tall)
+	for b in Map.data.boxes:
+		_box(tall if b[4] == 6 else body, b[0], b[1], b[2], b[3], 0.0, b[4])
+	var h: float = Map.data.half
+	var far: float = Map.data.east[0]     # the path runs on to here, in a lane this wide to each side
+	var lane: float = Map.data.east[1]
+	_box(body, 0, 0, 110, 110, -1.0, 0.0)
+	_box(body, STAGE.x, STAGE.z, 20, 20, -1.0, 0.0)
+	_box(body, -h - 0.5, 0, 0.5, h + 1, -1.0, 9.0)
+	_box(body, far + 0.5, 0, 0.5, lane + 1, -1.0, 9.0)
+	var south: Dictionary = Map.data.south      # the second path leaves through the south side of that lane
+	for e in [[h - 1.0, south.x0], [south.x1, far + 1.0]]:
+		_box(body, (e[0] + e[1]) / 2, lane + 0.5, (e[1] - e[0]) / 2, 0.5, -1.0, 9.0)
+	for x in [south.x0 - 0.5, south.x1 + 0.5]:
+		_box(body, x, (lane + south.z1) / 2, 0.5, (south.z1 - lane) / 2 + 1, -1.0, 9.0)
+	_box(body, (south.x0 + south.x1) / 2, south.z1 + 0.5, (south.x1 - south.x0) / 2 + 1, 0.5, -1.0, 9.0)
+	for s in [-1, 1]:
+		_box(body, 0, s * (h + 0.5), h + 1, 0.5, -1.0, 9.0)
+		_box(body, h + 0.5, s * (lane + h + 1) / 2, 0.5, (h + 1 - lane) / 2, -1.0, 9.0)
+		if s < 0:
+			_box(body, (h + far) / 2, s * (lane + 0.5), (far - h) / 2 + 1, 0.5, -1.0, 9.0)
+	# raised ground: a square block, and slopes for the steps up to it (rising from x0 - slope to x0)
+	for q in Map.data.raised:
+		var up := PackedVector3Array()
+		for z in [q.z0, q.z1]:
+			up.append_array([Vector3(q.x0 - q.slope, 0, z), Vector3(q.x1, 0, z), Vector3(q.x0, q.top, z), Vector3(q.x1, q.top, z)])
+		var hill := ConvexPolygonShape3D.new()
+		hill.points = up
+		_shape(body, hill, Vector3.ZERO)
+	# the road is slightly rounded: 2 cm above the ground at its edges, 5 cm in the middle
+	var r: float = Map.data.road
+	var e: float = Map.data.end
+	for turn in [false, true]:
+		var pts := PackedVector3Array()
+		for end in [-e, e]:
+			for p in [[-r - 0.12, 0.0], [-r, 0.02], [-r / 2, 0.0425], [0, 0.05], [r / 2, 0.0425], [r, 0.02], [r + 0.12, 0.0]]:
+				pts.append(Vector3(end, p[1], p[0]) if turn else Vector3(p[0], p[1], end))
+		var s := ConvexPolygonShape3D.new()
+		s.points = pts
+		_shape(body, s, Vector3.ZERO)
+
+
+func _denizen(n: Dictionary, kit: Node) -> void:
+	var m: CharacterBody3D = MINIS[n.color].instantiate()
+	m.name = n.name
+	m.line = n.name + ": " + n.line
+	m.lessons = n.get("lessons", [])
+	m.greet = n.get("greet", "")
+	m.block = n.get("block", {})
+	m.leave = n.get("leave", "Leave")
+	m.duel = n.get("duel", {})
+	if m.duel.get("species", "") in Game.pals:
+		m.greet = n.again
+	m.card_up = n.get("up", 0.0)
+	var k: float = MINI_SCALE / 4.0 * n.size
+	m.walk_speed = 0.3 * k
+	for p in n.route:
+		m.route.append(Vector3(p[0], 0, p[1]))
+	m.face = deg_to_rad(n.face)
+	m.pinned = n.has("pin")
+	m.position = m.route[0] + Vector3(0, (0.0 if m.pinned else 0.08) + n.get("y", 0.0), 0)
+	if n.has("roam"):
+		m.roam = n.roam
+		m.route.clear()
+	m.get_node("Model").scale = Vector3.ONE * MINI_SCALE * n.size
+	if n.has("hat"):                     # it is already in place, so it only has to hang on his head
+		m.find_child("Head", true, false).add_child(kit.find_child(n.hat, true, false).duplicate())
+	var c := CapsuleShape3D.new()
+	c.radius = 0.34
+	c.height = 0.8 * k
+	m.get_node("Collision").shape = c
+	m.get_node("Collision").position.y = 0.4 * k
+	add_child(m)
+	if n.has("block"):
+		var gate := Gate.new()
+		gate.setup(m, n.block)
+		add_child(gate)
