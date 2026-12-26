@@ -253,7 +253,7 @@ const ROOM = {x:200, half:6};                            // the test room behind
 const DOORS = VIL.doors.map(d => ({...d, x: d.at[0], z: d.at[1], rot: d.rot*Math.PI/180}));
 const BOXES = VIL.boxes.map(([x, z, hx, hz, top]) => ({x, z, hx, hz, top}));
 // on claude.ai the models are stored as the artifact's assets; locally they sit next to this file
-const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const LOCAL = /^(localhost|127\.0\.0\.1|.+\.github\.io)$/.test(location.hostname);
 const CHARS = [{url: LOCAL ? 'green.glb' : '/_blob/78250dbd0b56268853f5b86601faa155', name:'Goldfinch', dot:'#1f7a3a', gem:srgb(.05,.56,.25), pos:[0,0,0]},
                {url: LOCAL ? 'red.glb' : '/_blob/c09c43f6fe03ad7281062ba46802f1c8', name:'Cardinal',  dot:'#b3121b', gem:srgb(.72,.04,.09), pos:[-1.1,0,-0.9]},
                {url: LOCAL ? 'blue.glb' : '/_blob/c5242ab70650853ae7e2f110b5896c35', name:'Blue Jay',  dot:'#1d4fbf', gem:srgb(.06,.25,.77), pos:[1.1,0,-0.9]}];

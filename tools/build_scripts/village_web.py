@@ -965,6 +965,8 @@ r("-Math.PI/2); } else { walkF(a, true); await slide(a.node, a.at, .36);", "-Mat
 r("if (t.body) t.body.play(t.hp <= 0 ? 'Defeat' : 'Hit'); else {", "if (t.heap); else if (t.body) t.body.play(t.hp <= 0 ? 'Defeat' : 'Hit'); else {")
 r("f.dizzy && 'Dizzy, may miss']", "f.dizzy && 'Dizzy, may miss', f.heap && 'In pieces']")
 r("B.my[i]?.hp > 0, B.my[i] ? typeName", "B.my[i]?.hp > 0 && !B.my[i].down, B.my[i]?.down ? 'in pieces' : B.my[i] ? typeName"); r("'toys', B.my.some(f => f.hp > 0));", "'toys', B.my.some(f => f.hp > 0 && !f.down));")
+# ---- on GitHub Pages the models lie next to the page too, as on this computer
+r(r"/^(localhost|127\.0\.0\.1)$/.test(location.hostname);", r"/^(localhost|127\.0\.0\.1|.+\.github\.io)$/.test(location.hostname);")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re
