@@ -319,6 +319,7 @@ npcs.append({'name': 'Marbles', 'color': 'friend', 'size': .92, 'face': 90, 'rou
 add('marble_ring', MB[0]-.25, MB[1]-1.1, 0, y=.026)
 # Post and his box (post.py), at the top of the steps. 'hat' = what he wears on it
 add('post_box', 91.2, 2.05, 40, y=PLAT['top']); box(91.2, 2.05, .40, .40, 1.75)
+PA = (86.55, 3.60); add('post_arrow', *PA, 0); box(*PA, .12, .12, 1.75)      # at the station's corner, pointing along its wall to the steps
 npcs.append({'name': 'Post', 'color': 'blue', 'size': .96, 'face': 30, 'route': [[92.15, 1.75]], 'line': "Every letter gets there in the end!", 'home': 'station', 'y': PLAT['top'], 'hat': 'post_letter'})
 # at the other end of the path, across the road from Howard: the village's own name sign, for whoever comes in from the path
 VS = (23.55, 3.55); clear_ = [p for p in put['tree_fir'] if 22.7 < p[0] < 28.5 and 0 < p[1] < 6.4]; put['tree_fir'] = [p for p in put['tree_fir'] if p not in clear_]; at_ = {(p[0], p[1]) for p in clear_}; boxes[:] = [q for q in boxes if (q[0], q[1]) not in at_ or q[2] != .17]

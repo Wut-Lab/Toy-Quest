@@ -32,6 +32,13 @@ def post_box():
     k += [xform(text('POST', .135, IVO, .014), T3((0, -D-.024, .675))), xform(lathe('knob', ball(.020, 0, 8), BRS, 14), T3((.215, -D-.038, .53)))]
     return join('PostBoxMesh', k)
 bx_ = post_box()
+# a small signpost for the square: its board is an arrow (towards its own +x), with the same words on both sides
+def office_arrow():
+    k = [lathe('post', [(.0001, 0), (.10, 0), (.10, .05), (.055, .12), (.040, .14), (.040, 1.66), (.0001, 1.66)], REDP, 12), lathe('cap', [(.0001, 1.655), (.056, 1.655), (.056, 1.685), (.0001, 1.685)], IVO, 12), xform(lathe('ball', ball(.045, 0, 8), BRS, 12), T3((0, 0, 1.72)))]
+    arrow = lambda g: [(-.50-g, .14+g), (.50+g*.4, .14+g), (.70+g*1.5, 0), (.50+g*.4, -.14-g), (-.50-g, -.14-g)]
+    k += [xform(slab(arrow(g), y, -y, m), T3((.06, 0, 1.45))) for g, y, m in ((.022, .046, IVO), (0, .054, BLUE))]
+    return join('PostArrowMesh', k+[xform(text('Post Office', .20, IVO, .012), M @ T3((s*.10, -.056, 1.452))) for M, s in ((Matrix(), 1), (R3(pi, 4, 'Z'), -1))])
+ar_ = office_arrow()
 
 # ---- the envelope on his hat
 before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=OUT+r'\assets\models\slim\nutcracker_mini_blue.glb'); him = [o for o in bpy.data.objects if o not in before]
@@ -43,10 +50,10 @@ if h: HEAD = h.matrix_world.translation.copy()
 else: a_ = next(o for o in him if o.type == 'ARMATURE'); HEAD = a_.matrix_world @ a_.data.bones['Head'].head_local
 def front(x, z):
     ok, p, n, i, o, m = S.ray_cast(dg, Vector((x, -.4, z)), Vector((0, 1, 0))); return p.y if ok and o in him else None
-bx_.hide_set(True); print('HEAD', [round(v, 4) for v in HEAD], 'front of the head by height', [(q, None if front(0, HEAD.z+q/1000) is None else round(front(0, HEAD.z+q/1000), 4)) for q in range(20, 116, 5)], 'half width', [(q, max([x for x in range(0, 60) if front(x/1000, HEAD.z+q/1000) is not None], default=0)) for q in range(50, 116, 10)])
+bx_.hide_set(True); ar_.hide_set(True); print('HEAD', [round(v, 4) for v in HEAD], 'front of the head by height', [(q, None if front(0, HEAD.z+q/1000) is None else round(front(0, HEAD.z+q/1000), 4)) for q in range(20, 116, 5)], 'half width', [(q, max([x for x in range(0, 60) if front(x/1000, HEAD.z+q/1000) is not None], default=0)) for q in range(50, 116, 10)])
 zc = HEAD.z+float(next((a[2:] for a in sys.argv if a.startswith('z=')), .0685)); w, ht, t = .046, .032, .0042
 y = min(front(x*w*.42, zc+q*ht*.42) or 0 for x in (-1, 0, 1) for q in (-1, 0, 1)); print('hat front there', y)
-letter = join('PostLetterMesh', envelope(w, ht, t)); xform(letter, T3((0, y-t*.30, zc))); xform(letter, T3(-HEAD)); bx_.hide_set(False)
+letter = join('PostLetterMesh', envelope(w, ht, t)); xform(letter, T3((0, y-t*.30, zc))); xform(letter, T3(-HEAD)); bx_.hide_set(False); ar_.hide_set(False)
 
 # ---- the letter itself, seen from its addressed side: it floats over whoever comes next in the story (front faces -Y, centred)
 w, h = .66, .42; k = [box((0, 0, 0), (w, .030, h), FLAP, .008), box((0, .002, 0), (w+.030, .022, h+.030), REDP, .008)]
@@ -62,11 +69,11 @@ for i, (a, r, big) in enumerate(((.3, .10, 0), (1.5, .17, 0), (2.6, .08, 0), (3.
 ring_ = join('MarbleRingMesh', k)
 
 roots = []
-for n, o in (('marble_ring', ring_), ('post_box', bx_), ('post_letter', letter), ('rat_letter', addressed)):
+for n, o in (('marble_ring', ring_), ('post_box', bx_), ('post_arrow', ar_), ('post_letter', letter), ('rat_letter', addressed)):
     e = bpy.data.objects.new(n, None); S.collection.objects.link(e); o.parent = e; roots += [e, o]; print('SIZE', n, 'tris', sum(len(p.vertices)-2 for p in o.data.polygons), 'paints', len(o.data.materials), [round(v, 3) for v in o.dimensions])
 for o in S.objects: o.select_set(o in roots)
 bpy.ops.export_scene.gltf(filepath=OUT+r'\assets\models\post_kit.glb', use_selection=True, export_format='GLB', export_animations=False)
-ring_.matrix_world = T3((0, -9, 0)); addressed.matrix_world = T3((-.05, -.3, 1.62))      # (only for the picture)
+ring_.matrix_world = T3((0, -9, 0)); ar_.matrix_world = T3((2.0, -.1, 0)); addressed.matrix_world = T3((-.05, -.3, 1.62))      # (only for the picture)
 # ---- picture: him beside the box, at the size he has in the game
 K = 7.6*.96; letter.matrix_world = Matrix.Scale(K, 4) @ T3(HEAD); top = [o for o in him if o.parent is None]
 for o in top: o.matrix_world = Matrix.Scale(K, 4) @ o.matrix_world
@@ -74,7 +81,7 @@ T = T3((.95, .1, 0)) @ R3(-.25, 4, 'Z')
 for o in top+[letter]: o.matrix_world = T @ o.matrix_world
 S.world = bpy.data.worlds.new('W'); S.world.use_nodes = True; S.world.node_tree.nodes['Background'].inputs[0].default_value = (.42, .48, .55, 1)
 def aim(o, loc, tgt): o.location = loc; o.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(o); return o
-l = bpy.data.lights.new('A', 'AREA'); l.size = 2; l.energy = 160; aim(bpy.data.objects.new('L', l), (-2, -3.4, 3.4), (.4, 0, .7)); c = bpy.data.cameras.new('c'); c.lens = 58; S.camera = aim(bpy.data.objects.new('c', c), (-.35, -4.2, 1.7), (.45, 0, .78))
+l = bpy.data.lights.new('A', 'AREA'); l.size = 2; l.energy = 160; aim(bpy.data.objects.new('L', l), (-2, -3.4, 3.4), (.4, 0, .7)); c = bpy.data.cameras.new('c'); c.lens = 58; S.camera = aim(bpy.data.objects.new('c', c), (-.1, -5.6, 1.9), (1.0, 0, .95))
 S.render.engine = 'CYCLES'; p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
 for d in p.devices: d.use = d.type != 'CPU'
 S.cycles.device = 'GPU'; S.cycles.samples = 40; S.cycles.use_denoising = True; S.render.resolution_x = 1100; S.render.resolution_y = 850; S.render.filepath = SP+r'\post.png'; bpy.ops.render.render(write_still=True); print('ALLDONE')

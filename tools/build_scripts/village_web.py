@@ -738,7 +738,7 @@ r("$('say').textContent = talkTo.def.line; updateTalk();", "{ const said = talkT
 r("showItems(); restock(true); setGate(); showXP(false);", "showItems(); restock(true); setGate(); setGuards(); showXP(false);")
 r("toggleShop, toggleInv, meStats,", "toggleShop, toggleInv, onSecond, answer, stockPath, get guards(){ return guards; }, talkNow(m){ talkTo = m; talk(); return $('say').textContent; }, meStats,")
 # ---- Post's box and the envelope on his hat (post.py)
-r("const EXIT = {", "const POST = {url: LOCAL ? 'post_kit.glb' : '/_blob/5a255f0096b6481de5137a7c18d00f8f'};\nconst EXIT = {")
+r("const EXIT = {", "const POST = {url: LOCAL ? 'post_kit.glb' : '/_blob/d0ff8b791326606ab74c7ce5eca5989b'};\nconst EXIT = {")
 r("KIT, EXIT, STK, KEEPS]", "KIT, EXIT, STK, KEEPS, POST]"); r("+ 4 + CREATURES.length), loadSave()])", "+ 4 + CREATURES.length), load(POST, CHARS.length + PICKUPS.length + MINIS.length + 5 + CREATURES.length), loadSave()])"); r("exit, stk, keeps])", "exit, stk, keeps, post])")
 r("plainAll(keeps.scene);", "plainAll(keeps.scene); plainAll(post.scene);"); r("for (const c of [...stk.scene.children])", "for (const c of [...stk.scene.children, ...post.scene.children])")
 r("    chars = list; found", "    for (const m of minis) if (m.def.hat) m.model.getObjectByName('Head').add(kit.scene.getObjectByName(m.def.hat).clone());      // already in place, so it only has to hang on his head\n    chars = list; found")
