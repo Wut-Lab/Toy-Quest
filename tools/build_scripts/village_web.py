@@ -1131,6 +1131,74 @@ r("apart = -1; showBox();\n  $('box')", "apart = -1; toyPick = G_.party[0] || 0;
 r("bar, mk('p', '', 'Weapon: '", "bar, mk('p', '', `Attack ${Math.round(meStats().atk)} \u00b7 Defense ${Math.round(meStats().def)}`), mk('p', '', `Speed ${Math.round(meStats().spd)} \u00b7 Luck ${Math.round(meStats().luck)}`), mk('p', '', 'Weapon: '")
 # ---- on GitHub Pages the models lie next to the page too, as on this computer
 r(r"/^(localhost|127\.0\.0\.1)$/.test(location.hostname);", r"/^(localhost|127\.0\.0\.1|.+\.github\.io)$/.test(location.hostname);")
+
+# ---- battles: their plan for the round is shown before you choose, and you pick who to hit (plan_round in game_state.gd, signs in battle.gd)
+r("dizzy:0, down:0, heap:false})", "dizzy:0, down:0, heap:false, went:false, aimed:false})")
+r("const G_ = {level:1,", """// What the other side will do this round: {who, move, at}. Settled before you choose, so you can see it coming.
+// Any of theirs may step up and go for any of yours; toy owners look harder for a good target than wild toys do.
+function planRound(theirs, yours){
+  const up = theirs.filter(f => f.hp > 0), who = up.find(f => f.down) || likely(up, eagerness), focus = theirs.some(f => SPECIES[f.species].type === 'owner') ? 2 : 1;
+  const at = likely(yours.filter(f => f.hp > 0 && !f.down), f => appeal(who, f)**focus);
+  for (const f of theirs) f.went = f === who;
+  for (const f of yours) f.aimed = f === at;
+  return {who, move:pickMove(who), at};
+}
+const eagerness = f => (f.went ? .5 : 1)*(f.charged ? 2 : 1)*(f.dizzy ? .5 : 1);      // how much one of theirs wants to step up
+const appeal = (who, at) => (beats(who.species, at.species) ? 1.5 : beats(at.species, who.species) ? .7 : 1)*(1.5 - .5*at.hp/at.stats.hp)*(at.aimed ? .5 : 1);      // how good a target one of yours is
+function likely(pool, weight){                                // picks one at random; the higher its weight, the likelier
+  const w = pool.map(weight); let left = Math.random()*w.reduce((a, b) => a + b, 0);
+  return pool.find((_, i) => (left -= w[i]) < 0) || pool.at(-1);
+}
+const G_ = {level:1,""")
+r("Each round one of yours meets one of theirs; only the one you sent forward can be hit back (except by moves that hit everyone)", "Each round one of theirs goes for one of yours (signs show who, what and whom before you choose), and you pick who acts and whom they hit")
+cut("const arrow = new THREE.Sprite(", "\nfunction fighter(", """// signs float over the fighters while you choose: their plan, or the numbers of your targets
+const signs = Array.from({length:PARTY_MAX + 1}, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false, depthWrite:false, toneMapped:false})); s.center.set(.5, 0); s.renderOrder = 9; s.visible = false; scene.add(s); return s; });
+function showSigns(list = []){                                // [[fighter, text, color], ...]; none = take them all down
+  const size = innerWidth < innerHeight ? .72 : innerHeight < 460 ? .56 : .42;      // easy to read on a phone too
+  signs.forEach((s, i) => { s.visible = i < list.length; if (!s.visible) return;
+    const [f, text, col] = list[i], map = textTex(text + ' \\u25bc', col); s.material.map = map; s.material.needsUpdate = true; s.scale.set(size*map.image.width/384, size*160/384, 1); s.position.set(f.at.x, (f === B.me ? 1.95 : f.top) + .08, f.at.z); });      // close to his hat, or a low screen cuts it off
+}
+""")
+cut("const foeUp = ", "let stash = [];", """const standing = side => side.filter(f => f.hp > 0);
+const aimedAt = () => { const m = BATTLE_MOVES[B.plan.move]; return !m.power ? [] : m.all ? standing(team(true)) : [B.plan.at]; };      // which of yours their plan is aimed at
+function forecast(){                                          // their plan in words
+  const {who, move, at} = B.plan, m = BATTLE_MOVES[move];
+  return move === 'rebuild' ? `${who.name} is about to put itself back together.` : !m.power ? `${who.name} is about to brace itself.`
+    : `${who.name} is about to use ${m.name} on ${m.all ? 'all of you' : at === B.me ? 'you' : 'your ' + at.name}!`;
+}
+function showPlan(){
+  const {who, move, at} = B.plan, m = BATTLE_MOVES[move], list = [[who, (m.rest ? '\\u2605 ' : '') + m.name, '#ffd966']];
+  if (m.power && !m.all) list.push([at, 'Target', '#ff8c73']);      // a move for everybody shows on the cards
+  showSigns(list);
+}
+""")
+r("  pointArrow(); menu('off');", "  menu('off');"); r("strike(B.me, foeUp(), 'bonk', false); res = await foeCheck(); }", "strike(B.me, standing(B.foes)[0], 'bonk', false); res = foeCheck(); }")
+cut("async function foeCheck(){", "const pickAction = ", "const foeCheck = () => standing(B.foes).length ? '' : 'win';\n")
+r("['run'] or [move, who uses it]", "['run'] or [move, who uses it, on whom]"); r("let which = 'main', who = B.me;", "let which = 'main', who = B.me, move = '';")
+r("say(which === 'main' ? 'What will you do?' : ", "say(which === 'main' ? forecast() : which === 'targets' ? 'Target?' : ")
+r("    const act = await pickAction(which, who);", "    if (which === 'targets') showSigns(standing(B.foes).map((f, i) => [f, String(i + 1), '#ffd966'])); else showPlan();\n    const act = await pickAction(which, who);")
+r("which = which === 'moves' && who !== B.me ? 'toys' : 'main';", "which = which === 'targets' ? 'moves' : which === 'moves' && who !== B.me ? 'toys' : 'main';")
+r("    else return [act, who];", """    else if (which === 'targets') return [move, who, standing(B.foes)[+act]];
+    else { move = act; const m = BATTLE_MOVES[move], up = standing(B.foes); if (up.length === 1 || m.all || !m.power) return [move, who, up[0]]; which = 'targets'; }      // no question when there is nothing to pick""")
+r("  const [act, mine] = await pickTurn(); menu('off'); const them = foeUp();", """  B.plan = planRound(B.foes, team(true)); for (const f of aimedAt()) fillCard(f);
+  const [act, mine, target] = await pickTurn(), {who:them, move:reply, at:theirTarget} = B.plan, struck = aimedAt(); menu('off');
+  B.plan = null; for (const f of struck) fillCard(f);""")
+r("  const reply = pickMove(them);\n", "")
+r("await useMove(mine, them, act); if (them.hp > 0) await useMove(them, mine, reply); }", "await useMove(mine, target, act); if (them.hp > 0) await useMove(them, theirTarget, reply); }")
+r("await useMove(them, mine, reply); if (mine.hp > 0 && B.me.hp > 0) await useMove(mine, them, act); }", "await useMove(them, theirTarget, reply); if (mine.hp > 0 && B.me.hp > 0) await useMove(mine, target, act); }")
+r("  if (await foeCheck()) return 'win';", "  if (foeCheck()) return 'win';"); r("  arrow.visible = false; const wild = B.wild,", "  const wild = B.wild,")
+r("f.heap && 'In pieces']", "f.heap && 'In pieces', aim && innerHeight >= 460 && 'Targeted']")      # a low screen has no room for another line, only for the outline
+r("  const tags = [f.guard ?", "  const aim = !!B?.plan && aimedAt().includes(f); f.card.c.classList.toggle('aim', aim);\n  const tags = [f.guard ?"); r("f.card = {n, i, tags};", "f.card = {c, n, i, tags};")
+r("if (which === 'off'){ for (const b of bs) b.disabled = true; return; }", "if (which === 'off'){ showSigns(); for (const b of bs) b.disabled = true; return; }")
+r("bs[3].hidden = which === 'main';", """const up = standing(B.foes), n = which === 'main' ? 3 : which === 'targets' ? up.length + 1 : 4; bs.forEach((b, i) => { b.hidden = i >= n; }); box.style.setProperty('--n', n); box.classList.toggle('count', which === 'targets');
+  if (which === 'targets'){
+    up.forEach((f, i) => set(i, f.name, String(i), true, typeName(f.species) + (beats(who.species, f.species) ? `  +${Math.round((STRONG - 1)*100)}%` : ''), typeOf(f.species).color));
+    set(up.length, 'Back', 'back', true); return;
+  }""")
+r("(beats(B.my[i].species, foeUp().species) ? ', strong here' : beats(foeUp().species, B.my[i].species) ? ', weak here' : '')", "(up.some(f => beats(B.my[i].species, f.species)) ? ', strong here' : up.some(f => beats(f.species, B.my[i].species)) ? ', weak here' : '')")
+r("<button><kbd>4</kbd><span></span><small></small></button>", "<button><kbd>4</kbd><span></span><small></small></button><button hidden><kbd>5</kbd><span></span><small></small></button>")
+r("['1','2','3','4'].indexOf(e.key)", "['1','2','3','4','5'].indexOf(e.key)")
+r("</style>", ".touch #acts.count kbd{display:inline}.fc.aim{outline:3px solid #ff8c73;outline-offset:1px}@media (min-width:601px){#acts:not(.three){grid-template-columns:repeat(var(--n,4),1fr)}}</style>")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re

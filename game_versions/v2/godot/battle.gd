@@ -2,7 +2,7 @@ extends Node
 ## Turn-based battles between two sides, and the wild toys that start them.
 ## Each side is a leader plus up to three toys. Every round one of yours meets one of theirs:
 ##   yours  = whoever you send forward (Fight = the nutcracker, Toys = one of your party), using a move
-##   theirs = its toys first, one after another, then the leader (the arrow shows who is up)
+##   theirs = one of them steps up each round and goes for one of yours; signs show who, what and whom before you choose
 ## The faster one goes first, and only the one you sent forward can be hit back
 ## (except by moves that hit everyone). The moves themselves are in game_state.gd.
 
@@ -15,6 +15,7 @@ const ToyBody := preload("res://toy_body.gd")
 const STAGE := preload("res://village/village.gd").STAGE      ## where battles are held: a small screen of its own for each kind of place (arenas in layout.py)
 const LEADER_AT := Vector3(1.4, 0, 0)
 const TOYS_AT: Array[Vector3] = [Vector3(1.0, 0, 0.8), Vector3(1.0, 0, -0.85), Vector3(2.35, 0, 0.6)]  ## mirrored for your side
+const PARTY_ALL := 4                  ## the most fighters on one side: a leader and three toys
 const WILD_TOYS := 6                  ## how many toys roam the path at a time
 const SECOND_TOYS := 5                ## and the second path
 const BOX_KEEP := 0.7
@@ -28,11 +29,12 @@ var my_toys: Array[Dictionary] = []
 var foes: Array[Dictionary] = []      # in the order they step up: toys first, leader last
 var weapon := {}
 var cam: Camera3D
-var arrow: Label3D
+var signs: Array[Label3D] = []        # float over the fighters while you choose: their plan, or the numbers of your targets
+var plan := {}                        # what they do this round (see Game.plan_round)
 var layer: CanvasLayer
 var message: Label
 var buttons: Array[Button] = []
-var actions: Array[String] = ["", "", "", "", "", ""]
+var actions: Array[String] = ["", "", "", "", ""]
 var grid: GridContainer
 var left: VBoxContainer
 var right: VBoxContainer
@@ -50,10 +52,13 @@ func _ready() -> void:
 	cam.fov = 50
 	add_child(cam)
 	cam.look_at_from_position(STAGE + Vector3(0, 1.75, 4.1), STAGE + Vector3(0, 0.75, 0))
-	arrow = _label3d("▼", Color(1.0, 0.55, 0.45))
-	arrow.pixel_size = 0.0014
-	arrow.visible = false
-	add_child(arrow)
+	for i in PARTY_ALL:
+		var l := _label3d("", Color.WHITE)
+		l.pixel_size = 0.0015
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		l.visible = false
+		add_child(l)
+		signs.append(l)
 	_build_ui()
 	load_path.call_deferred()
 
@@ -163,8 +168,8 @@ func start(wild: Node3D, first_hit: bool) -> void:
 	if first_hit:
 		message.text = "You bonked first! Free hit."
 		await _pause(0.5)
-		await _strike(me, _foe_up(), "bonk", false)
-		result = await _foe_check()
+		await _strike(me, _standing(foes)[0], "bonk", false)
+		result = _foe_check()
 	while result == "":
 		result = await _round()
 	await _finish(result, home, home_heading, foe_home)
@@ -206,7 +211,6 @@ func _set_stage() -> void:
 	_make_card(foes[-1], right)
 	for f in foes.slice(0, -1):
 		_make_card(f, right)
-	_point_arrow()
 
 
 func _fighter(mine: bool, species: String, lv: int, node: Node3D, body: Node3D, at: Vector3) -> Dictionary:
@@ -232,53 +236,84 @@ func _friendly() -> bool:
 	return Game.SPECIES[foe.species].get("friendly", false)
 
 
-## The one of theirs who is up now.
-func _foe_up() -> Dictionary:
-	for f in foes:
-		if f.hp > 0.0:
-			return f
-	return foes[-1]
+func _standing(side: Array) -> Array:
+	return side.filter(func(f): return f.hp > 0.0)
 
 
-func _point_arrow() -> void:
-	arrow.visible = foes.size() > 1
-	arrow.global_position = _foe_up().at + Vector3(0, _foe_up().top + 0.1, 0)
+## Which of yours their plan is aimed at.
+func _aimed_at() -> Array:
+	var m: Dictionary = Game.MOVES[plan.move]
+	return [] if not m.has("power") else _standing([me] + my_toys) if m.has("all") else [plan.at]
 
 
-## After they were hit: "win" when all are down, otherwise the next one steps up.
+## Their plan in words.
+func _forecast() -> String:
+	var who: String = plan.who.name
+	var m: Dictionary = Game.MOVES[plan.move]
+	if plan.move == "rebuild":
+		return "%s is about to put itself back together." % who
+	if m.has("guard"):
+		return "%s is about to brace itself." % who
+	return "%s is about to use %s on %s!" % [who, m.name, "all of you" if m.has("all") else "you" if plan.at == me else "your " + plan.at.name]
+
+
+## Signs over the fighters: [[fighter, text, color], ...]. None = take them all down.
+func _show_signs(list: Array = []) -> void:
+	for i in signs.size():
+		signs[i].visible = i < list.size()
+		if signs[i].visible:
+			var f: Dictionary = list[i][0]
+			signs[i].text = list[i][1]
+			signs[i].modulate = list[i][2]
+			var over := Vector3(0.12, 1.72, 0) if f.node == player else Vector3(0, f.top + (0.05 if "▼" in signs[i].text else -0.1), 0)      # clear of the cards
+			signs[i].global_position = f.at + over
+
+
+func _show_plan() -> void:
+	var m: Dictionary = Game.MOVES[plan.move]
+	var list := [[plan.who, ("★ " if m.has("rest") else "") + m.name + "\n▼", Color(1.0, 0.85, 0.4)]]
+	if m.has("power") and not m.has("all"):      # a move for everybody shows on the cards
+		list.append([plan.at, "Target", Color(1.0, 0.55, 0.45)])
+	_show_signs(list)
+
+
+## After they were hit: "win" when all are down.
 func _foe_check() -> String:
 	if foes.all(func(f): return f.hp <= 0.0):
 		return "win"
-	var up := _foe_up()
-	if up != foes[0] and not up.has("called"):
-		up.called = true
-		_point_arrow()
-		message.text = "%s is up next!" % up.name
-		await _pause(0.9)
 	return ""
 
 
 func _round() -> String:
+	plan = Game.plan_round(foes, [me] + my_toys)
+	for f in _aimed_at():
+		_fill(f, false)
 	var pick := await _choose()
 	_menu("off")
-	var them := _foe_up()
+	var struck := _aimed_at()
+	var them: Dictionary = plan.who
+	var reply: String = plan.move
+	var their_target: Dictionary = plan.at
+	plan = {}
+	for f in struck:
+		_fill(f, false)
 	if pick[0] == "run":
 		message.text = "You got away!"
 		await _pause(0.8)
 		return "run"
-	var reply := Game.pick_move(them)
 	var mine: Dictionary = pick[1]
+	var target: Dictionary = pick[2]
 	if Game.goes_first(mine, pick[0], them, reply):
-		await _use(mine, them, pick[0])
+		await _use(mine, target, pick[0])
 		if them.hp > 0.0:
-			await _use(them, mine, reply)
+			await _use(them, their_target, reply)
 	else:
-		await _use(them, mine, reply)
+		await _use(them, their_target, reply)
 		if mine.hp > 0.0 and me.hp > 0.0:
-			await _use(mine, them, pick[0])
+			await _use(mine, target, pick[0])
 	if me.hp <= 0.0:
 		return "lose"
-	if await _foe_check() == "win":
+	if _foe_check() == "win":
 		return "win"
 	for f in _everyone():
 		Game.end_round(f)
@@ -310,21 +345,28 @@ func _everyone() -> Array:
 	return [me] + my_toys + foes
 
 
-## Walks through the menus. Returns ["run"] or [move, who uses it].
+## Walks through the menus. Returns ["run"] or [move, who uses it, on whom].
 func _choose() -> Array:
 	var which := "main"
 	var who := me
+	var move := ""
 	while true:
 		match which:
-			"main": message.text = "What will you do?"
+			"main": message.text = _forecast()
 			"toys": message.text = "Send which toy?"
 			"moves": message.text = "What will %s do?" % ("you" if who == me else "your " + who.name)
+			"targets": message.text = "Target?"
+		if which == "targets":
+			var up := _standing(foes)
+			_show_signs(range(up.size()).map(func(i): return [up[i], "%d\n▼" % (i + 1), Color(1.0, 0.85, 0.4)]))
+		else:
+			_show_plan()
 		_menu(which, who)
 		var act: String = await chosen
 		if act == "run":
 			return [act]
 		elif act == "back":
-			which = "toys" if which == "moves" and who != me else "main"
+			which = "moves" if which == "targets" else "toys" if which == "moves" and who != me else "main"
 		elif act == "fight":
 			who = me
 			which = "moves"
@@ -333,8 +375,14 @@ func _choose() -> Array:
 		elif which == "toys":
 			who = my_toys[int(act)]
 			which = "moves"
+		elif which == "targets":
+			return [move, who, _standing(foes)[int(act)]]
 		else:
-			return [act, who]
+			move = act
+			var m: Dictionary = Game.MOVES[move]
+			if _standing(foes).size() == 1 or m.has("all") or not m.has("power"):      # nothing to pick
+				return [move, who, _standing(foes)[0]]
+			which = "targets"
 	return []
 
 
@@ -519,7 +567,6 @@ func _set_hp(f: Dictionary, to: float) -> void:
 
 
 func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vector3) -> void:
-	arrow.visible = false
 	match result:
 		"win":
 			var gain := 0
@@ -733,7 +780,7 @@ func _build_ui() -> void:
 	for s in ["h_separation", "v_separation"]:
 		grid.add_theme_constant_override(s, 10)
 	col.add_child(grid)
-	for i in 4:
+	for i in 5:
 		var b := Kit.block("", 18)
 		b.pressed.connect(choose.bind(i))
 		grid.add_child(b)
@@ -776,6 +823,8 @@ func _fill(f: Dictionary, instant: bool) -> void:
 		tags.append("Dizzy, may miss")
 	if f.has("heap"):
 		tags.append("In pieces")
+	if plan and _aimed_at().any(func(t): return is_same(t, f)):
+		tags.append("Targeted")
 	c.tags.text = ", ".join(tags)
 	c.tags.visible = not tags.is_empty() and f.hp > 0.0
 	c.bar.max_value = f.stats.hp
@@ -786,18 +835,20 @@ func _fill(f: Dictionary, instant: bool) -> void:
 		create_tween().tween_property(c.bar, "value", f.hp, 0.3)
 
 
-## "main" = Fight / Toys / Run, "toys" = pick a party member, "moves" = what who can do, "off" = nothing to choose now.
+## "main" = Fight / Toys / Run, "toys" = pick a party member, "moves" = what who can do, "targets" = one of theirs, "off" = nothing to choose now.
 func _menu(which: String, who := {}) -> void:
 	_waiting = which != "off"
 	grid.visible = _waiting                  # a clear view while the moves play out
 	if which == "off":
+		_show_signs()
 		for b in buttons:
 			b.disabled = true
 		return
-	grid.columns = 3 if which == "main" else 4
-	buttons[3].visible = which != "main"
+	grid.columns = 3 if which == "main" else _standing(foes).size() + 1 if which == "targets" else 4
+	for i in buttons.size():
+		buttons[i].visible = i < grid.columns
 	for b in buttons:
-		b.custom_minimum_size = {"moves": Vector2(205, 60), "toys": Vector2(177, 60), "main": Vector2(240, 44)}[which]
+		b.custom_minimum_size = {"moves": Vector2(205, 60), "toys": Vector2(177, 60), "targets": Vector2(145 if grid.columns == 5 else 177, 60), "main": Vector2(240, 44)}[which]
 		b.add_theme_font_size_override("font_size", 18 if which == "main" else 16)
 	if which == "moves":
 		var ids := Game.moves_of(who.species)
@@ -814,16 +865,23 @@ func _menu(which: String, who := {}) -> void:
 			_button(i, "%s  %s\n%s" % [i + 1, my_toys[i].name, _odds(my_toys[i]) if my_toys[i].down == 0 else "in pieces"] if has else "%d  (empty)" % (i + 1), str(i), has and my_toys[i].hp > 0.0 and my_toys[i].down == 0, Game.MATERIALS[Game.SPECIES[my_toys[i].species].type].color if has else Kit.WOOD)
 		_button(3, "4  Back", "back", true)
 		return
+	if which == "targets":
+		var up := _standing(foes)
+		for i in up.size():
+			var bonus := "  +%d%%" % roundi((Game.STRONG - 1.0) * 100.0) if Game.beats(who.species, up[i].species) else ""
+			_button(i, "%d  %s\n%s" % [i + 1, up[i].name, Game.type_name(up[i].species) + bonus], str(i), true, Game.MATERIALS.get(Game.SPECIES[up[i].species].type, Game.OWNER).color)
+		_button(up.size(), "%d  Back" % (up.size() + 1), "back", true)
+		return
 	var fit := my_toys.any(func(f): return f.hp > 0.0 and f.down == 0)
 	_button(0, "1  Fight", "fight", true, Kit.RED)
 	_button(1, "2  Toys" if not my_toys.is_empty() else "2  No toys yet", "toys", fit, Kit.BLUE)
 	_button(2, "3  Run", "run", true, Kit.ORANGE)
 
 
-## A toy's type, and how it does against the one who is up now.
+## A toy's type, and how it does against those still standing.
 func _odds(f: Dictionary) -> String:
-	var them: String = _foe_up().species
-	return Game.type_name(f.species) + (", strong here" if Game.beats(f.species, them) else ", weak here" if Game.beats(them, f.species) else "")
+	var them := _standing(foes)
+	return Game.type_name(f.species) + (", strong here" if them.any(func(t): return Game.beats(f.species, t.species)) else ", weak here" if them.any(func(t): return Game.beats(t.species, f.species)) else "")
 
 
 func _button(i: int, text: String, action: String, on: bool, color := Kit.WOOD) -> void:
@@ -844,7 +902,7 @@ func choose(i: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _waiting and event is InputEventKey and event.pressed and not event.echo:
-		var n := [KEY_1, KEY_2, KEY_3, KEY_4].find(event.physical_keycode)
+		var n := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5].find(event.physical_keycode)
 		var shown := buttons.filter(func(b): return b.visible)      # the numbers follow what is on screen
 		if n >= 0 and n < shown.size():
 			choose(buttons.find(shown[n]))

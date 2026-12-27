@@ -183,7 +183,7 @@ npcs.append({'name': 'Howard', 'color': 'guide', 'size': 1.0, 'face': 270, 'rout
     {'id': 0, 'title': 'Controls', 'text': "Walk with W A S D, and hold Shift to run. Space jumps. E talks, opens doors and bonks. M opens the menu. Drag the mouse to look around.",
      'touch': "Push the stick to walk, and all the way up to run. Drag anywhere else to look around. The buttons jump, bonk, talk and open doors."},
     {'id': 1, 'title': 'Acquiring Toys', 'text': "Want toys of your own? Beat wild ones on the path. They drop scrap and blueprints. Then pick Workbench in the menu to build one."},
-    {'id': 2, 'title': 'Battles', 'text': "Touch a toy to start a battle, or bonk it first for a free hit. Each round, fight or send a toy. Rat soldiers are tougher, but they pay gold for the market stall."}]})
+    {'id': 2, 'title': 'Battles', 'text': "Touch a toy to start a battle, or bonk it first for a free hit. Signs show what they are about to do, so brace, or pick who to hit first. Rat soldiers are tougher, but they pay gold for the market stall."}]})
 # and again at the path's end, under a lamp of his own (nobody ever explains how he got there). He explains the types: keep his words in step with BEATS and TEAM in game_state.gd.
 post2 = (72.0, 4.75); lamp2 = (72.35, 5.35)      # just inside the station's fence
 add('streetlight', *lamp2, 180); box(*lamp2, .3, .3, 5); lamps.append([lamp2[0], 3.64, lamp2[1]])

@@ -339,7 +339,7 @@ func moves_of(species: String) -> Array:
 
 ## What a fighter carries through one battle, on top of its stats and hp.
 func battle_state() -> Dictionary:
-	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0}      # down = rounds until it is back in one piece
+	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0, "went": false, "aimed": false}      # down = rounds until it is back in one piece; went, aimed = see plan_round
 
 
 func ready_in(f: Dictionary, id: String) -> int:
@@ -397,6 +397,44 @@ func pick_move(f: Dictionary) -> String:
 	if ready_in(f, special) == 0 and randf() < 0.5:
 		return special
 	return "brace" if randf() < 0.15 and not f.charged else "bonk"
+
+
+## What the other side will do this round: {who, move, at}. Settled before you choose, so you can see it coming.
+## Any of theirs may step up and go for any of yours. They like to take turns and to spread their hits; toy owners
+## look harder for a good target (a type they beat, or someone nearly worn out) than wild toys do.
+func plan_round(theirs: Array, yours: Array) -> Dictionary:
+	var up := theirs.filter(func(f): return f.hp > 0.0)
+	var in_pieces := up.filter(func(f): return f.down > 0)
+	var who: Dictionary = in_pieces[0] if in_pieces else _likely(up, _eagerness)
+	var focus := 2.0 if theirs.any(func(f): return SPECIES[f.species].type == "owner") else 1.0
+	var at: Dictionary = _likely(yours.filter(func(f): return f.hp > 0.0 and f.down == 0), func(f): return pow(_appeal(who, f), focus))
+	for f in theirs:
+		f.went = is_same(f, who)
+	for f in yours:
+		f.aimed = is_same(f, at)
+	return {"who": who, "move": pick_move(who), "at": at}
+
+
+## How much one of theirs wants to step up.
+func _eagerness(f: Dictionary) -> float:
+	return (0.5 if f.went else 1.0) * (2.0 if f.charged else 1.0) * (0.5 if f.dizzy > 0.0 else 1.0)
+
+
+## How good a target one of yours is for this one of theirs.
+func _appeal(who: Dictionary, at: Dictionary) -> float:
+	var type := 1.5 if beats(who.species, at.species) else 0.7 if beats(at.species, who.species) else 1.0
+	return type * (1.5 - 0.5 * at.hp / at.stats.hp) * (0.5 if at.aimed else 1.0)
+
+
+## Picks one at random; the higher its weight, the likelier.
+func _likely(pool: Array, weight: Callable) -> Dictionary:
+	var weights := pool.map(weight)
+	var left: float = randf() * weights.reduce(func(sum, w): return sum + w, 0.0)
+	for i in pool.size():
+		left -= weights[i]
+		if left < 0.0:
+			return pool[i]
+	return pool[-1]
 
 
 ## What beaten wild toys leave behind, added to what you have. Returns {scrap: {material: n}, sheets: [species]}.
