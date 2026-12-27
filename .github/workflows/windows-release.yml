@@ -1,0 +1,40 @@
+# Builds the Windows version and puts the zip on the Releases page.
+# Runs only when a version tag such as v0.1.0 is pushed.
+name: Windows release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Godot and check the files
+        run: |
+          mkdir -p ~/g && cd ~/g
+          base=https://github.com/godotengine/godot-builds/releases/download/4.8-stable
+          for f in Godot_v4.8-stable_linux.x86_64.zip Godot_v4.8-stable_export_templates.tpz; do
+            curl -sSfL --retry 3 -O "$base/$f"
+            grep "  $f\$" "$GITHUB_WORKSPACE/tools/godot/sums.txt" | sha512sum -c -
+          done
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          t=~/.local/share/godot/export_templates/4.8.stable
+          mkdir -p "$t" && unzip -q -j Godot_v4.8-stable_export_templates.tpz 'templates/version.txt' 'templates/windows_*x86_64*' 'templates/*.dll' -d "$t" || true
+          ls -la "$t"; test -s "$t/windows_release_x86_64.exe"
+      - name: Build
+        run: |
+          g=~/g/Godot_v4.8-stable_linux.x86_64
+          o="$PWD/out/Nutcracker Toy RPG"; mkdir -p "$o"
+          "$g" --headless --path game_versions/v2/godot --import > import.log 2>&1 || { tail -40 import.log; exit 1; }
+          "$g" --headless --path game_versions/v2/godot --export-release Windows "$o/Nutcracker Toy RPG.exe" 2>&1 | tee export.log
+          if grep -qE "SCRIPT ERROR|Failed to load|Cannot open file" export.log; then exit 1; fi
+          test "$(stat -c %s "$o/Nutcracker Toy RPG.exe")" -gt 90000000
+          cp tools/release/*.txt "$o/"
+          cd out && zip -q -r -9 Toy-Quest-Windows.zip "Nutcracker Toy RPG" && ls -la . "Nutcracker Toy RPG"
+      - name: Put it on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/Toy-Quest-Windows.zip --title "Windows version $GITHUB_REF_NAME" --notes-file tools/release/notes.md

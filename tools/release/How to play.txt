@@ -1,0 +1,12 @@
+NUTCRACKER TOY RPG (early prototype)
+
+1. Unzip the whole folder first. Don't start the game from inside the zip.
+2. Double-click "Nutcracker Toy RPG.exe".
+
+Windows may show a blue "Windows protected your PC" box, because this is a small hobby game
+without a paid certificate. If you got it from https://github.com/Wut-Lab/Toy-Quest,
+choose "More info" and then "Run anyway".
+
+W A S D move, Shift run, Space jump, E talk / bonk, M menu, drag with the mouse to look around.
+The game saves by itself on your computer.
+You can also play in the browser: https://wut-lab.github.io/Toy-Quest/
