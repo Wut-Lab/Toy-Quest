@@ -238,7 +238,12 @@ body:has(:is(#box,#bench).show) :is(#help,#stick,#btns),body:has(#inv.show) :is(
 #bagList{height:346px;overflow:hidden auto;touch-action:pan-y;padding-bottom:4px}#items li{min-height:56px}#items li>span{flex:1}#items img,#recipes img{width:46px;height:46px;object-fit:contain;flex:none}#items em{font-style:normal;font-size:13px;font-weight:600;opacity:.65}#items em.ok{color:var(--green);opacity:1}
 #items u{width:24px;height:24px;border-radius:6px;border:2px solid rgba(30,15,5,.35);flex:none}#items strong{font-size:20px;padding-right:8px}#invEmpty:not(:empty){margin:8px 4px 0;font-size:14px}
 @media (max-width:600px){#recipes li:has(button+button) .st:not(#_){flex:1 1 calc(100% - 60px)}#bagIn{grid-template-columns:1fr;gap:12px}#gear:not(#_){display:flex;gap:14px;align-items:center}#inv #me:not(#_){width:110px;height:143px}#worn{flex:1;margin:0}#slots:not(#_){gap:5px}#slots button:not(#_#_#_){font-size:12.5px;border-width:3px}#bagList{height:min(312px,calc(100dvh - 400px))}}
-@media (max-height:460px){#inv:not(#_){top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);max-height:calc(100dvh - 16px);width:min(620px,calc(100vw - 24px))}#inv #me:not(#_){width:110px;height:143px}#bagIn{grid-template-columns:150px 1fr}#worn{font-size:13px;margin-top:4px}#bagList{height:calc(100dvh - 162px)}#slots:not(#_){margin-bottom:9px}#slots button:not(#_#_#_){font-size:13px}}
+@media (max-height:460px){#inv:not(#_){top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);max-height:calc(100dvh - 16px);width:min(620px,calc(100vw - 24px))}#inv #me:not(#_){width:84px;height:109px}#bagIn{grid-template-columns:150px 1fr}#worn{font-size:12.5px;line-height:1.4;margin-top:4px}#bagList{height:calc(100dvh - 162px)}#slots:not(#_){margin-bottom:9px}#slots button:not(#_#_#_){font-size:13px}}
+#box:not(#_){width:min(680px,calc(100vw - 24px))}#boxIn{display:grid;grid-template-columns:200px 1fr;gap:18px}#boxIn[hidden]{display:none}#box h3{margin:0 0 7px;font-size:15px;font-weight:600}#teamT{margin:9px 0 0;font-size:13px}#teamT:empty{display:none}#restT:not(#_){margin-top:12px;padding-top:9px;border-top:3px solid var(--rule)}
+.tiles:not(#_){display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px}#toys.tiles{height:236px;overflow:hidden auto;align-content:start;padding-bottom:6px;touch-action:pan-y}#box .tiles button:not(#_#_#_){min-width:0;min-height:98px;padding:4px 1px;font-size:12px;line-height:1.25;font-weight:600}.tiles img{display:block;width:50px;height:50px;object-fit:contain;margin:0 auto}#box .tiles small{display:block;font-size:12px;font-weight:500}.tiles i{display:grid;place-items:center;min-height:98px;border:3px solid var(--rule);border-radius:9px;background:rgba(90,55,20,.07);font-style:normal;font-size:13px;opacity:.7}#box .tiles .on{--e:var(--red)!important}
+#toyCard{display:flex;flex-direction:column;gap:5px;font-size:14px}#toyCard>img{width:100%;height:132px;object-fit:contain;box-sizing:border-box;padding:6px;border:3px solid var(--rule);border-radius:12px;background:#9ec2d6}#toyCard b{font-size:19px;font-weight:600;line-height:1.2}#toyCard p{margin:0}#toyCard .hpb{height:9px;border-radius:5px;background:linear-gradient(#2f9a4c,#2f9a4c) 0/calc(var(--v)*100%) 100% no-repeat var(--rule)}#toyCard .six{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#toyCard .acts2{display:grid;gap:9px;margin-top:auto;padding-top:6px}#toyCard .acts2 button:not(#_#_#_){min-height:44px;padding:4px 8px;font-size:15px}#toyCard .put{--e:var(--green)}#toyCard .out{--e:var(--orange)}#toyCard .apart{--e:var(--red)}
+@media (max-width:600px){#boxIn{grid-template-columns:1fr;gap:12px}#toyCard:not(#_){display:grid;grid-template-columns:112px 1fr;gap:2px 12px;font-size:13px}#toyCard>img:not(#_){height:112px;grid-row:1/6}#toyCard .acts2:not(#_){grid-column:1/3;grid-template-columns:1fr 1fr;margin:0}#toyCard .acts2 button:not(#_#_#_){font-size:13.5px}#toys.tiles:not(#_){height:auto;overflow:visible}.tiles:not(#_){gap:9px 6px}#box .tiles button:not(#_#_#_){font-size:11px;min-height:92px}.tiles i{min-height:92px}}
+@media (max-height:460px){#boxIn:not(#_){grid-template-columns:216px 1fr;gap:14px}#box header{margin-bottom:4px}#toyCard:not(#_){display:grid;grid-template-columns:78px 1fr;gap:2px 9px;font-size:12.5px;align-content:start}#toyCard b{font-size:16px}#toyCard>img:not(#_){height:72px;grid-row:1/4;padding:3px}#toyCard .hpb{align-self:center}#toyCard :is(.six,.six~p,.acts2):not(#_){grid-column:1/3}#toyCard .acts2:not(#_){margin:0}#toys.tiles:not(#_){height:auto;overflow:visible}}
 </style>
 </head>
 <body>
@@ -251,7 +256,7 @@ body:has(:is(#box,#bench).show) :is(#help,#stick,#btns),body:has(#inv.show) :is(
 <section id="bench" aria-label="Workbench"><header><h2>Workbench</h2><button id="benchX" class="x">Close</button></header><div id="scrap"></div><p id="tradeT"></p><ul id="recipes"></ul></section>
 <section id="lessons" aria-label="Howard's lessons"><header><h2>Howard</h2><span id="lessonHint"></span></header><p id="lessonText" aria-live="polite"></p><div id="lessonRow"></div></section>
 <section id="shop" aria-label="Market stall"><header><h2>Market Stall</h2><button id="shopX" class="x">Close</button></header><div id="shopTabs"></div><ul id="wares"></ul><p id="shopScrap"></p></section>
-<section id="box" aria-label="Toy Box"><header><h2>Toy Box<span id="boxT"></span></h2><button id="boxX" class="x">Close</button></header><div id="boxMe"></div><p id="boxEmpty">No toys yet. Beat one to get its blueprint, then build it at the Workbench.</p><ul id="toys"></ul></section>
+<section id="box" aria-label="Toy Box"><header><h2>Toy Box</h2><button id="boxX" class="x">Close</button></header><p id="boxEmpty">No toys yet. Beat one to get its blueprint, then build it at the Workbench.</p><div id="boxIn"><div id="toyCard"></div><div><h3 id="partyT"></h3><div id="party" class="tiles"></div><p id="teamT"></p><h3 id="restT"></h3><div id="toys" class="tiles"></div></div></div></section>
 <section id="inv" aria-label="Inventory"><header><h2>Bag</h2><button id="invX">Close</button></header><div id="bagIn"><div id="gear"><canvas id="me" role="img" aria-label="Your nutcracker, with what he holds"></canvas><div id="worn"></div></div><div><div id="slots"></div><div id="bagList"><ul id="items"></ul><p id="invEmpty"></p></div></div></div></section>
 <div id="toast" role="status"></div>
 <button id="card" aria-label="Switch to this nutcracker">Switch?<kbd>F</kbd></button>
@@ -1330,7 +1335,7 @@ function showItems(){
   const mine = items.find(i => i.holder === player);
   if (!$('inv').classList.contains('show')) return;
   const bar = mk('i'), name = mk('b', '', player.def.name), most = fullHp(); bar.style.setProperty('--v', Math.min(1, G_.hp/most));
-  $('worn').replaceChildren(name, mk('p', '', `Lv ${G_.level} · Health ${Math.ceil(G_.hp)} / ${most}`), bar, mk('p', '', 'Weapon: ' + (mine?.name || 'None')), mk('p', '', 'Keepsake: ' + (G_.worn || 'None')));
+  $('worn').replaceChildren(name, mk('p', '', `Lv ${G_.level} · Health ${Math.ceil(G_.hp)} / ${most}`), bar, mk('p', '', `Attack ${Math.round(meStats().atk)} · Defense ${Math.round(meStats().def)}`), mk('p', '', `Speed ${Math.round(meStats().spd)} · Luck ${Math.round(meStats().luck)}`), mk('p', '', 'Weapon: ' + (mine?.name || 'None')), mk('p', '', 'Keepsake: ' + (G_.worn || 'None')));
   $('slots').replaceChildren(...BAG.map((n, i) => { const b = mk('button', '', n); b.setAttribute('aria-pressed', i === bagTab); b.addEventListener('click', e => { bagTab = i; showItems(); $('bagList').scrollTop = 0; refocus(e, '#slots button', i); }); return b; }));
   const row = (name, note, on, verbs, who, use, i) => {
     const li = mk('li', on ? 'on' : ''), s = mk('span', '', name), b = mk('button', '', verbs[+on]); s.append(mk('small', '', note)); if (who) s.append(mk('small', '', who));
@@ -1737,28 +1742,30 @@ function regen(dt){
 // ---- the Toy Box panel ----
 const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 let apart = -1;                                  // apart = the toy whose "Take apart" was tapped once
-function statRow(name, species, lv, s = statsOf(species, lv)){
-  const d = mk('div', 'st'), h = mk('b', '', `${name}  Lv ${lv}`), dl = mk('div', 'nums');
-  h.append(typeTag(species), mk('small', '', SPECIES[species].role)); d.append(h);
-  for (const [k, l] of [['hp','Health'],['atk','Attack'],['def','Defense'],['spd','Speed'],['luck','Luck']]){ const c = mk('span', '', l + ' '); c.append(mk('b', '', Math.round(s[k]))); dl.append(c); }
-  d.append(dl, mk('div', 'nums', 'Special: ' + BATTLE_MOVES[SPECIES[species].special].name)); return d;
+let toyPick = 0;                                                // the toy shown large
+function toyTile(i){
+  const o = G_.toys[i], d = SPECIES[o.species], b = mk('button', i === toyPick ? 'on' : ''), im = mk('img'); im.src = PICS[o.species]; im.alt = ''; b.dataset.i = i;
+  b.style.setProperty('--e', typeOf(o.species).color); b.setAttribute('aria-pressed', i === toyPick); b.append(im, d.name, mk('small', '', 'Lv ' + o.level));
+  b.addEventListener('click', e => { toyPick = i; apart = -1; showBox(); refocus(e, `#box [data-i="${i}"]`, 0); }); return b;
+}
+function toyCard(i){                                            // everything about it, and what you can do with it
+  const o = G_.toys[i], d = SPECIES[o.species], s = toyStats(o), m = BATTLE_MOVES[d.special], im = mk('img'), bar = mk('div', 'hpb'), six = mk('div', 'six'), two = mk('div', 'acts2'), inn = G_.party.includes(i), full = !inn && G_.party.length >= PARTY_MAX;
+  im.src = PICS[o.species]; im.alt = ''; bar.style.setProperty('--v', Math.min(1, o.hp/s.hp));
+  six.append(...[`Health ${Math.ceil(o.hp)} / ${Math.round(s.hp)}`, `Attack ${Math.round(s.atk)}`, `Defense ${Math.round(s.def)}`, `Speed ${Math.round(s.spd)}`, `Luck ${Math.round(s.luck)}`].map(x => mk('span', '', x)));
+  const b = mk('button', inn ? 'out' : 'put', inn ? 'Take out of party' : full ? 'Party is full' : 'Add to party'), x = mk('button', 'apart', apart === i ? 'Sure? +' + scrapText(partsOf(o.species)) : 'Take apart');
+  b.disabled = full; b.addEventListener('click', e => { apart = -1; toggleParty(i); refocus(e, '#toyCard button', 0); });
+  x.addEventListener('click', e => { if (apart === i){ apart = -1; toyPick = 0; takeApart(i); } else { apart = i; showBox(); } refocus(e, '#toyCard button', 1); });
+  two.append(b, x); const sp = mk('p', '', `★ ${m.name}: ${m.note}`); $('toyCard').replaceChildren(im, mk('b', '', d.name), mk('p', '', `Lv ${o.level} · ${typeName(o.species)} · ${d.role}`), bar, six, sp, two);
 }
 function showBox(){
-  $('boxT').textContent = `Party ${G_.party.length} / ${PARTY_MAX}`;
-  $('boxMe').replaceChildren(statRow('Nutcrackers', 'nutcracker', G_.level, meStats()), ...(teamText() ? [mk('div', 'nums', teamText())] : []));
-  $('toys').replaceChildren(...G_.toys.map((t, i) => {
-    const li = mk('li'), inn = G_.party.includes(i), b = mk('button', inn ? 'rem' : 'add', inn ? 'Remove' : 'Add');
-    b.disabled = !inn && G_.party.length >= PARTY_MAX; b.setAttribute('aria-label', `${b.textContent} ${SPECIES[t.species].name}, level ${t.level}`);
-    b.addEventListener('click', e => { apart = -1; toggleParty(i); refocus(e, '#toys button', i*2); });
-    const x = mk('button', 'apart', apart === i ? 'Sure?' : 'Take apart'); if (apart === i) x.append(mk('small', '', '+' + scrapText(partsOf(t.species))));
-    x.addEventListener('click', e => { if (apart === i){ apart = -1; takeApart(i); } else { apart = i; showBox(); } refocus(e, '#toys button', i*2+1); });
-    li.append(statRow((inn ? '★ ' : '') + SPECIES[t.species].name, t.species, t.level, toyStats(t)), b, x); return li;
-  }));
-  $('boxEmpty').hidden = G_.toys.length > 0;
+  const n = G_.toys.length; $('boxEmpty').hidden = n > 0; $('boxIn').hidden = !n; if (!n) return;
+  toyPick = Math.min(toyPick, n-1); toyCard(toyPick); const rest = G_.toys.map((_, i) => i).filter(i => !G_.party.includes(i)), at = $('toys').scrollTop;
+  $('partyT').textContent = `Your party  ${G_.party.length} / ${PARTY_MAX}`; $('party').replaceChildren(...Array.from({length:PARTY_MAX}, (_, k) => k < G_.party.length ? toyTile(G_.party[k]) : mk('i', '', 'Empty')));
+  $('teamT').textContent = teamText(); $('restT').textContent = `In the box  ${rest.length}`; $('toys').replaceChildren(...rest.map(toyTile)); $('toys').scrollTop = at;
 }
 function toggleBox(open = !$('box').classList.contains('show')){
   if (open){ toggleShop(false); toggleLessons(false); }
-  if (open){ toggleMenu(false); toggleInv(false); toggleBench(false); } apart = -1; showBox();
+  if (open){ toggleMenu(false); toggleInv(false); toggleBench(false); } apart = -1; toyPick = G_.party[0] || 0; showBox();
   $('box').classList.toggle('show', open); $('toysB').setAttribute('aria-expanded', open);
 }
 function openFile(n, anew){                                    // play a save file, or begin a new game in it (which writes over whatever was there)

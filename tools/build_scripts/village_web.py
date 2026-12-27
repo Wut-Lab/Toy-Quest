@@ -1056,7 +1056,7 @@ r("</style>", """#inv:not(#_){width:min(660px,calc(100vw - 24px));overflow:hidde
 #bagList{height:346px;overflow:hidden auto;touch-action:pan-y;padding-bottom:4px}#items li{min-height:56px}#items li>span{flex:1}#items img,#recipes img{width:46px;height:46px;object-fit:contain;flex:none}#items em{font-style:normal;font-size:13px;font-weight:600;opacity:.65}#items em.ok{color:var(--green);opacity:1}
 #items u{width:24px;height:24px;border-radius:6px;border:2px solid rgba(30,15,5,.35);flex:none}#items strong{font-size:20px;padding-right:8px}#invEmpty:not(:empty){margin:8px 4px 0;font-size:14px}
 @media (max-width:600px){#recipes li:has(button+button) .st:not(#_){flex:1 1 calc(100% - 60px)}#bagIn{grid-template-columns:1fr;gap:12px}#gear:not(#_){display:flex;gap:14px;align-items:center}#inv #me:not(#_){width:110px;height:143px}#worn{flex:1;margin:0}#slots:not(#_){gap:5px}#slots button:not(#_#_#_){font-size:12.5px;border-width:3px}#bagList{height:min(312px,calc(100dvh - 400px))}}
-@media (max-height:460px){#inv:not(#_){top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);max-height:calc(100dvh - 16px);width:min(620px,calc(100vw - 24px))}#inv #me:not(#_){width:110px;height:143px}#bagIn{grid-template-columns:150px 1fr}#worn{font-size:13px;margin-top:4px}#bagList{height:calc(100dvh - 162px)}#slots:not(#_){margin-bottom:9px}#slots button:not(#_#_#_){font-size:13px}}
+@media (max-height:460px){#inv:not(#_){top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);max-height:calc(100dvh - 16px);width:min(620px,calc(100vw - 24px))}#inv #me:not(#_){width:84px;height:109px}#bagIn{grid-template-columns:150px 1fr}#worn{font-size:12.5px;line-height:1.4;margin-top:4px}#bagList{height:calc(100dvh - 162px)}#slots:not(#_){margin-bottom:9px}#slots button:not(#_#_#_){font-size:13px}}
 </style>""")
 r("let bagTab = 0;                                              // 0 = weapons, 1 = keepsakes", "let bagTab = 0; const BAG = ['Weapons', 'Keepsakes', 'Blueprints', 'Materials'];")
 _i = t.index("  $('slots').replaceChildren("); _j2 = t.index("  const row = (name, note, on", _i); t = t[:_i]+"""  if (!$('inv').classList.contains('show')) return;
@@ -1081,6 +1081,38 @@ r("function toggleBench(open", "// nothing to build yet\nfunction noPlans(){ if 
 r("tradeFrom = ''; showBench();\n  $('bench')", "tradeFrom = ''; showBench();\n  $('bench')"); r("b.addEventListener('click', e => { build(s); refocus(e, '#recipes .go', i); }); li.append(b); return li;\n  }));", "b.addEventListener('click', e => { build(s); refocus(e, '#recipes .go', i); }); li.append(b); return li;\n  })); noPlans();")
 r("Beat one to find its instructions, then", "Beat one to get its blueprint, then"); r("scrap and instruction sheets", "scrap and blueprints", 2)
 r("You found instructions: ${", "You found a blueprint: ${")
+# ---- the Toy Box: your party and the others as tiles, and the chosen toy beside them
+r('<h2>Toy Box<span id="boxT"></span></h2>', '<h2>Toy Box</h2>'); r('<div id="boxMe"></div>', ''); r('<ul id="toys"></ul></section>', '<div id="boxIn"><div id="toyCard"></div><div><h3 id="partyT"></h3><div id="party" class="tiles"></div><p id="teamT"></p><h3 id="restT"></h3><div id="toys" class="tiles"></div></div></div></section>')
+r("</style>", """#box:not(#_){width:min(680px,calc(100vw - 24px))}#boxIn{display:grid;grid-template-columns:200px 1fr;gap:18px}#boxIn[hidden]{display:none}#box h3{margin:0 0 7px;font-size:15px;font-weight:600}#teamT{margin:9px 0 0;font-size:13px}#teamT:empty{display:none}#restT:not(#_){margin-top:12px;padding-top:9px;border-top:3px solid var(--rule)}
+.tiles:not(#_){display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px}#toys.tiles{height:236px;overflow:hidden auto;align-content:start;padding-bottom:6px;touch-action:pan-y}#box .tiles button:not(#_#_#_){min-width:0;min-height:98px;padding:4px 1px;font-size:12px;line-height:1.25;font-weight:600}.tiles img{display:block;width:50px;height:50px;object-fit:contain;margin:0 auto}#box .tiles small{display:block;font-size:12px;font-weight:500}.tiles i{display:grid;place-items:center;min-height:98px;border:3px solid var(--rule);border-radius:9px;background:rgba(90,55,20,.07);font-style:normal;font-size:13px;opacity:.7}#box .tiles .on{--e:var(--red)!important}
+#toyCard{display:flex;flex-direction:column;gap:5px;font-size:14px}#toyCard>img{width:100%;height:132px;object-fit:contain;box-sizing:border-box;padding:6px;border:3px solid var(--rule);border-radius:12px;background:#9ec2d6}#toyCard b{font-size:19px;font-weight:600;line-height:1.2}#toyCard p{margin:0}#toyCard .hpb{height:9px;border-radius:5px;background:linear-gradient(#2f9a4c,#2f9a4c) 0/calc(var(--v)*100%) 100% no-repeat var(--rule)}#toyCard .six{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#toyCard .acts2{display:grid;gap:9px;margin-top:auto;padding-top:6px}#toyCard .acts2 button:not(#_#_#_){min-height:44px;padding:4px 8px;font-size:15px}#toyCard .put{--e:var(--green)}#toyCard .out{--e:var(--orange)}#toyCard .apart{--e:var(--red)}
+@media (max-width:600px){#boxIn{grid-template-columns:1fr;gap:12px}#toyCard:not(#_){display:grid;grid-template-columns:112px 1fr;gap:2px 12px;font-size:13px}#toyCard>img:not(#_){height:112px;grid-row:1/6}#toyCard .acts2:not(#_){grid-column:1/3;grid-template-columns:1fr 1fr;margin:0}#toyCard .acts2 button:not(#_#_#_){font-size:13.5px}#toys.tiles:not(#_){height:auto;overflow:visible}.tiles:not(#_){gap:9px 6px}#box .tiles button:not(#_#_#_){font-size:11px;min-height:92px}.tiles i{min-height:92px}}
+@media (max-height:460px){#boxIn:not(#_){grid-template-columns:216px 1fr;gap:14px}#box header{margin-bottom:4px}#toyCard:not(#_){display:grid;grid-template-columns:78px 1fr;gap:2px 9px;font-size:12.5px;align-content:start}#toyCard b{font-size:16px}#toyCard>img:not(#_){height:72px;grid-row:1/4;padding:3px}#toyCard .hpb{align-self:center}#toyCard :is(.six,.six~p,.acts2):not(#_){grid-column:1/3}#toyCard .acts2:not(#_){margin:0}#toys.tiles:not(#_){height:auto;overflow:visible}}
+</style>""")
+_i = t.index("function statRow("); _j2 = t.index("function toggleBox(", _i); t = t[:_i]+"""let toyPick = 0;                                                // the toy shown large
+function toyTile(i){
+  const o = G_.toys[i], d = SPECIES[o.species], b = mk('button', i === toyPick ? 'on' : ''), im = mk('img'); im.src = PICS[o.species]; im.alt = ''; b.dataset.i = i;
+  b.style.setProperty('--e', typeOf(o.species).color); b.setAttribute('aria-pressed', i === toyPick); b.append(im, d.name, mk('small', '', 'Lv ' + o.level));
+  b.addEventListener('click', e => { toyPick = i; apart = -1; showBox(); refocus(e, `#box [data-i="${i}"]`, 0); }); return b;
+}
+function toyCard(i){                                            // everything about it, and what you can do with it
+  const o = G_.toys[i], d = SPECIES[o.species], s = toyStats(o), m = BATTLE_MOVES[d.special], im = mk('img'), bar = mk('div', 'hpb'), six = mk('div', 'six'), two = mk('div', 'acts2'), inn = G_.party.includes(i), full = !inn && G_.party.length >= PARTY_MAX;
+  im.src = PICS[o.species]; im.alt = ''; bar.style.setProperty('--v', Math.min(1, o.hp/s.hp));
+  six.append(...[`Health ${Math.ceil(o.hp)} / ${Math.round(s.hp)}`, `Attack ${Math.round(s.atk)}`, `Defense ${Math.round(s.def)}`, `Speed ${Math.round(s.spd)}`, `Luck ${Math.round(s.luck)}`].map(x => mk('span', '', x)));
+  const b = mk('button', inn ? 'out' : 'put', inn ? 'Take out of party' : full ? 'Party is full' : 'Add to party'), x = mk('button', 'apart', apart === i ? 'Sure? +' + scrapText(partsOf(o.species)) : 'Take apart');
+  b.disabled = full; b.addEventListener('click', e => { apart = -1; toggleParty(i); refocus(e, '#toyCard button', 0); });
+  x.addEventListener('click', e => { if (apart === i){ apart = -1; toyPick = 0; takeApart(i); } else { apart = i; showBox(); } refocus(e, '#toyCard button', 1); });
+  two.append(b, x); const sp = mk('p', '', `\u2605 ${m.name}: ${m.note}`); $('toyCard').replaceChildren(im, mk('b', '', d.name), mk('p', '', `Lv ${o.level} \u00b7 ${typeName(o.species)} \u00b7 ${d.role}`), bar, six, sp, two);
+}
+function showBox(){
+  const n = G_.toys.length; $('boxEmpty').hidden = n > 0; $('boxIn').hidden = !n; if (!n) return;
+  toyPick = Math.min(toyPick, n-1); toyCard(toyPick); const rest = G_.toys.map((_, i) => i).filter(i => !G_.party.includes(i)), at = $('toys').scrollTop;
+  $('partyT').textContent = `Your party  ${G_.party.length} / ${PARTY_MAX}`; $('party').replaceChildren(...Array.from({length:PARTY_MAX}, (_, k) => k < G_.party.length ? toyTile(G_.party[k]) : mk('i', '', 'Empty')));
+  $('teamT').textContent = teamText(); $('restT').textContent = `In the box  ${rest.length}`; $('toys').replaceChildren(...rest.map(toyTile)); $('toys').scrollTop = at;
+}
+"""+t[_j2:]
+r("apart = -1; showBox();\n  $('box')", "apart = -1; toyPick = G_.party[0] || 0; showBox();\n  $('box')")
+r("bar, mk('p', '', 'Weapon: '", "bar, mk('p', '', `Attack ${Math.round(meStats().atk)} \u00b7 Defense ${Math.round(meStats().def)}`), mk('p', '', `Speed ${Math.round(meStats().spd)} \u00b7 Luck ${Math.round(meStats().luck)}`), mk('p', '', 'Weapon: '")
 # ---- on GitHub Pages the models lie next to the page too, as on this computer
 r(r"/^(localhost|127\.0\.0\.1)$/.test(location.hostname);", r"/^(localhost|127\.0\.0\.1|.+\.github\.io)$/.test(location.hostname);")
 # light copies of the models, made by slim_all.ps1

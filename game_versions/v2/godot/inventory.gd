@@ -242,6 +242,8 @@ func _refresh() -> void:
 		who_is.add_child(_label(player.display_name, 20))
 		who_is.add_child(_label("Lv %d      Health %d / %d" % [Game.level, ceili(Game.hp), most], 15))
 		who_is.add_child(Kit.toy_bar(Game.hp, most))
+		var s: Dictionary = Game.my_stats()
+		who_is.add_child(_label("Attack %d    Defense %d\nSpeed %d    Luck %d" % [roundi(s.atk), roundi(s.def), roundi(s.spd), roundi(s.luck)], 15))
 		who_is.add_child(_label("Weapon:  %s" % (held if held else "None"), 16))
 		who_is.add_child(_label("Keepsake:  %s" % (Game.worn if Game.worn else "None"), 16))
 	for i in SECTIONS.size():
