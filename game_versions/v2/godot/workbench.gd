@@ -1,5 +1,5 @@
 extends CanvasLayer
-## The workbench: build toys from an instruction sheet and scrap. "C" (or Workbench in the menu) opens it.
+## The workbench: build toys from a blueprint and scrap; only the blueprints you have are listed. "C" (or Workbench in the menu) opens it.
 ## Click a pile of three or more to trade it for one of another kind. Recipes are in game_state.gd.
 
 const Kit := preload("res://ui_kit.gd")
@@ -67,9 +67,13 @@ func _refresh() -> void:
 	list.add_child(Kit.label("Trade: click a pile of %d or more to swap %d scrap for 1 of another kind." % [Game.TRADE, Game.TRADE] if _from == ""
 			else "Trade %d %s for 1 of which kind?   (Click %s again to cancel.)" % [Game.TRADE, Game.MATERIALS[_from].name, Game.MATERIALS[_from].name], 15))
 	list.add_child(Kit.rule())
+	var any := false
 	for s in Game.SPECIES:
-		if Game.SPECIES[s].has("cost") and Game.findable(s):
+		if Game.sheets.get(s, 0) > 0:
 			list.add_child(_recipe(s))
+			any = true
+	if not any:
+		list.add_child(Kit.label("No blueprints yet. Beat a wild toy to get its blueprint.", 17))
 	panel.reset_size()
 
 
@@ -77,17 +81,17 @@ func _recipe(s: String) -> Control:
 	var info: Dictionary = Game.SPECIES[s]
 	var n: int = Game.sheets.get(s, 0)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(Kit.picture(s, 52))
 	var text := VBoxContainer.new()
 	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	text.add_theme_constant_override("separation", 0)
 	text.add_child(Kit.label("%s   -   %s   -   %s, %s" % [info.name, Game.type_name(s), info.rarity, info.role], 17))
 	var needs: Array = info.cost.keys().map(func(m): return "%s %d/%d" % [Game.MATERIALS[m].name, Game.scrap[m], info.cost[m]])
-	var sheet := "Instructions: %d" % n if n > 0 or s in Game.beaten else "Beat one to find its instructions"
-	text.add_child(Kit.label("%s      %s" % ["   ".join(needs), sheet], 15))
+	text.add_child(Kit.label("%s      Blueprints: %d" % ["   ".join(needs), n], 15))
 	row.add_child(text)
 	if Game.spare_sheet(s):
-		var spare := Kit.block("Recycle sheet\n+1 %s" % Game.MATERIALS[info.cost.keys()[0]].name, 14, Kit.ORANGE)
+		var spare := Kit.block("Recycle one\n+1 %s" % Game.MATERIALS[info.cost.keys()[0]].name, 14, Kit.ORANGE)
 		spare.pressed.connect(Game.salvage_sheet.bind(s))
 		row.add_child(spare)
 	var b := Kit.block("Build", 18, Kit.GREEN)

@@ -73,7 +73,7 @@ const GREEN := Color("23703a")
 const BLUE := Color("2358b0")
 const WOOD := Color("9a5f2c")
 const ORANGE := Color("b56a0c")
-const FACE := Color("eccb96")           ## the bare wood of a letter block
+const FACE := Color("f5dfb4")           ## the bare wood of a letter block
 const GRAIN := Color("3a2413")          ## what is written on it
 const RULE := Color("d9c69c")
 
@@ -182,8 +182,8 @@ static func toy_button(text: String, icon: String, color: Color, key := "", size
 static func paint(b: Button, color: Color, on := false) -> void:
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var edge := color.lerp(RULE, 0.55) if state == "disabled" else color
-		var sb := Wood.new(color if on else FACE.lerp(BOARD, 0.6) if state == "disabled" else FACE.lightened(0.3) if state == "hover" else FACE, edge)
-		sb.grain = 0.35 if state == "disabled" else 0.75 if on else 1.0
+		var sb := Wood.new(color if on else FACE.lerp(BOARD, 0.6) if state == "disabled" else FACE.lightened(0.45) if state == "hover" else FACE, edge)
+		sb.grain = 0.35 if state == "disabled" else 0.75 if on else 0.5
 		sb.down = 3 if state == "pressed" else 0
 		sb.at = Vector2(hash(b.text) % 200, hash(b.text) / 200 % 90)
 		sb.content_margin_left = 13

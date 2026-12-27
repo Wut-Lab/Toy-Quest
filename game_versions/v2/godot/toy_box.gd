@@ -57,7 +57,7 @@ func _refresh() -> void:
 		list.add_child(Kit.label(Game.team_text(), 17))
 	list.add_child(Kit.rule())
 	if Game.toys.is_empty():
-		list.add_child(Kit.label("No toys yet. Beat one to find its instructions, then build it at the Workbench (C).", 18))
+		list.add_child(Kit.label("No toys yet. Beat one to get its blueprint, then build it at the Workbench (C).", 18))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size.y = minf(Game.toys.size() * 84.0, 252.0)

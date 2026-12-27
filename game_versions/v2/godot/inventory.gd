@@ -1,10 +1,9 @@
 extends CanvasLayer
-## The bag, shared by the three nutcrackers. At the top stands the one you're controlling; two slots beside him show the weapon he holds and the keepsake
-## he wears; clicking one lists everything you own that fits it.
-## "I" (or Bag in the menu) opens and closes it; Esc also closes it. The game keeps running.
-## Each weapon has an Equip / Unequip button. Equipping puts the item in the hand of the
-## nutcracker you're controlling, in place of the birdhouse; unequipping brings the birdhouse back.
+## The bag, shared by the three nutcrackers. On the left stands the one you're controlling, with his health, weapon and keepsake.
+## On the right are four sections: weapons, keepsakes, blueprints and materials. "I" (or Bag in the menu) opens and closes it; Esc also closes it.
+## Equipping a weapon puts it in the hand of the nutcracker you're controlling, in place of the birdhouse; unequipping brings the birdhouse back.
 ## Keepsakes (see game_state.gd) are worn by all three together, as they share their level and health.
+## Blueprints and materials are only shown here; the Workbench builds and trades with them.
 
 const Kit := preload("res://ui_kit.gd")
 const INK := Color(0.04, 0.15, 0.2)
@@ -14,11 +13,13 @@ var items: Array[Dictionary] = []     # {name, scene, holder}: holder = the nutc
 var player: Node3D                    # the nutcracker you're controlling
 var panel: PanelContainer
 var list: VBoxContainer
-var slots: VBoxContainer
+var tabs: HBoxContainer
+var who_is: VBoxContainer             # his name, health and what he has on
 var portrait: SubViewport             # draws only him, and only while the bag is open
 var _eye: Camera3D
 var _lamp: SpotLight3D
-var tab := 0                          # 0 = weapons, 1 = keepsakes
+const SECTIONS := ["Weapons", "Keepsakes", "Blueprints", "Materials"]
+var tab := 0                          # which of them is open
 var toast: Label
 var _toast_tween: Tween
 
@@ -31,7 +32,7 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	panel = Kit.toy_board(Kit.BLUE)
-	panel.custom_minimum_size.x = 520
+	panel.custom_minimum_size.x = 800
 	panel.visible = false
 	center.add_child(panel)
 
@@ -46,18 +47,33 @@ func _ready() -> void:
 	var close := _button("Close", 16)
 	close.pressed.connect(toggle)
 	head.add_child(close)
-	var gear := HBoxContainer.new()
-	gear.add_theme_constant_override("separation", 12)
-	gear.add_child(_make_portrait())
-	slots = VBoxContainer.new()
-	slots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slots.add_theme_constant_override("separation", 10)
-	gear.add_child(slots)
-	col.add_child(gear)
-	col.add_child(Kit.rule())
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 20)
+	col.add_child(cols)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 190
+	left.add_theme_constant_override("separation", 10)
+	left.add_child(_make_portrait())
+	who_is = VBoxContainer.new()
+	who_is.add_theme_constant_override("separation", 4)
+	left.add_child(who_is)
+	cols.add_child(left)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 14)
+	cols.add_child(right)
+	tabs = HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	right.add_child(tabs)
+	var scroll := ScrollContainer.new()   # always the same height, so the window stays put when you change sections
+	scroll.custom_minimum_size.y = 330
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(scroll)
 	list = VBoxContainer.new()
-	list.add_theme_constant_override("separation", 10)
-	col.add_child(list)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
 
 	toast = _label("", 20)
 	toast.add_theme_stylebox_override("normal", Kit.note())
@@ -85,6 +101,7 @@ func toggle() -> void:
 		get_node("../Workbench").panel.visible = false
 		get_node("../Shop").panel.visible = false
 		get_node("../Lessons").panel.visible = false
+		_refresh()
 
 
 ## Put back what was in the bag (and in whose hand) when the game was last saved.
@@ -210,7 +227,9 @@ func _refresh() -> void:
 	for who in get_tree().get_nodes_in_group(&"nutcrackers"):
 		who.show_keepsake()               # before _mark, so the portrait sees it
 	_mark()
-	for box in [list, slots]:
+	if not panel.visible:
+		return
+	for box in [list, tabs, who_is]:
 		for c in box.get_children():
 			box.remove_child(c)
 			c.queue_free()
@@ -218,41 +237,104 @@ func _refresh() -> void:
 	for item in items:
 		if item.holder and item.holder == player:
 			held = item.name
-	for i in 2:
-		var on: String = [held, Game.worn][i]
-		var b := _button("%s\n%s" % [["Weapon", "Keepsake"][i], on if on else "None"], 18)
-		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		if i == tab:
-			Kit.paint(b, Kit.BLUE, true)
+	if player:
+		var most: float = Game.my_stats().hp
+		who_is.add_child(_label(player.display_name, 20))
+		who_is.add_child(_label("Lv %d      Health %d / %d" % [Game.level, ceili(Game.hp), most], 15))
+		who_is.add_child(Kit.toy_bar(Game.hp, most))
+		who_is.add_child(_label("Weapon:  %s" % (held if held else "None"), 16))
+		who_is.add_child(_label("Keepsake:  %s" % (Game.worn if Game.worn else "None"), 16))
+	for i in SECTIONS.size():
+		var b := _button(SECTIONS[i], 16)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		Kit.paint(b, Kit.BLUE, i == tab)
 		b.pressed.connect(func() -> void: tab = i; _refresh())
-		slots.add_child(b)
-	if tab == 0:
-		if items.is_empty():
-			list.add_child(_label("No weapons yet. The market stall in the village sells them.", 18))
-		for item in items:
-			var note: String = Game.WEAPONS[item.name].note
-			if item.holder and item.holder != player:
-				note += "  - %s has it" % item.holder.display_name
-			_row(item.name, note, "Unequip" if item.holder and item.holder == player else "Equip", use_item.bind(item))
-	else:
-		if Game.keepsakes.is_empty():
-			list.add_child(_label("No keepsakes yet. The shop at the station sells them.", 18))
-		for n in Game.keepsakes:
-			_row(n, Game.KEEPSAKES[n].note, "Take off" if n == Game.worn else "Wear", Game.wear.bind(n))
+		tabs.add_child(b)
+	match tab:
+		0:
+			for item in items:
+				var note: String = Game.WEAPONS[item.name].note
+				if item.holder and item.holder != player:
+					note += "  - %s has it" % item.holder.display_name
+				_row(item.name, note, "Unequip" if item.holder and item.holder == player else "Equip", use_item.bind(item))
+		1:
+			for n in Game.keepsakes:
+				_row(n, Game.KEEPSAKES[n].note, "Take off" if n == Game.worn else "Wear", Game.wear.bind(n))
+		2:
+			for s in Game.SPECIES:
+				if Game.sheets.get(s, 0) > 0:
+					_blueprint(s)
+		3:
+			for m in Game.MATERIALS:
+				_material(m)
+	if list.get_child_count() == 0:
+		var none := _label(["No weapons yet. The market stall in the village sells them.", "No keepsakes yet. The shop at the station sells them.",
+				"No blueprints yet. Beat a wild toy to get its blueprint."][tab], 17)
+		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		list.add_child(none)
+	elif tab >= 2:
+		list.add_child(_label("Build toys at the Workbench (C)." if tab == 2 else "Trade and build at the Workbench (C).", 15))
 	panel.reset_size()
 
 
-func _row(title: String, note: String, action: String, what: Callable) -> void:
+## A line on a slightly darker strip: a picture if there is one, a name with a note under it, and room at the right.
+func _strip(title: String, note: String, pic := "") -> HBoxContainer:
+	var strip := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.35, 0.22, 0.08, 0.09)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(8)
+	sb.content_margin_left = 12
+	strip.add_theme_stylebox_override("panel", sb)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	var l := _label("%s  (%s)" % [title, note], 18)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(l)
-	var b := _button(action, 18)
-	b.custom_minimum_size.x = 110
+	strip.add_child(row)
+	if pic:
+		row.add_child(Kit.picture(pic, 52))
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.add_theme_constant_override("separation", 0)
+	text.add_child(_label(title, 18))
+	if note:
+		text.add_child(_label(note, 15))
+	row.add_child(text)
+	list.add_child(strip)
+	return row
+
+
+func _row(title: String, note: String, action: String, what: Callable) -> void:
+	var b := _button(action, 17)
+	b.custom_minimum_size.x = 104
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(what)
-	row.add_child(b)
-	list.add_child(row)
+	_strip(title, note).add_child(b)
+
+
+func _blueprint(s: String) -> void:
+	var cost: Dictionary = Game.SPECIES[s].cost
+	var needs: Array = cost.keys().map(func(m): return "%s %d/%d" % [Game.MATERIALS[m].name, Game.scrap[m], cost[m]])
+	var row := _strip("%s   x%d" % [Game.SPECIES[s].name, Game.sheets[s]], "Needs  " + "   ".join(needs), s)
+	var ready := Game.can_build(s)
+	var l := _label("Ready to build" if ready else "Need more", 15)
+	l.add_theme_color_override("font_color", Kit.GREEN if ready else Color(INK, 0.6))
+	row.add_child(l)
+
+
+func _material(m: String) -> void:
+	var row := _strip(Game.MATERIALS[m].name, "")
+	var dot := Panel.new()                # a chip in the material's colour
+	dot.custom_minimum_size = Vector2(26, 26)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Game.MATERIALS[m].color
+	sb.border_color = Game.MATERIALS[m].color.darkened(0.35)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(6)
+	dot.add_theme_stylebox_override("panel", sb)
+	row.add_child(dot)
+	row.move_child(dot, 0)
+	row.add_child(_label(str(Game.scrap[m]), 22))
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -234,7 +234,7 @@ func _choose(anew: bool) -> void:
 	_empty(_files)
 	for n in Game.FILES:
 		var info: Dictionary = Game.file_info(n)
-		var b := _button("File %d\n%s" % [n + 1, info.get("text", "Empty")], _pick.bind(n))
+		var b := _button("File %d\n%s" % [n + 1, info.get("text", "Empty")], _pick.bind(n), Kit.GREEN)
 		b.add_theme_font_size_override("font_size", 20)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_FILL
@@ -442,7 +442,8 @@ func _button(text: String, what: Callable, color := Kit.ORANGE) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var ring := Kit.box(Color(0, 0, 0, 0), 10, 10)
 	ring.border_color = Color(1.0, 0.8, 0.3)
-	ring.set_border_width_all(4)
+	ring.set_border_width_all(3)
+	ring.set_expand_margin_all(4)         # round the outside, so the colour of the edge still shows
 	b.add_theme_stylebox_override("focus", ring)
 	b.pressed.connect(what)
 	return b

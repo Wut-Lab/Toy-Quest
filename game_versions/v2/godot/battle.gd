@@ -546,7 +546,7 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 				await _pause(1.3)
 			for s in loot.sheets:
 				Sound.play("item")
-				message.text = "You found instructions: %s! Build it at the workbench (C)." % Game.SPECIES[s].name
+				message.text = "You found a blueprint: %s! Build it at the workbench (C)." % Game.SPECIES[s].name
 				await _pause(1.9)
 			if Game.level > before:
 				ups.push_front("Level up! Your nutcrackers are now level %d." % Game.level)

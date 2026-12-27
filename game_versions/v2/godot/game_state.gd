@@ -522,11 +522,6 @@ const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
 const FIRST_PATH: Array[String] = ["windup_rat", "train", "bear", "fairy"]
 const SECOND_PATH: Array[String] = ["dove", "goose", "fairy"]
 
-## The workbench only lists what can be found by now (or what you have instructions for).
-func findable(species: String) -> bool:
-	return species in FIRST_PATH or species in SECOND_PATH or sheets.get(species, 0) > 0
-
-
 func roll_wild(second := false) -> String:
 	var draw: Array[String] = []
 	for s in (SECOND_PATH if second else FIRST_PATH):
