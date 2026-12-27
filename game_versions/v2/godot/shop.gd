@@ -22,6 +22,7 @@ var station := false                     # he is at the station's stall, not at 
 var near := false                     # E opens the shop
 var panel: PanelContainer
 var list: VBoxContainer
+var shelf: HBoxContainer              # the goods, side by side
 var card: Button
 var tab := 0
 var shown: Array[String] = ["", "", ""]       # an item's name, "orb" or nothing
@@ -164,10 +165,14 @@ func _refresh() -> void:
 	var title := Kit.label("Station Shop" if station else "Market Stall", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
+	head.add_child(Kit.label("Your gold: %d    " % Game.gold, 18))
 	var close := Kit.block("Close", 16, Kit.RED)
 	close.pressed.connect(toggle)
 	head.add_child(close)
 	list.add_child(head)
+	shelf = HBoxContainer.new()
+	shelf.alignment = BoxContainer.ALIGNMENT_CENTER
+	shelf.add_theme_constant_override("separation", 10)
 	if station:
 		_keepsakes()
 		return
@@ -181,7 +186,7 @@ func _refresh() -> void:
 		b.pressed.connect(func() -> void: tab = i; _refresh())
 		tabs.add_child(b)
 	list.add_child(tabs)
-	list.add_child(Kit.rule())
+	list.add_child(shelf)
 	if tab == 0:
 		var left := items()
 		for n: String in Game.WEAPONS:
@@ -195,20 +200,20 @@ func _refresh() -> void:
 			_offer("XP Orb", note, Game.ORB_PRICE, buy_orb)
 		else:
 			_row("XP Orb", note, "Sold out", false, buy_orb)
-	list.add_child(Kit.label("Your gold: %d      Beat opponents on the path to earn more." % Game.gold, 15))
+	list.add_child(Kit.label("Beat opponents on the path to earn more gold.", 15))
 	panel.reset_size()
 
 
 ## The station's stall: things for the nutcrackers to wear.
 func _keepsakes() -> void:
-	list.add_child(Kit.rule())
+	list.add_child(shelf)
 	for n: String in Game.KEEPSAKES:
 		var k: Dictionary = Game.KEEPSAKES[n]
 		if n in Game.keepsakes:
 			_row(n, k.note, "In your bag", false, buy_keepsake.bind(n))
 		else:
 			_offer(n, k.note, k.price, buy_keepsake.bind(n))
-	list.add_child(Kit.label("Your gold: %d      Your nutcrackers can wear one keepsake at a time." % Game.gold, 15))
+	list.add_child(Kit.label("Your nutcrackers can wear one keepsake at a time.", 15))
 	panel.reset_size()
 
 
@@ -218,19 +223,35 @@ func _offer(title: String, note: String, amount: int, what: Callable) -> void:
 
 
 func _row(title: String, note: String, action: String, on: bool, what: Callable) -> void:
-	var row := HBoxContainer.new()
-	var text := VBoxContainer.new()
-	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text.add_theme_constant_override("separation", 0)
-	text.add_child(Kit.label(title, 19))
-	text.add_child(Kit.label(note, 15))
-	row.add_child(text)
-	var b := Kit.block(action, 17, Kit.GREEN)
-	b.custom_minimum_size = Vector2(140, 48)
+	var strip := PanelContainer.new()
+	strip.custom_minimum_size.x = 146 if station else 172
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.35, 0.22, 0.08, 0.09)
+	sb.set_corner_radius_all(10)
+	sb.set_content_margin_all(9)
+	sb.content_margin_bottom = 13
+	strip.add_theme_stylebox_override("panel", sb)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 3)
+	strip.add_child(col)
+	var pic := Kit.picture(Kit.item(title), 92)
+	pic.modulate.a = 1.0 if on or action.contains("gold") else 0.55      # yours already, or sold out
+	col.add_child(pic)
+	for part in [[title, 18], [note, 14]]:
+		var l := Kit.label(part[0], part[1])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = strip.custom_minimum_size.x - 20      # so that its height is right at once
+		col.add_child(l)
+	var room := Control.new()             # keeps the buttons in one line
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(room)
+	var b := Kit.block(action, 16, Kit.GREEN)
+	b.custom_minimum_size.y = 44
 	b.disabled = not on
 	b.pressed.connect(what)
-	row.add_child(b)
-	list.add_child(row)
+	col.add_child(b)
+	shelf.add_child(strip)
 
 
 func buy_item(n: String) -> void:

@@ -145,16 +145,7 @@ func _card(i: int) -> Control:
 	var col := VBoxContainer.new()
 	col.custom_minimum_size.x = 238
 	col.add_theme_constant_override("separation", 7)
-	var frame := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.62, 0.76, 0.84)
-	sb.border_color = Kit.RULE
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(12)
-	sb.set_content_margin_all(8)
-	frame.add_theme_stylebox_override("panel", sb)
-	frame.add_child(Kit.picture(t.species, 128))
-	col.add_child(frame)
+	col.add_child(Kit.framed(Kit.picture(t.species, 128), 8))
 	col.add_child(Kit.label(info.name, 22))
 	col.add_child(Kit.label("Lv %d   %s   %s" % [t.level, Game.type_name(t.species), info.role], 15))
 	col.add_child(Kit.toy_bar(t.hp, s.hp))

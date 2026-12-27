@@ -49,8 +49,10 @@ func things() -> void:
 	await snap("item_letter", part(kit, "rat_letter"), 0.3); await snap("item_postbox", part(kit, "post_box"), 0.45)
 	for k in ["sword", "scepter", "candy_cane"]: await snap("item_" + k, load("res://%s.tscn" % k).instantiate(), 0.3, 0.6)
 	var all = load("res://keepsakes.glb").instantiate()
-	for k in Game.KEEPSAKES: await snap("item_" + k.to_lower().replace(" ", "_"), part(all, k.replace(" ", "")), PI + 0.4 if k != "Old Ribbon" else 0.4)
+	for k in Game.KEEPSAKES: await snap("item_" + k.to_lower().replace(" ", "_"), part(all, k.replace(" ", "")), {"Worn Key": 2.06, "Music Box": PI + 0.4}.get(k, 0.4))
 	var orb = load("res://xp_orb.tscn").instantiate(); await snap("item_xp_orb", orb, 0.0)
+	# faces for the talks (icons.gd makes the small pictures out of these)
+	await snap("face_howard", idle("nutcracker_mini_guide.glb"), 0.3, 0.0, Rect2i(195, 225, 510, 510)); await snap("face_marbles", idle("friend.glb"), 0.3, 0.0, Rect2i(230, 40, 560, 560))
 
 func idle(file: String) -> Node3D:
 	var m: Node3D = load("res://" + file).instantiate(); var a: AnimationPlayer = m.find_children("*", "AnimationPlayer", true, false)[0]
@@ -68,7 +70,7 @@ func bounds(n: Node3D) -> AABB:
 			var b: AABB = m.global_transform * m.get_aabb(); all = all.merge(b) if any else b; any = true
 	return all
 
-func snap(file: String, n: Node3D, yaw: float, tilt := 0.0) -> void:
+func snap(file: String, n: Node3D, yaw: float, tilt := 0.0, only := Rect2i()) -> void:
 	box.add_child(n); await wait(12)
 	if tilt: n.rotation.z = tilt; await wait(2)
 	var b := bounds(n); var c := b.get_center(); var far := b.size.length() * 0.5 / sin(deg_to_rad(13)) * 1.25; var img: Image
@@ -78,6 +80,7 @@ func snap(file: String, n: Node3D, yaw: float, tilt := 0.0) -> void:
 		if go == 0:
 			var off := Vector2(u.get_center()) - Vector2(500, 500); var per := 2.0 * far * tan(deg_to_rad(13)) / 1000.0
 			c += cam.global_basis.x * off.x * per - cam.global_basis.y * off.y * per; far *= maxf(u.size.x, u.size.y) / 900.0
+	if only.size.x: img = img.get_region(only)
 	img.resize(480, 480, Image.INTERPOLATE_LANCZOS); img.save_webp("res://out/%s.webp" % file, true, 0.86); print("pic ", file, " ", img.get_used_rect().size); n.queue_free(); await wait(1)
 
 # ---------- places, seen in the game itself

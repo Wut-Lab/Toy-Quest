@@ -310,7 +310,7 @@ func _row(title: String, note: String, action: String, what: Callable) -> void:
 	b.custom_minimum_size.x = 104
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(what)
-	_strip(title, note).add_child(b)
+	_strip(title, note, Kit.item(title)).add_child(b)
 
 
 func _blueprint(s: String) -> void:

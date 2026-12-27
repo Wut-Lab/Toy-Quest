@@ -9,6 +9,7 @@ var player: Node3D
 var teacher: Node3D
 var panel: PanelContainer
 var title: Label
+var face: TextureRect                 # who is talking
 var text: Label
 var hint: Label
 var row: HBoxContainer
@@ -24,24 +25,35 @@ func _ready() -> void:
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom)
 	panel = Kit.toy_board(Kit.GREEN)
-	panel.custom_minimum_size.x = 700
+	panel.custom_minimum_size.x = 840
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.visible = false
 	bottom.add_child(panel)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 10)
 	panel.add_child(list)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 16)
+	list.add_child(top)
+	face = Kit.picture("howard", 116)
+	var frame := Kit.framed(face, 3)
+	frame.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(frame)
+	var said := VBoxContainer.new()
+	said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	said.add_theme_constant_override("separation", 8)
+	top.add_child(said)
 	var head := HBoxContainer.new()
 	title = Kit.label("", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	hint = Kit.label("", 15)
 	head.add_child(hint)
-	list.add_child(head)
+	said.add_child(head)
 	text = Kit.label("", 19)
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size.y = 84       # room for the longest one, so the buttons stay put
-	list.add_child(text)
+	said.add_child(text)
 	row = HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	list.add_child(row)
@@ -87,6 +99,10 @@ func pick(i: int) -> void:
 
 func _refresh() -> void:
 	title.text = teacher.line.get_slice(":", 0)
+	var pic := "res://icons/pic_%s.webp" % Kit.item(title.text)
+	face.get_parent().visible = ResourceLoader.exists(pic)
+	if face.get_parent().visible:
+		face.texture = load(pic)
 	text.text = teacher.greet if picked < 0 else teacher.lessons[picked].text
 	var more: int = int(teacher.block.get("needs", 0)) - count(teacher)
 	hint.text = "Hear %d more %s" % [more, teacher.block.hint] if more > 0 else ""

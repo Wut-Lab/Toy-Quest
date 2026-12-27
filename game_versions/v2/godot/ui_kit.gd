@@ -209,6 +209,25 @@ static func picture(of: String, size: float) -> TextureRect:
 	return t
 
 
+## The same for things in a shop or bag, by the name they go by.
+static func item(n: String) -> String:
+	return n.to_lower().replace(" ", "_")
+
+
+## A light-blue frame for a picture.
+static func framed(what: Control, margin := 6) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.62, 0.76, 0.84)
+	sb.border_color = RULE
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(12)
+	sb.set_content_margin_all(margin)
+	p.add_theme_stylebox_override("panel", sb)
+	p.add_child(what)
+	return p
+
+
 ## A health bar for the painted boards.
 static func toy_bar(value: float, most: float) -> ProgressBar:
 	var p := ProgressBar.new()
