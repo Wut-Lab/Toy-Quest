@@ -3,7 +3,7 @@
 // It is up while the village loads. The credits come from credits.py.
 const CREDITS = /*CREDITS*/;
 const Title = {
-  on:true, page:'start', loaded:false, t:0, home:[], anew:false, drawn:0,
+  on:true, over:false, page:'start', loaded:false, t:0, home:[], anew:false, drawn:0,
   init(){
     const el = $('title'), can = document.fullscreenEnabled || document.webkitFullscreenEnabled, touch = document.body.classList.contains('touch');
     this.keysText = touch ? [['Round pad', 'Walk and turn; push far up to run'], ['Jump', 'Jump'], ['Bonk', 'Bonk what is in front of you'], ['Cards', 'Tap Talk, Open, Sit or Switch when they show'], ['Swap', 'Next nutcracker'], ['Drag', 'Look around; pinch to zoom']]
@@ -17,23 +17,27 @@ const Title = {
       if (this.page === 'start' && this.loaded){ Snd.play('click'); this.go('menu'); }
     });
     addEventListener('keydown', e => {                    // nothing gets through to the game underneath
-      if (!this.on) return; e.stopPropagation(); if (e.repeat || !this.loaded || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+      if (!this.on && !this.over) return; e.stopPropagation(); if (e.repeat || !this.loaded || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
       if (this.page === 'start'){ e.preventDefault(); this.go('menu'); }
       else if (e.key === 'Escape') this.go({menu:'start', sure:'files'}[this.page] || 'menu');
       else if (['menu', 'files'].includes(this.page) && ['ArrowUp', 'ArrowDown'].includes(e.key)){ e.preventDefault(); const all = [...$('title').querySelectorAll(this.page === 'menu' ? '#tMenu button' : '#tSlots button:enabled')], at = all.indexOf(document.activeElement); all[(at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); }
     }, true);
     for (const [id, k] of [['tMusic', 'music'], ['tSounds', 'sounds']]) $(id).addEventListener('input', () => { Snd.setVolume(k, $(id).value/100); this.levels(); if (k === 'sounds') Snd.play('gold'); });
+    $('tLooks').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ chooseLooks(+b.value); this.levels(); } });
     const full = $('tFull'); full.parentElement.hidden = !can;
     full.addEventListener('click', () => { const d = document, r = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else Promise.resolve((r.requestFullscreen || r.webkitRequestFullscreen).call(r)).catch(() => {}); });
     for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { full.textContent = document.fullscreenElement || document.webkitFullscreenElement ? 'On' : 'Off'; });
     const b = document.createElement('button'); b.id = 'mainB'; b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Main menu</span>';
     b.addEventListener('click', () => this.open());
-    const q = document.createElement('button'); q.id = 'quitB'; q.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M13 4H5v16h8M10 12h10M16 8l4 4-4 4"/></svg><span>Quit</span>';
-    q.addEventListener('click', () => { this.open(); if (this.on) this.quit(); }); $('menuL').append(b, q);
+    const o = document.createElement('button'); o.id = 'optB'; o.innerHTML = '<svg></svg><span>Options</span>'; o.addEventListener('click', () => this.options());
+    const list = mk('div', 'board'), side = mk('div', 'board'); side.id = 'menuS'; list.append(...$('menuL').children, o, b); $('menuL').append(list, side);
     addEventListener('resize', () => { this.drawn = 0; }); document.body.classList.add('titled'); this.go('start');
   },
-  levels(){ for (const [id, k] of [['tMusic', 'music'], ['tSounds', 'sounds']]){ const v = Math.round(Snd.volume(k)*100); $(id).value = v; $(id).nextElementSibling.textContent = v + '%'; } },
-  go(p){ this.page = p; $('title').dataset.page = p; if (p === 'options') this.levels(); if (p === 'menu') $('tMenu').firstElementChild.focus({preventScroll:true, focusVisible:false}); $('tCred').parentElement.scrollTop = 0; },
+  levels(){ const now = [2, 1, 1, 0][Q.level]; for (const b of $('tLooks').children) b.setAttribute('aria-pressed', +b.value === now);
+    for (const [id, k] of [['tMusic', 'music'], ['tSounds', 'sounds']]){ const v = Math.round(Snd.volume(k)*100); $(id).value = v; $(id).nextElementSibling.textContent = v + '%'; } },
+  options(){ this.over = true; document.body.classList.add('over'); this.go('options'); document.querySelector('#tOptions [data-go]').focus({preventScroll:true, focusVisible:false}); },      // from the game's own menu, over the paused game
+  go(p){ if (this.over && p !== 'options'){ this.over = false; document.body.classList.remove('over'); $('optB').focus({preventScroll:true, focusVisible:false}); return; }
+    this.page = p; $('title').dataset.page = p; if (p === 'options') this.levels(); if (p === 'menu') $('tMenu').firstElementChild.focus({preventScroll:true, focusVisible:false}); $('tCred').parentElement.scrollTop = 0; },
   choose(anew){                                          // the three save files, to play one or to begin anew in it
     this.anew = anew; const list = $('tSlots'), put = (text, small, what, off) => { const b = mk('button', '', text); if (small) b.append(mk('small', '', small)); b.disabled = !!off; b.addEventListener('click', what); list.append(b); };
     list.replaceChildren(); $('tFilesH').textContent = anew ? 'New Game' : 'Pick a file';

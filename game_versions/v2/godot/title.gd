@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## The title screen and the main menu (Play, New Game, Options, Credits, Quit; Play and New Game show the three save files), drawn over the empty village.
-## It opens when the game starts and from "Main menu" in the game's own menu. The credits come from credits.json (credits.py).
+## It opens when the game starts and from "Main menu" in the game's own menu, which also opens the Options page over the paused game. The credits come from credits.json (credits.py).
 
 const Kit := preload("res://ui_kit.gd")
 const TITLE := "Title"                ## placeholder
@@ -11,6 +11,7 @@ static var seen := false              # already past it: starting over goes stra
 static var again := false             # back from the game: straight to the main menu
 
 var page := ""                        # start, menu, files, sure, options, credits ("" = playing)
+var over := false                     # only the Options page is up, over the paused game
 var _cam: Camera3D
 var _root: Control
 var _pages := {}
@@ -24,6 +25,7 @@ var _anew := false                    # picking a file for a new game
 
 func _ready() -> void:
 	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	if not seen:
 		_open.call_deferred()
@@ -68,7 +70,21 @@ func _people(on: bool) -> void:
 			m.visible = on
 
 
+## Options, from the game's own menu. Back leads back to that menu.
+func options_only() -> void:
+	over = true
+	_build()
+	visible = true
+	go("options")
+
+
 func go(to: String) -> void:
+	if over and to != "options":
+		over = false
+		page = ""
+		visible = false
+		_root.queue_free()
+		return
 	page = to
 	for p in _pages:
 		_pages[p].visible = p == to
@@ -144,8 +160,8 @@ func _build() -> void:
 	blink.tween_property(tip, "modulate:a", 1.0, 0.9)
 
 	var menu := _column("menu")
-	for e in [["Play", _choose.bind(false)], ["New Game", _choose.bind(true)], ["Options", go.bind("options")], ["Credits", go.bind("credits")], ["Quit", get_tree().quit]]:
-		var b := _button(e[0], e[1])
+	for e in [["Play", _choose.bind(false), Kit.GREEN], ["New Game", _choose.bind(true), Kit.BLUE], ["Options", go.bind("options"), Kit.ORANGE], ["Credits", go.bind("credits"), Kit.RED], ["Quit", get_tree().quit, Kit.WOOD]]:
+		var b := _button(e[0], e[1], e[2])
 		b.custom_minimum_size = Vector2(260, 58)
 		if e[0] == "Play":
 			b.name = "First"
@@ -175,8 +191,7 @@ func _column(p: String) -> VBoxContainer:
 
 ## A panel with a header, a scrolling body and a way back. Returns the body.
 func _sheet(p: String, head: String, gap := 0.07) -> VBoxContainer:
-	var panel := Kit.panel()
-	panel.add_theme_stylebox_override("panel", Kit.box(Color(0.957, 0.976, 0.988), 16, 22))
+	var panel := Kit.toy_board(Kit.ORANGE)
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.anchor_left = 0.14
 	panel.anchor_right = 0.86
@@ -243,7 +258,7 @@ func _pick(n: int) -> void:
 	row.add_theme_constant_override("separation", 16)
 	_sure.add_child(row)
 	var keep := _button("Keep it", go.bind("files"))
-	var erase := _button("Erase and start", _start.bind(n, true))
+	var erase := _button("Erase and start", _start.bind(n, true), Kit.RED)
 	for b in [keep, erase]:
 		b.custom_minimum_size = Vector2(220, 56)
 		row.add_child(b)
@@ -279,9 +294,9 @@ func _options(body: VBoxContainer) -> void:
 		s.custom_minimum_size = Vector2(300, 40)
 		s.value = Sound.volume(music) * 100.0
 		s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		s.add_theme_stylebox_override("slider", _bar(Color(0.72, 0.8, 0.84)))
-		s.add_theme_stylebox_override("grabber_area", _bar(Color(0.31, 0.84, 1.0)))
-		s.add_theme_stylebox_override("grabber_area_highlight", _bar(Color(0.31, 0.84, 1.0)))
+		s.add_theme_stylebox_override("slider", _bar(Kit.RULE))
+		s.add_theme_stylebox_override("grabber_area", _bar(Kit.BLUE))
+		s.add_theme_stylebox_override("grabber_area_highlight", _bar(Kit.BLUE))
 		for i in ["grabber", "grabber_highlight"]:
 			s.add_theme_icon_override(i, _knob())
 		row.add_child(s)
@@ -293,6 +308,21 @@ func _options(body: VBoxContainer) -> void:
 			n.text = "%d%%" % v
 			if not music:
 				Sound.play("gold"))
+	var looks := _row(body, "Graphics")
+	var quality := get_node("../Quality")
+	var three: Array[Button] = []
+	var mark := func() -> void:
+		for i in 3:
+			Kit.paint(three[i], Kit.BLUE, i == quality.shown())
+	for i in 3:
+		var c := _button(["Low", "Medium", "High"][i], func() -> void: pass)
+		c.custom_minimum_size = Vector2(120, 46)
+		c.pressed.connect(func() -> void:
+			quality.choose(i)
+			mark.call())
+		three.append(c)
+		looks.add_child(c)
+	mark.call()
 	var full := _row(body, "Full screen")
 	var b := _button("On" if Sound.full_screen else "Off", func() -> void: pass)
 	b.custom_minimum_size = Vector2(120, 46)
@@ -300,7 +330,7 @@ func _options(body: VBoxContainer) -> void:
 		Sound.set_full_screen(not Sound.full_screen)
 		b.text = "On" if Sound.full_screen else "Off")
 	full.add_child(b)
-	body.add_child(HSeparator.new())
+	body.add_child(Kit.rule())
 	body.add_child(Kit.label("Controls", 26))
 	for c in CONTROLS:
 		_row(body, c[0]).add_child(Kit.label(c[1], 20))
@@ -310,7 +340,7 @@ func _knob() -> Texture2D:
 	var t := GradientTexture2D.new()
 	t.gradient = Gradient.new()
 	t.gradient.offsets = PackedFloat32Array([0.0, 0.86, 1.0])
-	t.gradient.colors = PackedColorArray([Color(0.08, 0.6, 0.78), Color(0.08, 0.6, 0.78), Color(0.08, 0.6, 0.78, 0.0)])
+	t.gradient.colors = PackedColorArray([Kit.RED, Kit.RED, Color(Kit.RED, 0.0)])
 	t.fill = GradientTexture2D.FILL_RADIAL
 	t.fill_from = Vector2(0.5, 0.5)
 	t.fill_to = Vector2(1.0, 0.5)
@@ -406,11 +436,9 @@ func _light(text: String, size: int) -> Label:
 	return l
 
 
-func _button(text: String, what: Callable) -> Button:
-	var b := Kit.button(text, 24)
+func _button(text: String, what: Callable, color := Kit.ORANGE) -> Button:
+	var b := Kit.block(text, 24, color)
 	b.focus_mode = Control.FOCUS_ALL
-	b.add_theme_color_override("font_focus_color", Kit.INK)
-	b.add_theme_color_override("font_hover_pressed_color", Kit.INK)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var ring := Kit.box(Color(0, 0, 0, 0), 10, 10)
 	ring.border_color = Color(1.0, 0.8, 0.3)

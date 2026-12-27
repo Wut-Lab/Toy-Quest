@@ -35,7 +35,7 @@ def fence(arm, side, gaps, start=LINE, end=END):
         p = g1
 
 names = iter(['Hazel', 'Tock', 'Bramble', 'Pip', 'Maple', 'Figgy', 'Clove', 'Barnaby', 'Juniper', 'Rusk', 'Marzi', 'Alder'])
-lines = iter(["Welcome to the village!", "Mind the rats past the pines.", "I sweep this path every day.", "The lamps never go out here.", "Need parts? Beat a wild toy, then pick Craft in the menu.", "My roof is real pine, you know.",
+lines = iter(["Welcome to the village!", "Mind the rats past the pines.", "I sweep this path every day.", "The lamps never go out here.", "Need parts? Beat a wild toy, then pick Workbench in the menu.", "My roof is real pine, you know.",
     "Those apples are nearly ripe.", "The market stall has something new every day.", "The bushes took me all summer.", "Geese! Always with the geese.", "Lovely evening for a stroll.", "Have you seen my toy train?"])
 walks = {'N': (0, 2), 'E': (1,), 'S': (0, 1), 'W': (2,)}; k = 0; GAP = 1.15
 for n, arm in A.items():
@@ -182,7 +182,7 @@ npcs.append({'name': 'Howard', 'color': 'guide', 'size': 1.0, 'face': 270, 'rout
   'lessons': [      # what his menu offers; 'touch' = the text for a phone
     {'id': 0, 'title': 'Controls', 'text': "Walk with W A S D, and hold Shift to run. Space jumps. E talks, opens doors and bonks. M opens the menu. Drag the mouse to look around.",
      'touch': "Push the stick to walk, and all the way up to run. Drag anywhere else to look around. The buttons jump, bonk, talk and open doors."},
-    {'id': 1, 'title': 'Acquiring Toys', 'text': "Want toys of your own? Beat wild ones on the path. They drop scrap and instructions. Then pick Craft in the menu to build one."},
+    {'id': 1, 'title': 'Acquiring Toys', 'text': "Want toys of your own? Beat wild ones on the path. They drop scrap and instructions. Then pick Workbench in the menu to build one."},
     {'id': 2, 'title': 'Battles', 'text': "Touch a toy to start a battle, or bonk it first for a free hit. Each round, fight or send a toy. Rat soldiers are tougher, but they pay gold for the market stall."}]})
 # and again at the path's end, under a lamp of his own (nobody ever explains how he got there). He explains the types: keep his words in step with BEATS and TEAM in game_state.gd.
 post2 = (72.0, 4.75); lamp2 = (72.35, 5.35)      # just inside the station's fence

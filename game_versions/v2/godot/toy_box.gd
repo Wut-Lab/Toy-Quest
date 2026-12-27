@@ -16,7 +16,7 @@ func _ready() -> void:
 	center.offset_top = 72
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	panel = Kit.panel()
+	panel = Kit.toy_board(Kit.RED)
 	panel.custom_minimum_size.x = 660
 	panel.visible = false
 	center.add_child(panel)
@@ -48,16 +48,16 @@ func _refresh() -> void:
 	var title := Kit.label("Toy Box    Party %d / %d" % [Game.party.size(), Game.PARTY_MAX], 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var close := Kit.button("Close", 16)
+	var close := Kit.block("Close", 16, Kit.RED)
 	close.pressed.connect(toggle)
 	head.add_child(close)
 	list.add_child(head)
 	list.add_child(Kit.label(_line("Nutcrackers", "nutcracker", Game.level, Game.my_stats()), 18))
 	if Game.team_text():
 		list.add_child(Kit.label(Game.team_text(), 17))
-	list.add_child(HSeparator.new())
+	list.add_child(Kit.rule())
 	if Game.toys.is_empty():
-		list.add_child(Kit.label("No toys yet. Beat one to find its instructions, then build it (C).", 18))
+		list.add_child(Kit.label("No toys yet. Beat one to find its instructions, then build it at the Workbench (C).", 18))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size.y = minf(Game.toys.size() * 84.0, 252.0)
@@ -71,12 +71,12 @@ func _refresh() -> void:
 		var l := Kit.label(_line(("★ " if i in Game.party else "") + Game.SPECIES[t.species].name, t.species, t.level, Game.toy_stats(t)), 17)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
-		var b := Kit.button("Remove" if i in Game.party else "Add", 16)
+		var b := Kit.block("Remove" if i in Game.party else "Add", 16, Kit.ORANGE if i in Game.party else Kit.GREEN)
 		b.custom_minimum_size.x = 100
 		b.disabled = not i in Game.party and Game.party.size() >= Game.PARTY_MAX
 		b.pressed.connect(func(): _apart = -1; Game.toggle_party(i))
 		row.add_child(b)
-		var a := Kit.button("Sure?\n+%s" % Game.scrap_text(Game.parts_of(t.species)) if i == _apart else "Take apart", 14)
+		var a := Kit.block("Sure?\n+%s" % Game.scrap_text(Game.parts_of(t.species)) if i == _apart else "Take apart", 14, Kit.RED)
 		a.custom_minimum_size.x = 120
 		a.pressed.connect(_take_apart.bind(i))
 		row.add_child(a)

@@ -57,14 +57,10 @@ const Snd = {
     for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);
     document.addEventListener('visibilitychange', () => { if (this.ctx) document.hidden ? this.ctx.suspend() : this.ctx.resume(); });
     addEventListener('click', e => { if (e.target.closest?.('button')) this.play('click'); }, true);
-    const b = i => $('menuL').children[i], [m, s] = [0, 1].map(i => { const el = document.createElement('button'); el.id = i ? 'soundsB' : 'musicB'; el.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + (i ? '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9a4 4 0 0 1 0 6"/>' : '<circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="16" r="2.5"/><path d="M9.500 18V6l10-2v12"/>') + '</svg><span></span>'; $('menuL').append(el); return el; });
-    const show = this.show = () => { m.lastChild.textContent = 'Music ' + (this.music ? 'on' : 'off'); s.lastChild.textContent = 'Sounds ' + (this.sounds ? 'on' : 'off'); m.setAttribute('aria-pressed', this.music); s.setAttribute('aria-pressed', this.sounds); };
-    const flip = k => () => { this[k] = !this[k]; show(); this.keep(); };
-    m.addEventListener('click', flip('music')); s.addEventListener('click', flip('sounds')); show();
   },
   keep(){ try { localStorage.setItem('nutcracker-sound', JSON.stringify({music:this.music, sounds:this.sounds, musicV:this.musicV, soundsV:this.soundsV})); } catch {} },
   volume(k){ return this[k] ? this[k + 'V'] : 0; },      // set in Options; nothing at all is the same as switched off
-  setVolume(k, v){ this[k] = v > 0; if (v > 0) this[k + 'V'] = v; if (this.ctx){ this.mBus.gain.value = .5*this.musicV; this.fBus.gain.value = .8*this.soundsV; } this.show(); this.keep(); },
+  setVolume(k, v){ this[k] = v > 0; if (v > 0) this[k + 'V'] = v; if (this.ctx){ this.mBus.gain.value = .5*this.musicV; this.fBus.gain.value = .8*this.soundsV; } this.keep(); },
   play(n){ if (this.sounds && this.ctx?.state === 'running'){ this.syn.fx(n, this.fBus); this.played.push(n); if (this.played.length > 60) this.played.shift(); } },
   finale(n){ this.hush = true; this.play(n); },          // the battle is decided: the music makes room for a short tune
   place(p){                                              // the borders have some give, so it doesn't flip back and forth; indoors keeps the last one

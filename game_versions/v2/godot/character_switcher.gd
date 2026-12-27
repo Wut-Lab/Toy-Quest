@@ -6,6 +6,8 @@ extends Node3D
 
 signal switched(player: Node3D)       ## sent whenever another nutcracker takes over (and once at the start)
 
+const Kit := preload("res://ui_kit.gd")
+
 @export var players: Array[NodePath] = [^"Player", ^"RedPlayer", ^"BluePlayer"]
 @export var camera_rig_path: NodePath = ^"CameraRig"
 @export var switch_range := 1.2      ## metres between centres (they bump at 0.7)
@@ -29,26 +31,9 @@ func _build_card() -> void:
 	layer.add_child(card)
 
 
-## The little glowing card, also used by talk.gd.
+## The little block that says what you can do here, also used by talk.gd, doors.gd, benches.gd and shop.gd.
 static func make_card(text: String) -> Button:
-	var c := Button.new()
-	c.text = text
-	c.focus_mode = Control.FOCUS_NONE
-	c.add_theme_font_size_override("font_size", 22)
-	c.add_theme_color_override("font_color", Color(0.04, 0.15, 0.2))
-	c.add_theme_color_override("font_hover_color", Color(0.04, 0.15, 0.2))
-	c.add_theme_color_override("font_pressed_color", Color(0.04, 0.15, 0.2))
-	for state in ["normal", "hover", "pressed"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.96, 0.99, 1.0, 0.92) if state != "hover" else Color(0.82, 0.96, 1.0, 0.95)
-		sb.border_color = Color(0.31, 0.84, 1.0)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(10)
-		sb.content_margin_left = 14; sb.content_margin_right = 14
-		sb.content_margin_top = 6; sb.content_margin_bottom = 6
-		sb.shadow_color = Color(0.31, 0.84, 1.0, 0.45)
-		sb.shadow_size = 8
-		c.add_theme_stylebox_override(state, sb)
+	var c := Kit.block(text, 22, Kit.GREEN)
 	c.visible = false
 	return c
 
@@ -82,12 +67,16 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode in [KEY_TAB, KEY_Q]:
-			active = (active + 1) % players.size()
-			_apply()
+			next()
 			get_viewport().set_input_as_handled()
 		elif event.physical_keycode == KEY_F and nearby:
 			_switch_to_nearby()
 			get_viewport().set_input_as_handled()
+
+
+func next() -> void:
+	active = (active + 1) % players.size()
+	_apply()
 
 
 func _switch_to_nearby() -> void:

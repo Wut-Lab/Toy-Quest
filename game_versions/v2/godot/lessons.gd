@@ -23,7 +23,7 @@ func _ready() -> void:
 	bottom.alignment = BoxContainer.ALIGNMENT_END
 	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bottom)
-	panel = Kit.panel()
+	panel = Kit.toy_board(Kit.GREEN)
 	panel.custom_minimum_size.x = 700
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	panel.visible = false
@@ -96,13 +96,12 @@ func _refresh() -> void:
 	for i in teacher.lessons.size():
 		var b := _button(teacher.lessons[i].title + ("  ✓" if int(teacher.lessons[i].get("id", -1)) in Game.heard else ""), pick.bind(i))
 		if i == picked:
-			b.add_theme_stylebox_override("normal", b.get_theme_stylebox("pressed"))
-			b.add_theme_stylebox_override("hover", b.get_theme_stylebox("pressed"))
+			Kit.paint(b, Kit.GREEN, true)
 	_button(teacher.leave, close)
 
 
 func _button(label: String, what: Callable) -> Button:
-	var b := Kit.button(label, 18)
+	var b := Kit.block(label, 18, Kit.GREEN)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(what)
 	row.add_child(b)

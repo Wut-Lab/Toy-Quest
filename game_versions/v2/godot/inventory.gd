@@ -6,6 +6,7 @@ extends CanvasLayer
 ## nutcracker you're controlling, in place of the birdhouse; unequipping brings the birdhouse back.
 ## Keepsakes (see game_state.gd) are worn by all three together, as they share their level and health.
 
+const Kit := preload("res://ui_kit.gd")
 const INK := Color(0.04, 0.15, 0.2)
 const LINE := Color(0.31, 0.84, 1.0)
 
@@ -29,9 +30,8 @@ func _ready() -> void:
 	center.offset_top = 16
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	panel = PanelContainer.new()
+	panel = Kit.toy_board(Kit.BLUE)
 	panel.custom_minimum_size.x = 520
-	panel.add_theme_stylebox_override("panel", _box(Color(0.96, 0.98, 0.99, 0.93), 16, 18))
 	panel.visible = false
 	center.add_child(panel)
 
@@ -54,13 +54,13 @@ func _ready() -> void:
 	slots.add_theme_constant_override("separation", 10)
 	gear.add_child(slots)
 	col.add_child(gear)
-	col.add_child(HSeparator.new())
+	col.add_child(Kit.rule())
 	list = VBoxContainer.new()
 	list.add_theme_constant_override("separation", 10)
 	col.add_child(list)
 
 	toast = _label("", 20)
-	toast.add_theme_stylebox_override("normal", _box(Color(0.96, 0.99, 1.0, 0.92), 10, 10))
+	toast.add_theme_stylebox_override("normal", Kit.note())
 	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 40)
 	toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	toast.modulate.a = 0.0
@@ -144,7 +144,10 @@ const ME := 1 << 9                    ## the render layer only the shown nutcrac
 
 func _make_portrait() -> Control:
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _box(Color(0.62, 0.76, 0.84), 12, 2))
+	var back := _box(Color(0.62, 0.76, 0.84), 12, 3)
+	back.border_color = Kit.RULE
+	back.set_border_width_all(3)
+	frame.add_theme_stylebox_override("panel", back)
 	var view := SubViewportContainer.new()
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(view)
@@ -220,8 +223,7 @@ func _refresh() -> void:
 		var b := _button("%s\n%s" % [["Weapon", "Keepsake"][i], on if on else "None"], 18)
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		if i == tab:
-			for state in ["normal", "hover"]:
-				b.add_theme_stylebox_override(state, b.get_theme_stylebox("pressed"))
+			Kit.paint(b, Kit.BLUE, true)
 		b.pressed.connect(func() -> void: tab = i; _refresh())
 		slots.add_child(b)
 	if tab == 0:
@@ -258,6 +260,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.physical_keycode == KEY_I or (event.physical_keycode == KEY_ESCAPE and panel.visible):
 			toggle()
 			get_viewport().set_input_as_handled()
+		elif panel.visible and event.physical_keycode in [KEY_TAB, KEY_Q]:      # the game is paused, but the next nutcracker can still step up
+			get_parent().next()
+			get_viewport().set_input_as_handled()
 
 
 func _label(text: String, size: int) -> Label:
@@ -269,16 +274,7 @@ func _label(text: String, size: int) -> Label:
 
 
 func _button(text: String, size: int) -> Button:
-	var b := Button.new()
-	b.text = text
-	b.focus_mode = Control.FOCUS_NONE
-	b.add_theme_font_size_override("font_size", size)
-	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
-		b.add_theme_color_override(c, INK)
-	b.add_theme_stylebox_override("normal", _box(Color(0.96, 0.99, 1.0, 0.9), 10, 10))
-	b.add_theme_stylebox_override("hover", _box(Color(0.82, 0.96, 1.0, 0.95), 10, 10))
-	b.add_theme_stylebox_override("pressed", _box(Color(0.75, 0.94, 1.0), 10, 10))
-	return b
+	return Kit.block(text, size, Kit.BLUE)
 
 
 func _box(color: Color, radius: int, margin: int) -> StyleBoxFlat:

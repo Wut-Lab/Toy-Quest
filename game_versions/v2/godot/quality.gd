@@ -1,10 +1,13 @@
 extends Node
 ## Keeps the game smooth on slower computers. When the picture stays below about 48 frames a second, it steps the
 ## graphics down one level at a time (fewer pixels, simpler shadows). If a step doesn't help, it is taken back.
+## That stops as soon as the player picks Low, Medium or High in Options.
 
 const WINDOW := 2.0                   ## seconds measured at a time
 const SCALE := [1.0, 0.85, 0.7, 0.55]       ## share of the pixels drawn, each way, per level
 const SHADOWS := [36.0, 30.0, 24.0, 18.0]   ## metres at which the sun's shadows end
+
+const CHOICES := [3, 1, 0]            ## the level behind Low, Medium and High
 
 static var level := 0                 # kept when the game starts over
 static var settled := false           # a step brought nothing: leave it alone
@@ -15,8 +18,23 @@ var _before := 0.0                    # seconds per frame before the last step (
 
 
 func _ready() -> void:
+	if Sound.graphics >= 0:
+		level = CHOICES[Sound.graphics]
+		settled = true
 	if level:
 		_apply()
+
+
+func choose(which: int) -> void:
+	Sound.set_graphics(which)
+	level = CHOICES[which]
+	settled = true
+	_apply()
+
+
+## Low 0, Medium 1 or High 2: what it looks like right now.
+func shown() -> int:
+	return [2, 1, 1, 0][level]
 
 
 func _process(delta: float) -> void:

@@ -2,6 +2,7 @@ extends Node
 ## Come up to a mini nutcracker and the action key (E) becomes "Talk": a card shows above its head,
 ## and pressing E (or clicking the card) makes it say its line in a speech bubble.
 
+const Kit := preload("res://ui_kit.gd")
 const Switcher := preload("res://character_switcher.gd")
 const BUBBLE_WIDTH := 340.0           ## speech wraps at this many pixels
 
@@ -23,7 +24,11 @@ func _ready() -> void:
 	card.pressed.connect(talk)
 	layer.add_child(card)
 	for m in get_tree().get_nodes_in_group(&"minis"):
-		var b: Button = Switcher.make_card("")
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.visible = false
+		b.add_theme_color_override("font_color", Kit.GRAIN)
+		b.add_theme_stylebox_override("normal", Kit.note())
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_theme_font_size_override("font_size", 22)
 		layer.add_child(b)

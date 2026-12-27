@@ -636,7 +636,7 @@ func _pause_room(on: bool) -> void:
 	for n in _hidden:
 		if not is_instance_valid(n):
 			continue
-		n.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+		n.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_ALWAYS if n.name in [&"Menu", &"Inventory", &"ToyBox", &"Workbench"] else Node.PROCESS_MODE_INHERIT      # (these work while the game is paused)
 		if "visible" in n:
 			n.visible = not on
 	if on:
@@ -714,7 +714,7 @@ func _build_ui() -> void:
 	for b: VBoxContainer in [left, right]:
 		b.add_theme_constant_override("separation", 8)
 
-	var bottom := Kit.panel()
+	var bottom := Kit.toy_board(Kit.RED)
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	bottom.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -734,7 +734,7 @@ func _build_ui() -> void:
 		grid.add_theme_constant_override(s, 10)
 	col.add_child(grid)
 	for i in 4:
-		var b := Kit.button("", 18)
+		var b := Kit.block("", 18)
 		b.pressed.connect(choose.bind(i))
 		grid.add_child(b)
 		buttons.append(b)
@@ -742,7 +742,8 @@ func _build_ui() -> void:
 
 ## Leaders get a full card; toys a slim one.
 func _make_card(f: Dictionary, parent: Control) -> void:
-	var p := Kit.panel()
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Kit.note(Kit.BLUE if parent == left else Kit.RED, 14 if f.leader else 9))
 	var col := VBoxContainer.new()
 	p.add_child(col)
 	f.card = {"title": Kit.label("", 20 if f.leader else 15), "bar": Kit.bar(), "num": Kit.label("", 16), "tags": Kit.label("", 13)}
@@ -751,7 +752,6 @@ func _make_card(f: Dictionary, parent: Control) -> void:
 		for k in ["title", "bar", "num"]:
 			col.add_child(f.card[k])
 	else:
-		p.add_theme_stylebox_override("panel", Kit.box(Color(0.96, 0.98, 0.99, 0.93), 10, 8))
 		f.card.bar.custom_minimum_size = Vector2(240, 10)
 		var row := HBoxContainer.new()
 		f.card.title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -805,19 +805,19 @@ func _menu(which: String, who := {}) -> void:
 			var m: Dictionary = Game.MOVES[ids[i]]
 			var left_to_go := Game.ready_in(who, ids[i])
 			var note: String = m.note if left_to_go == 0 else "winding up: %d round%s" % [left_to_go, "" if left_to_go == 1 else "s"]
-			_button(i, "%d  %s%s\n%s" % [i + 1, "★ " if m.has("rest") else "", m.name, note], ids[i], left_to_go == 0)
+			_button(i, "%d  %s%s\n%s" % [i + 1, "★ " if m.has("rest") else "", m.name, note], ids[i], left_to_go == 0, Kit.ORANGE if m.has("rest") else Kit.RED)
 		_button(3, "4  Back", "back", true)
 		return
 	if which == "toys":
 		for i in 3:
 			var has := i < my_toys.size()
-			_button(i, "%s  %s\n%s" % [i + 1, my_toys[i].name, _odds(my_toys[i]) if my_toys[i].down == 0 else "in pieces"] if has else "%d  (empty)" % (i + 1), str(i), has and my_toys[i].hp > 0.0 and my_toys[i].down == 0)
+			_button(i, "%s  %s\n%s" % [i + 1, my_toys[i].name, _odds(my_toys[i]) if my_toys[i].down == 0 else "in pieces"] if has else "%d  (empty)" % (i + 1), str(i), has and my_toys[i].hp > 0.0 and my_toys[i].down == 0, Game.MATERIALS[Game.SPECIES[my_toys[i].species].type].color if has else Kit.WOOD)
 		_button(3, "4  Back", "back", true)
 		return
 	var fit := my_toys.any(func(f): return f.hp > 0.0 and f.down == 0)
-	_button(0, "1  Fight", "fight", true)
-	_button(1, "2  Toys" if not my_toys.is_empty() else "2  No toys yet", "toys", fit)
-	_button(2, "3  Run", "run", true)
+	_button(0, "1  Fight", "fight", true, Kit.RED)
+	_button(1, "2  Toys" if not my_toys.is_empty() else "2  No toys yet", "toys", fit, Kit.BLUE)
+	_button(2, "3  Run", "run", true, Kit.ORANGE)
 
 
 ## A toy's type, and how it does against the one who is up now.
@@ -826,8 +826,9 @@ func _odds(f: Dictionary) -> String:
 	return Game.type_name(f.species) + (", strong here" if Game.beats(f.species, them) else ", weak here" if Game.beats(them, f.species) else "")
 
 
-func _button(i: int, text: String, action: String, on: bool) -> void:
+func _button(i: int, text: String, action: String, on: bool, color := Kit.WOOD) -> void:
 	buttons[i].text = text
+	Kit.paint(buttons[i], color)
 	buttons[i].disabled = not on
 	actions[i] = action
 
@@ -835,7 +836,10 @@ func _button(i: int, text: String, action: String, on: bool) -> void:
 func choose(i: int) -> void:
 	if _waiting and not buttons[i].disabled:
 		_waiting = false
-		chosen.emit(actions[i])
+		var action := actions[i]
+		Kit.tap(buttons[i])
+		await get_tree().create_timer(0.09, false).timeout      # time to see the block go down
+		chosen.emit(action)
 
 
 func _unhandled_input(event: InputEvent) -> void:

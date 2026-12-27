@@ -1,7 +1,7 @@
 extends Node
 ## Music and sound effects (autoload "Sound"). Everything in audio\ is made by tools\build_scripts\music.py.
 ## Each kind of place has its own tune; it fades over as you walk from one to the next, and picks up where it left off
-## when you come back. Battles always start theirs from the top. Music and sounds each have a switch in the menu.
+## when you come back. Battles always start theirs from the top. Options sets how loud the music and the sounds are.
 
 const SETTINGS := "user://sound.cfg"
 const SONGS: Array[String] = ["town", "station", "path", "battle"]
@@ -12,9 +12,10 @@ const STEP := 0.47                    ## metres walked between two footsteps
 
 var music_on := true
 var sounds_on := true
-var music_volume := 1.0               # set in Options; the switches in the menu leave them as they are
+var music_volume := 1.0               # set in Options
 var sounds_volume := 1.0
 var full_screen := false
+var graphics := -1                    # low 0, medium 1, high 2; -1 = not chosen: quality.gd finds out by itself
 var menu := false                     # the title screen or main menu is up: it plays the paths' tune
 var now := ""                         # the tune for where you are
 var hush := false                     # the battle is decided: no music until it is over
@@ -30,12 +31,14 @@ var _whistle := 0.0
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS      # the music plays on while the Menu pauses the game
 	var c := ConfigFile.new()
 	if c.load(SETTINGS) == OK:
 		music_on = c.get_value("sound", "music", true)
 		sounds_on = c.get_value("sound", "sounds", true)
 		music_volume = c.get_value("sound", "music_volume", 1.0)
 		sounds_volume = c.get_value("sound", "sounds_volume", 1.0)
+		graphics = c.get_value("screen", "graphics", -1)
 		if c.get_value("screen", "full", false) and DisplayServer.get_name() != "headless":
 			_fill_screen.call_deferred(true)
 	for s in SONGS:
@@ -71,14 +74,6 @@ func finale(sound: String) -> void:
 	play(sound)
 
 
-func switch(music: bool) -> void:
-	if music:
-		music_on = not music_on
-	else:
-		sounds_on = not sounds_on
-	_save()
-
-
 ## 0 to 1. Nothing at all is the same as switched off.
 func volume(music: bool) -> float:
 	return (music_volume if music_on else 0.0) if music else (sounds_volume if sounds_on else 0.0)
@@ -91,6 +86,11 @@ func set_volume(music: bool, to: float) -> void:
 	else:
 		sounds_on = to > 0.0
 		sounds_volume = to if to > 0.0 else sounds_volume
+	_save()
+
+
+func set_graphics(to: int) -> void:
+	graphics = to
 	_save()
 
 
@@ -112,6 +112,7 @@ func _save() -> void:
 	c.set_value("sound", "music_volume", music_volume)
 	c.set_value("sound", "sounds_volume", sounds_volume)
 	c.set_value("screen", "full", full_screen)
+	c.set_value("screen", "graphics", graphics)
 	c.save(SETTINGS)
 
 

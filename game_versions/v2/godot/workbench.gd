@@ -1,5 +1,5 @@
 extends CanvasLayer
-## The workbench: build toys from an instruction sheet and scrap. "C" (or Craft in the menu) opens it.
+## The workbench: build toys from an instruction sheet and scrap. "C" (or Workbench in the menu) opens it.
 ## Click a pile of three or more to trade it for one of another kind. Recipes are in game_state.gd.
 
 const Kit := preload("res://ui_kit.gd")
@@ -16,7 +16,7 @@ func _ready() -> void:
 	center.offset_top = 72
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	panel = Kit.panel()
+	panel = Kit.toy_board(Kit.GREEN)
 	panel.custom_minimum_size.x = 660
 	panel.visible = false
 	center.add_child(panel)
@@ -48,7 +48,7 @@ func _refresh() -> void:
 	var title := Kit.label("Workbench", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var close := Kit.button("Close", 16)
+	var close := Kit.block("Close", 16, Kit.GREEN)
 	close.pressed.connect(toggle)
 	head.add_child(close)
 	list.add_child(head)
@@ -56,23 +56,17 @@ func _refresh() -> void:
 	var piles := HBoxContainer.new()
 	piles.add_theme_constant_override("separation", 8)
 	for m in Game.MATERIALS:
-		var b := Kit.button("%s  %d" % [Game.MATERIALS[m].name, Game.scrap[m]], 18)
+		var b := Kit.block("%s  %d" % [Game.MATERIALS[m].name, Game.scrap[m]], 18)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.disabled = _from == "" and Game.scrap[m] < Game.TRADE
-		for state in ["normal", "hover", "pressed", "disabled"]:      # a stripe in the material's colour
-			var sb: StyleBoxFlat = b.get_theme_stylebox(state).duplicate()
-			sb.border_color = Game.MATERIALS[m].color
-			sb.border_width_bottom = 7
-			if m == _from:
-				sb.bg_color = Color(0.75, 0.94, 1.0)
-			b.add_theme_stylebox_override(state, sb)
-		b.add_theme_color_override("font_disabled_color", Kit.INK)
+		Kit.paint(b, Game.MATERIALS[m].color, m == _from)      # edges in the material's colour
+		b.add_theme_color_override("font_disabled_color", Kit.GRAIN)
 		b.pressed.connect(_pile.bind(m))
 		piles.add_child(b)
 	list.add_child(piles)
 	list.add_child(Kit.label("Trade: click a pile of %d or more to swap %d scrap for 1 of another kind." % [Game.TRADE, Game.TRADE] if _from == ""
 			else "Trade %d %s for 1 of which kind?   (Click %s again to cancel.)" % [Game.TRADE, Game.MATERIALS[_from].name, Game.MATERIALS[_from].name], 15))
-	list.add_child(HSeparator.new())
+	list.add_child(Kit.rule())
 	for s in Game.SPECIES:
 		if Game.SPECIES[s].has("cost") and Game.findable(s):
 			list.add_child(_recipe(s))
@@ -93,10 +87,10 @@ func _recipe(s: String) -> Control:
 	text.add_child(Kit.label("%s      %s" % ["   ".join(needs), sheet], 15))
 	row.add_child(text)
 	if Game.spare_sheet(s):
-		var spare := Kit.button("Recycle sheet\n+1 %s" % Game.MATERIALS[info.cost.keys()[0]].name, 14)
+		var spare := Kit.block("Recycle sheet\n+1 %s" % Game.MATERIALS[info.cost.keys()[0]].name, 14, Kit.ORANGE)
 		spare.pressed.connect(Game.salvage_sheet.bind(s))
 		row.add_child(spare)
-	var b := Kit.button("Build", 18)
+	var b := Kit.block("Build", 18, Kit.GREEN)
 	b.custom_minimum_size = Vector2(100, 48)
 	b.disabled = not Game.can_build(s)
 	b.pressed.connect(_build.bind(s))

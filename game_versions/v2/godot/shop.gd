@@ -37,7 +37,7 @@ func _ready() -> void:
 	center.offset_top = 72
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
-	panel = Kit.panel()
+	panel = Kit.toy_board(Kit.RED)
 	panel.custom_minimum_size.x = 560
 	panel.visible = false
 	center.add_child(panel)
@@ -164,7 +164,7 @@ func _refresh() -> void:
 	var title := Kit.label("Station Shop" if station else "Market Stall", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var close := Kit.button("Close", 16)
+	var close := Kit.block("Close", 16, Kit.RED)
 	close.pressed.connect(toggle)
 	head.add_child(close)
 	list.add_child(head)
@@ -174,15 +174,14 @@ func _refresh() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	for i in TABS.size():
-		var b := Kit.button(TABS[i], 18)
+		var b := Kit.block(TABS[i], 18, Kit.BLUE)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if i == tab:
-			b.add_theme_stylebox_override("normal", b.get_theme_stylebox("pressed"))
-			b.add_theme_stylebox_override("hover", b.get_theme_stylebox("pressed"))
+			Kit.paint(b, Kit.BLUE, true)
 		b.pressed.connect(func() -> void: tab = i; _refresh())
 		tabs.add_child(b)
 	list.add_child(tabs)
-	list.add_child(HSeparator.new())
+	list.add_child(Kit.rule())
 	if tab == 0:
 		var left := items()
 		for n: String in Game.WEAPONS:
@@ -202,7 +201,7 @@ func _refresh() -> void:
 
 ## The station's stall: things for the nutcrackers to wear.
 func _keepsakes() -> void:
-	list.add_child(HSeparator.new())
+	list.add_child(Kit.rule())
 	for n: String in Game.KEEPSAKES:
 		var k: Dictionary = Game.KEEPSAKES[n]
 		if n in Game.keepsakes:
@@ -226,7 +225,7 @@ func _row(title: String, note: String, action: String, on: bool, what: Callable)
 	text.add_child(Kit.label(title, 19))
 	text.add_child(Kit.label(note, 15))
 	row.add_child(text)
-	var b := Kit.button(action, 17)
+	var b := Kit.block(action, 17, Kit.GREEN)
 	b.custom_minimum_size = Vector2(140, 48)
 	b.disabled = not on
 	b.pressed.connect(what)
