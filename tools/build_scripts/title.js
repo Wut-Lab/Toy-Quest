@@ -3,7 +3,7 @@
 // It is up while the village loads. The credits come from credits.py.
 const CREDITS = /*CREDITS*/;
 const Title = {
-  on:true, over:false, page:'start', loaded:false, t:0, home:[], anew:false, drawn:0,
+  on:true, over:false, page:'start', loaded:false, t:0, anew:false, drawn:0,
   init(){
     const el = $('title'), can = document.fullscreenEnabled || document.webkitFullscreenEnabled, touch = document.body.classList.contains('touch');
     this.keysText = touch ? [['Round pad', 'Walk and turn; push far up to run'], ['Jump', 'Jump'], ['Bonk', 'Bonk what is in front of you'], ['Cards', 'Tap Talk, Open, Sit or Switch when they show'], ['Swap', 'Next nutcracker'], ['Drag', 'Look around; pinch to zoom']]
@@ -60,9 +60,9 @@ const Title = {
     this.loaded = true; $('title').classList.add('loaded'); $('lt').textContent = document.body.classList.contains('touch') ? 'Tap to start' : 'Press any key'; if (skip && Save.ok){ openFile(file, false); this.play(); }
   },
   play(){ if (!this.loaded) return; this.on = false; document.body.classList.remove('titled'); keys.clear(); cam.y = null; cam.now = undefined; setLens(); cv.focus({preventScroll:true}); },
-  open(){                                                // from the game's menu: everybody back to the square
-    if (G_.inBattle || doorRun || seatRun) return; toggleMenu(false); saveGame(); hopOff(player);
-    chars.forEach((c, i) => { c.root.position.copy(this.home[i][0]); c.heading = c.model.rotation.y = this.home[i][1]; c.kx = c.kz = c.vy = 0; }); cam.yaw = 0; cam.peek = null;
+  open(){                                                // from the game's menu: everybody back to where a game begins
+    if (G_.inBattle || doorRun || seatRun) return; toggleMenu(false); saveGame();
+    atStart(); updateWho();
     this.on = true; this.drawn = 0; document.body.classList.add('titled'); this.go('menu');
   },
   get still(){ return this.on && this.drawn > 3 && this.page !== 'start' && this.page !== 'menu'; },      // a page covers the view: nothing to draw

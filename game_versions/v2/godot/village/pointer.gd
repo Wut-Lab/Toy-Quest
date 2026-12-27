@@ -1,14 +1,18 @@
 extends CanvasLayer
 ## Shows new players where to go at the station until the second path is open: the letter floats over whoever comes next
-## in the rat soldiers' story (later on the parcel floats over Post, while you carry it), and a small line under the Menu button says what to do, with an arrow that points the way.
+## in the rat soldiers' story (later on the parcel floats over Post, while you carry it, and the mail over whoever is next on his rounds), and a small line under the Menu button says what to do, with an arrow that points the way.
 ## The words and places are in the map (layout.py). The web page has the same in showGoal().
 
 const Map := preload("res://village/village_map.gd")
 const Kit := preload("res://ui_kit.gd")
 const PANELS: Array[String] = ["Menu", "Inventory", "ToyBox", "Workbench", "Shop", "Lessons"]      ## the line makes room for these
 
+const INDOORS := 150.0                ## from this x on he is inside a house
+
+var orders: Node                      ## orders.gd
 var letter: Node3D                    ## the letter and the parcel; the village hands them over
 var parcel: Node3D
+var mail: Node3D                      ## a letter of Post's rounds
 var mark := Node3D.new()
 var line: PanelContainer
 var words: Label
@@ -19,6 +23,7 @@ func _ready() -> void:
 	layer = 2
 	mark.add_child(letter)
 	mark.add_child(parcel)
+	mark.add_child(mail)
 	parcel.scale = Vector3.ONE * 1.5
 	parcel.position.y = -0.2              # it stands on its bottom, the letter hangs by its middle
 	mark.visible = false
@@ -50,26 +55,32 @@ func _process(_delta: float) -> void:
 	var o: Dictionary = Map.data.orders
 	var room := get_tree().current_scene
 	var cam := get_viewport().get_camera_3d()
-	var on: bool = (Game.orders < 2 or Game.parcel) and not Game.in_battle and room != null and cam != null
+	var story: bool = Game.orders < 2 or Game.parcel
+	var on: bool = (story or Game.mail or orders.mail_waits()) and not Game.in_battle and room != null and cam != null
 	var p := Vector3.ZERO
 	if on:
 		p = room.get_node(room.players[room.active]).global_position
-		on = p.x > o.near
-	line.visible = on and not o.goals.is_empty() and not Game.parcel and not PANELS.any(func(n: String) -> bool: return room.get_node(n).panel.visible)
+		on = p.x < INDOORS if Game.mail and not story else p.x > o.near      # the village sees who gets the mail, too
+	line.visible = on and story and not o.goals.is_empty() and not Game.parcel and not PANELS.any(func(n: String) -> bool: return room.get_node(n).panel.visible)
 	mark.visible = on
 	if not on:
 		return
 	var to: Vector3
-	if Game.orders == 0 or Game.parcel:
+	if not story:
+		to = get_parent().get_node(NodePath(Game.mail if Game.mail else o.from)).global_position
+	elif Game.orders == 0 or Game.parcel:
 		to = get_parent().get_node(NodePath(o.from)).global_position
 	else:
 		to = Vector3((o.rats[0][0] + o.rats[1][0]) * 0.5, 0, o.rats[0][1])
 	mark.visible = Vector2(to.x - p.x, to.z - p.z).length() > 2.4         # close by, the "Talk" card takes over
-	mark.position = to + Vector3(0, 2.05 + sin(Time.get_ticks_msec() * 0.003) * 0.07, 0)
+	var big := clampf(cam.global_position.distance_to(to) / 12.0, 1.0, 3.0) if not story and Game.mail else 1.0      # to be found from afar
+	mark.scale = Vector3.ONE * big
+	mark.position = to + Vector3(0, 2.05 + (big - 1.0) * 1.2 + sin(Time.get_ticks_msec() * 0.003) * 0.07, 0)
 	mark.rotation.y = atan2(cam.global_position.x - to.x, cam.global_position.z - to.z)
-	letter.visible = not Game.parcel
+	letter.visible = story and not Game.parcel
+	mail.visible = not story
 	parcel.visible = Game.parcel
-	if o.goals.is_empty() or Game.parcel:                # the line is switched off (layout.py)
+	if o.goals.is_empty() or Game.parcel or not story:                # the line is switched off (layout.py)
 		return
 	words.text = o.goals[Game.orders]
 	line.reset_size()

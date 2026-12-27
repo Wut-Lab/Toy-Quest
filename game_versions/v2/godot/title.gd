@@ -54,6 +54,11 @@ func _player() -> Node3D:
 	return get_parent().get_node(get_parent().players[get_parent().active])
 
 
+## Is the title screen up, with its view of the village?
+func up() -> bool:
+	return _cam != null
+
+
 ## A slow drift over the crossing, with nobody about.
 func _process(delta: float) -> void:
 	if _cam == null:

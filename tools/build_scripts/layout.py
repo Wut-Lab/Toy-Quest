@@ -6,7 +6,7 @@ from math import sin, cos, pi, radians, degrees, hypot
 random.seed(24); OUT = r'C:\BlenderAndAI\assets\village.json'
 ROAD, LINE, END, HALF = 1.6, 2.0, 22.6, 31.0            # half road width, fence line, end of the road, edge of the world
 FRONT = 4.7                                             # house fronts stand this far from the middle of the road
-SIZE = {'house_cottage': (3.3, 3.08, 2.75), 'house_lodge': (4.0, 4.53, 3.1), 'house_round': (2.95, 3.72, 2.9)}     # half width, middle to front step, middle to back (solid part)
+SIZE = {'house_cottage': (3.3, 3.08, 2.75), 'house_lodge': (4.0, 4.53, 3.1), 'house_round': (2.95, 3.72, 2.9), 'house_player': (3.4, 3.08, 2.75)}     # half width, middle to front step, middle to back (solid part)
 put, boxes, npcs, paths, runs, houses = {}, [], [], [], [], []
 def add(k, x, z, rot=0, s=1, sx=1, y=0): put.setdefault(k, []).append([round(x, 3), round(z, 3), round(rot % 360, 2), round(s, 3), round(sx, 3)]+([y] if y else []))
 def box(x, z, hx, hz, top): boxes.append([round(x, 3), round(z, 3), round(hx, 3), round(hz, 3), top])
@@ -18,7 +18,7 @@ class Arm:                                              # d = distance out along
     def box(s, d, o, hd, ho, top): x, z = s.at(d, o); box(x, z, *((hd, ho) if s.a[0] else (ho, hd)), top)
 A = {n: Arm(n) for n in ARMS}
 # one of each house on every arm (north has two brown lodges and no blue house, by request): right side near the crossing, right side far, left side far
-PLAN = {'N': ('house_lodge', 'house_cottage', 'house_lodge'), 'E': ('house_round', 'house_lodge', 'house_cottage'), 'S': ('house_cottage', 'house_round', 'house_lodge'), 'W': ('house_round', 'house_cottage', 'house_lodge')}
+PLAN = {'N': ('house_lodge', 'house_cottage', 'house_lodge'), 'E': ('house_round', 'house_lodge', 'house_cottage'), 'S': ('house_cottage', 'house_round', 'house_lodge'), 'W': ('house_round', 'house_player', 'house_lodge')}      # house_player: where the three nutcrackers you play as live, across from the way out (player_house.py)
 SPOTS = ((8.2, 1), (17.7, 1), (17.7, -1))
 YARDS = {('W', 0): 1.3}                                 # no house here, by request: worn earth with a small round of grass (this radius) in the middle
 lawns, ghosts = [], []
@@ -57,6 +57,8 @@ for n, arm in A.items():
     if n == 'W': gaps[1].append((11.6, 14.6))            # living hedge instead of pickets
     if n == 'N': gaps[-1].append((10.4, 12.6))           # a way out to the meadow
     for side in (1, -1): fence(arm, side, gaps[side], LINE)
+# Marzi strolls along the west road: the house she used to stand at is the players' now
+next(n for n in npcs if n['name'] == 'Marzi').update(home='', route=[[-14.6, -1.05], [-4.6, -1.05]])
 # a lamp on each corner of the crossing, tucked just inside the fence corner
 for x in (1, -1):
     for z in (1, -1): add('streetlight', x*2.62, z*2.62, degrees(math.atan2(-x, -z))); box(x*2.62, z*2.62, .3, .3, 5)
@@ -292,14 +294,29 @@ ORDERS = {'line': 9.9, 'rats': [[80.35, 10.75], [82.05, 10.75]], 'names': ['Rat 
   'lost': ["You win! I'm off to the tree line!", "Retreat! Wait for me!"], 'open': 'The path is open!',
   'stop': "Halt! Nobody gets into these trees. And hands off that parcel!", 'last': "So you got past my two pals. Well, this parcel stays with us! En garde!", 'brings': [['windup_rat'], ['windup_rat'], ['windup_rat', 'cannon']], 'hide': "We did our best. He's next!", 'end': "Everybody into the trees! Forget the parcel!", 'gone': 'The rat soldiers ran away and left the parcel!',
   # Post's missing parcel. It lies beside the third soldier (at = metres from him) until he has run; Post gives you what is in it (an upgrade).
-  # lost = what Post adds to his thanks, ask = until the third one is beaten, left = after that, here = you have it with you; gift = he opens it; bye = after the big moment
+  # lost = what Post adds to his thanks, ask = until the third one is beaten, left = after that, here = you have it with you; gift = he opens it; bye = after the big moment, he asks for help with his rounds
   'parcel': {'at': [.85, .1], 'got': 'You picked up a parcel. The label says "To: Post Office".', 'upgrade': 'Roller Skates',
     'lost': "One more thing. A parcel of mine never got here. It was coming up Station Lane South. Keep an eye out for it!",
     'ask': "Any sign of my parcel? It got lost somewhere on Station Lane South.",
     'left': "The rat soldiers ran off? Then my parcel must still be at the tree line!",
     'here': "Wait... is that a parcel you've got there?",
     'gift': ["My missing parcel! So the rat soldiers had it all along.", "Let's open it up and see... Roller skates! I ordered these for my rounds.", "But you've done more delivering than I have lately. Take them. You've earned them!"],
-    'bye': "Look at you go! And now the mail can get through again."},
+    'bye': ["Look at you go! And now the mail can get through again.", "You know, I could really use your help. There's more mail than I can carry on foot.", "I'll have one letter a day for you to take to the village, and I'll pay you for each one.", "Talk to me whenever you're ready for the first!"]},
+  # Post's rounds, once you have the skates: one letter a day (the real day), each time for somebody else. to = [who, where they are, what they say when they get it]; {} = who, or the gold
+  'rounds': {'gold': 10, 'got': 'You have a letter for {}', 'gave': 'You delivered the letter and got {} gold', 'ask': ["Good timing! Today's letter is for {}.", "On those skates you'll be there in no time."],
+    'still': "That letter is for {}.", 'done': "That's all the mail for today. Come back tomorrow for the next letter!",
+    'to': [['Hazel', "You'll find Hazel by the crossing in the middle of the village.", "For me? Oh, it's from my sister. She wants to come and see the village!"],
+      ['Figgy', "Figgy lives on the first road in the village, as you come from the station.", "A photo of a roof. That's not real pine. I can always tell."],
+      ['Rusk', "Rusk lives by the apple trees, on the far side of the village.", "It's from the geese. It just says \"Honk.\""],
+      ['Barnaby', "Barnaby is on the road past the market stall.", "The stall's new price list! I read these like storybooks."],
+      ['Tock', "Tock lives at the far end of the road across from the market stall.", "Rats have been seen past the pines, it says. I knew it!"],
+      ['Maple', "Maple is on the first road in the village, as you come from the station.", "My new gears are on the way! Best letter all year."],
+      ['Marzi', "Marzi is out on the far side of the village.", "An invitation to go for a stroll. Don't mind if I do!"],
+      ['Clove', "Clove is by the crossing, close to the market stall.", "A recipe for apple pie! Now those apples just need to hurry up."],
+      ['Bramble', "Bramble is on the road across from the market stall.", "An ad for a new broom! How did they know?"],
+      ['Pip', "Pip lives just past the village gate, near the crossing.", "A birthday card! My birthday was in spring, but still."],
+      ['Juniper', "Juniper lives on the road past the market stall.", "First prize for my bushes! I'm going to frame this."],
+      ['Alder', "Alder is out on the far side of the village.", "Somebody found my toy train! Oh. It's a different toy train."]]},
   # the goal line is switched off for now (user); to bring it back: 'goals': ['Find Post up on the platform', 'To: Rat Soldiers']
   # what the line on the screen says until then, from which x on, and the middle of the platform's steps
   'goals': [], 'near': 70, 'steps': [89.5, 4.3]}
@@ -367,8 +384,32 @@ HM = {'x': 440, 'z': 0, 'hx': 4.3, 'hz': 3.2, 'tall': 3.5}
 for x, z, hx, hz, top in ((-1.75, -2.68, .85, .34, .8), (-1.75, -2.12, .22, .22, .9), (-3.56, -1.82, .56, 1.10, .6), (-3.56, -.42, .49, .26, .5), (-3.92, 1.45, .27, .80, 2.2), (-3.72, 2.70, .28, .28, 1.3), (4.0, 2.0, .20, .70, 2.1), (2.2, 1.75, .52, .52, .75), (1.42, 1.75, .22, .22, .9), (2.98, 1.75, .22, .22, .9), (3.80, -.75, .28, .95, .45), (4.05, -.75, .08, .95, 1.0), (1.7, -2.82, .98, .42, 3.5), (.57, -2.80, .24, .24, .4)): box(HM['x']+x, HM['z']+z, hx, hz, top)      # desk and its chair, bed, trunk, dresser, pot, bookcase, table, two chairs, settee, fireplace, firewood
 benches.append([HM['x']+3.80, HM['z']-.75, 270]); add('tree_fir', HM['x']-3.72, HM['z']+2.70, 120, .19, 1, .36)      # you can sit on the settee
 lamps += [[HM['x'], 2.60, HM['z']-.1], [HM['x']+1.7, .75, HM['z']-2.2]]                               # the hanging lamp, the fire
-# 'ways' = its doors, and the 'in' of the house door each of them belongs to
-ROOMS = [{**IN, 'model': 'station_inside', 'ways': {'Front': 'Front', 'Back': 'Back'}}, {**HM, 'model': 'house_inside', 'ways': {'Front': 'Home'}}]
+
+# ---- the homes on the east road (homes.py), each a room of its own further off. A solid box is [x, z, half x, half z, top], seen from the middle of the room
+def home(n, who, hx, hz, tall, solid, seat, lights, corners={}):
+    x0 = 560+120*n
+    for x, z, a, b, top in solid: box(x0+x, z, a, b, top)
+    for (sx, sz), deep in corners.items():                # Pip's room has eight sides: a stair of boxes along each corner, 'deep' = how far the things along it stand out
+        lim = (hx-deep)*2**.5; n_ = 6; w = (hx-(lim-hx))/n_
+        for i in range(n_): a = lim-hx+w*i; e = lim-a-w/2; box(x0+sx*(a+w/2), sz*(hz+e)/2, w/2, (hz-e)/2, 3)
+    x, z, turn = seat; benches.append([x0+x, z, turn]); b = 1 if x > 0 else -1; box(x0+x, z, .28, .95, .45); box(x0+x+.25*b, z, .08, .95, 1.0)      # a settee
+    lamps.extend([x0+x, y, z] for x, y, z in lights)
+    return {'x': x0, 'z': 0, 'hx': hx, 'hz': hz, 'tall': tall, 'tune': 'town', 'model': who.lower()+'_inside', 'ways': {'Front': who}, **({'sides': 8} if corners else {})}
+HOMES = [
+  home(0, 'Pip', 3.7, 3.7, 3.5, [(0, -3.28, 1.15, .36, .85), (-.35, -2.58, .21, .21, .5), (3.13, 0, .56, 1.10, .6)], (-3.20, 0, 90), [(0, 2.6, 0), (.28, 1.25, -3.2)],      # workbench, stool, bed
+    {(-1, -1): .50, (1, -1): .72, (-1, 1): .55, (1, 1): .56}),                                          # lanterns, oil barrels, ladder, boot box
+  home(1, 'Maple', 4.3, 3.3, 3.5, [(-2.15, -2.87, 1.65, .39, .87), (-1.55, -2.20, .21, .21, .55), (-2.75, -2.20, .21, .21, .55), (2.2, -2.90, .98, .42, 3.5), (.99, -2.85, .24, .24, .4),      # workbench, stools, hearth, firewood
+    (3.95, 2.10, .27, 1.0, 2.1), (-3.82, -1.30, .30, .58, .7), (-3.62, 2.02, .56, 1.10, .6), (.95, -.15, .68, .42, 1.2)], (3.80, -.55, 270), [(.7, 2.6, .2), (-1.9, 2.5, -1.7), (2.2, .75, -2.3)]),      # bins, toy box, bed, horse
+  home(2, 'Figgy', 3.9, 3.1, 3.3, [(-1.62, -2.70, .92, .35, .85), (-1.15, -2.06, .21, .21, .5), (1.9, -2.70, .98, .42, 3.3), (.76, -2.65, .24, .24, .4), (-3.24, -1.32, .56, 1.10, .6),      # bench, stool, hearth, firewood, bed
+    (-2.25, 1.15, .52, .52, .75), (-2.25, .39, .22, .22, .9), (-2.25, 1.91, .22, .22, .9), (2.95, 1.95, .30, .85, .75), (-3.25, 2.45, .28, .28, 1.3)], (3.40, -.32, 270), [(-.4, 2.4, .3), (1.9, .75, -2.1)]),      # table, two chairs, sawhorse, pot
+  home(3, 'Ours', 4.3, 3.4, 3.5, [*((x, -2.18, .56, 1.10, .6) for x in (-3.45, -1.95, -.45)), (2.2, -3.0, .98, .42, 3.5), (.88, -2.95, .24, .24, .4),      # three beds, hearth, firewood
+    (-2.35, 1.55, .52, .52, .76), (-3.0, .82, .2, .2, .48), (-1.39, 1.355, .2, .2, .48), (-2.83, 2.40, .2, .2, .48), (3.80, 2.15, .30, .60, .76)], (3.80, -.35, 270), [(0, 2.6, -.1), (2.2, .75, -2.4)])]      # table, three stools, chest
+add('tree_fir', 560+240-3.25, 2.45, 200, .25, 1, .36)
+# ---- how a game begins: the red one in front of their house, looking down the road; the other two on a bench under the apple tree, on the way into the village
+bench(-8.2, -6.7)
+START = {'at': [-17.7, -3.1], 'face': 85, 'bench': len(benches)-1}
+# 'ways' = its doors, and the 'in' of the house door each of them belongs to; 'tune' = the music in there; 'sides': 8 = its corners are walls as well
+ROOMS = [{**IN, 'tune': 'station', 'model': 'station_inside', 'ways': {'Front': 'Front', 'Back': 'Back'}}, {**HM, 'tune': 'station', 'model': 'house_inside', 'ways': {'Front': 'Home'}}, *HOMES]
 
 # ---- battle screens: small stages far from everything, made of the same pieces, and the only thing drawn during a battle.
 # 'from' = used for battles that start east of this x (the last one that fits). Middle of the fight = 0, 0. The cameras stand at (0, +4) and,
@@ -399,20 +440,23 @@ scene('village', -999, [TURF, ['cobble', 0, 0, 60, 2.1, .02, 2.1]], at_village)
 scene('path', END, [TURF, ['dirt', -4.6, .1, 3.9, 2.7, .012, 0], ['dirt', 4.7, -.1, 3.9, 2.7, .015, 0], ['dirt', 0, 0, 3.8, 2.9, .018, 0]], at_path)
 scene('station', FX, [TURF, ['cobble', 0, 14.7, 30, 17.4, .02, 2.1]], at_station)
 # doors, seen from the house: wall = the door's face, front = edge of the doorstep, top / hw = its height and half width, stand = where E works
-DOOR = {'house_cottage': (2.325, 3.075, .2, .9, 3.0), 'house_lodge': (2.725, 4.15, .25, .95, 3.9), 'house_round': (2.45, 3.725, .2, .75, 3.6), 'house_station': (2.67, 3.33, .15, 1.0, 3.3)}
+DOOR = {'house_cottage': (2.325, 3.075, .2, .9, 3.0), 'house_player': (2.325, 3.075, .2, .9, 3.0), 'house_lodge': (2.725, 4.15, .25, .95, 3.9), 'house_round': (2.45, 3.725, .2, .75, 3.6), 'house_station': (2.67, 3.33, .15, 1.0, 3.3)}
 doors = [{'house': k, 'at': p[:2], 'rot': p[2], **dict(zip(('wall', 'front', 'top', 'hw', 'stand'), v))} for k, v in DOOR.items() for p in put[k]]
 for d in doors:
     if d['at'] == list(HOME): d['in'] = 'Home'
-# the station has a room of its own ('in' = which of its doors this one leads to; all other doors: the test room), and a door at the back, on the platform
+    if d['house'] == 'house_player': d['in'] = 'Ours'
+    for who, (d_, side), h in zip(('Pip', 'Maple', 'Figgy'), SPOTS, PLAN['E']):
+        if hypot(d['at'][0]-A['E'].at(d_, side*(FRONT+SIZE[h][1]))[0], d['at'][1]-A['E'].at(d_, side*(FRONT+SIZE[h][1]))[1]) < .1: d['in'] = who
+# the station has a room of its own ('in' = which of its doors this one leads to; all other doors are locked), and a door at the back, on the platform
 doors[-1]['in'] = 'Front'; doors.append({'house': 'house_station', 'at': list(ST), 'rot': 90, 'wall': 2.315, 'front': 9, 'top': PLAT['top'], 'hw': 0, 'stand': 3.15, 'leaf': 'StationRearDoor', 'in': 'Back'})
 
-json.dump({'rooms': ROOMS, 'ring': ring, 'raised': raised, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'south': SOUTH, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
+json.dump({'start': START, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'south': SOUTH, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
 bad = [(n['name'], r) for n in npcs for r in n['route'] if any(abs(r[0]-b[0]) < b[2]+.3 and abs(r[1]-b[1]) < b[3]+.3 for b in boxes)]
 print({k: len(v) for k, v in put.items()}, 'boxes', len(boxes), 'dirt', len(dirt), 'npcs', len(npcs), 'blocked npcs', bad)
 hs = [b for b in boxes if b[4] == 6]; print('house overlaps', [(i, j) for i in range(len(hs)) for j in range(i) if abs(hs[i][0]-hs[j][0]) < hs[i][2]+hs[j][2] and abs(hs[i][1]-hs[j][1]) < hs[i][3]+hs[j][3]])
 # quick map to look at
 try:
-    s = 12; L = HALF+4; W = lambda v: round((v+L)*s, 1); C = {'house_cottage': '#e8c33a', 'house_lodge': '#7a4a22', 'house_round': '#2a59b5', 'tree_fir': '#0d5232', 'tree_apple': '#66a32c', 'bush_berry': '#a32', 'bush_flower': '#e78bb0', 'streetlight': '#fb0'}
+    s = 12; L = HALF+4; W = lambda v: round((v+L)*s, 1); C = {'house_cottage': '#e8c33a', 'house_lodge': '#7a4a22', 'house_round': '#2a59b5', 'house_player': '#c22', 'tree_fir': '#0d5232', 'tree_apple': '#66a32c', 'bush_berry': '#a32', 'bush_flower': '#e78bb0', 'streetlight': '#fb0'}
     R = {'tree_fir': 1.9, 'tree_apple': 2, 'bush_berry': .5, 'bush_flower': .5, 'streetlight': .4}; o = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{2*L*s}" height="{2*L*s}"><rect width="100%" height="100%" fill="#a9c48a"/>']
     for q in dirt: o.append(f'<ellipse cx="{W(q[0])}" cy="{W(q[1])}" rx="{q[2]*s/2*.8}" ry="{q[3]*s/2*.8}" transform="rotate({-q[4]} {W(q[0])} {W(q[1])})" fill="#b8925f"/>')
     for hx, hz in ((ROAD, END), (END, ROAD)): o.append(f'<rect x="{W(-hx)}" y="{W(-hz)}" width="{2*hx*s}" height="{2*hz*s}" fill="#888"/>')

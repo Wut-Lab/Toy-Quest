@@ -20,10 +20,17 @@ async function sitDown(s){
 }
 async function getUp(){ const me = player; seatRun = true; await seatMove(me, seatSpot(me.seat, 0, SEAT_FRONT), me.heading, 0, .4); hopOff(me); seatRun = false; }
 function hopOff(me){ if (!me.seat) return; me.root.position.copy(seatSpot(me.seat, 0, SEAT_FRONT)); Object.assign(me, {seat: null, sit: 0, guided: null, vy: 0, onFloor: true}); }
+// how a game begins: the red one in front of their house, the other two on the bench under the apple tree
+function seatAt(me, s){ Object.assign(me, {seat: s, guided: 'stand', sit: 1, heading: s.rot, vy: 0}); me.root.position.copy(seatSpot(s, -.175, .07)); }
+function atStart(){
+  const {at, face, bench} = VIL.start; chars.forEach(hopOff);
+  Object.assign(chars[1], {heading: face*Math.PI/180, vy: 0, kx: 0, kz: 0, onFloor: true}); chars[1].root.position.set(at[0], 0, at[1]);
+  seatAt(chars[0], SEATS[bench*2]); seatAt(chars[2], SEATS[bench*2 + 1]); for (const c of chars) c.model.rotation.y = c.heading;
+  active = 1; player = chars[1]; cam.yaw = 0; cam.peek = null; cam.y = null; cam.now = undefined;
+}
 // the world's edge: the village square, and the lane along the path
 function keepIn(x, z, r){
   const inRoom = roomAt(x); if (inRoom) return [Math.max(inRoom.x-inRoom.hx+r, Math.min(inRoom.x+inRoom.hx-r, x)), Math.max(inRoom.z-inRoom.hz+r, Math.min(inRoom.z+inRoom.hz-r, z))];
-  if (x > ROOM.x/2){ const l = ROOM.half - r; return [Math.max(ROOM.x-l, Math.min(ROOM.x+l, x)), Math.max(-l, Math.min(l, z))]; }
   const [ex, ez] = VIL.east, l = HALF - r, a = [Math.max(-l, Math.min(l, x)), Math.max(-l, Math.min(l, z))], b = [Math.max(0, Math.min(ex-r, x)), Math.max(-ez+r, Math.min(ez-r, z))];
   return Math.hypot(a[0]-x, a[1]-z) <= Math.hypot(b[0]-x, b[1]-z) ? a : b;
 }

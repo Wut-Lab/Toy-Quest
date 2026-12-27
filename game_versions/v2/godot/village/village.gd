@@ -70,8 +70,10 @@ func _ready() -> void:
 	pointer.name = "Pointer"
 	pointer.letter = kit.find_child("rat_letter", true, false).duplicate()
 	pointer.parcel = kit.find_child("parcel", true, false).duplicate()
-	add_child(pointer)
+	pointer.mail = _mail(kit.find_child("post_letter", true, false))
 	var orders := Orders.new()
+	pointer.orders = orders
+	add_child(pointer)
 	orders.parcel = pointer.parcel.duplicate()
 	kit.free()
 	orders.name = "Orders"
@@ -79,6 +81,15 @@ func _ready() -> void:
 	var friends := Friends.new()
 	friends.name = "Friends"
 	add_child(friends)
+
+
+## The letter from Post's hat, big enough to float over somebody.
+func _mail(small: Node3D) -> Node3D:
+	var mesh: MeshInstance3D = small.find_children("*", "MeshInstance3D", true, false)[0].duplicate()
+	mesh.transform = Transform3D(Basis.from_scale(Vector3.ONE * 14.0), -mesh.get_aabb().get_center() * 14.0)
+	var n := Node3D.new()
+	n.add_child(mesh)
+	return n
 
 
 ## The battle screen for this place. The second path looks like the first.

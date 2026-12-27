@@ -6,7 +6,7 @@ def cut(a, b, new=''):
 # ---- map, constants
 r("const HALF = 6;                                         // room is 12 x 12 m\nconst BOXES = [{x:-1.3, z:2.4, hx:0.8, hz:0.8, top:0.5}, {x:1.5, z:3.0, hx:1.2, hz:0.8, top:0.8}];",
   "// the village map, made by layout.py and shared with the Godot version (village.json)\nconst VIL = "+_j.dumps({k: v for k, v in _v.items() if k not in ('dirt', 'lawns', 'paths', 'pebbles')}, separators=(',', ':'))+";\nconst HALF = VIL.half;                                  // the world reaches this far each way\nconst BOXES = VIL.boxes.map(([x, z, hx, hz, top]) => ({x, z, hx, hz, top}));")
-r("const BOXES = VIL.boxes", "const ROOM = {x:200, half:6};                            // the test room behind the doors, far off in the same world\nconst DOORS = VIL.doors.map(d => ({...d, x: d.at[0], z: d.at[1], rot: d.rot*Math.PI/180}));\nconst BOXES = VIL.boxes")
+r("const BOXES = VIL.boxes", "const INDOORS = 100;                                     // from this x on you are in one of the rooms, far off in the same world\nconst DOORS = VIL.doors.map(d => ({...d, x: d.at[0], z: d.at[1], rot: d.rot*Math.PI/180}));\nconst BOXES = VIL.boxes")
 r("// the toy train by the far wall:", "// the toy train on show beside the road:")
 r("x:-2.2, z:-4.4, scale:1.6, home: new THREE.Vector3(-2.2,0,-4.4)", "x:VIL.train[0], z:VIL.train[1], scale:1.6, home: new THREE.Vector3(VIL.train[0],0,VIL.train[1])")
 r("const MINI_RAD = 0.22,", "const KIT = {url: LOCAL ? 'village_kit.glb' : '/_blob/e89f4d6e42b93265c8bd969227a606f4'};\nconst MINI_RAD = 0.22,")
@@ -19,8 +19,7 @@ for c in ("[-3,0,-2.5]", "[3,0,-3]", "[3.6,0,1]"): r(" line:'Hi!', pos:%s}" % c,
 r("scene.background = srgb(0.8,0.83,0.86);\n", ""); r("scene.environmentIntensity = 0.55;", "scene.environmentIntensity = 0.28;"); r("new THREE.PerspectiveCamera(55, 1, 0.05, 60)", "new THREE.PerspectiveCamera(55, 1, 0.08, 170)")
 r("new THREE.HemisphereLight(srgb(.92,.96,1), srgb(.7,.74,.8), 1.1)", "new THREE.HemisphereLight(srgb(.72,.78,.98), srgb(.52,.48,.42), 1.0)"); r("new THREE.DirectionalLight(srgb(.96,.98,1), 2.0)", "new THREE.DirectionalLight(srgb(1,.82,.62), 2.7)")
 r("{left:-4, right:4, top:4, bottom:-4, near:0.5, far:25}", "{left:-15, right:15, top:15, bottom:-15, near:1, far:80}"); r("sun.shadow.normalBias = 0.02;", "sun.shadow.normalBias = 0.04;")
-_grid = t[t.index('function gridMat(o){'):t.index('// ---- room ----')]      # the old room's glowing grid, now used by the test room
-cut("const glowLight = ", "\n", ""); cut("// ---- glowing grid material", "// ---- XP orbs:", open(BS+r'\village.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+_grid+open(BS+r'\doors.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+'\n'+open(BS+r'\benches.js', encoding='utf-8-sig').read()+'\n')
+cut("const glowLight = ", "\n", ""); cut("// ---- glowing grid material", "// ---- XP orbs:", open(BS+r'\village.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+open(BS+r'\doors.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+'\n'+open(BS+r'\benches.js', encoding='utf-8-sig').read()+'\n')
 # ---- orbs, bumps, standing
 cut("function spawnOrbs(){\n", "\nfunction updateOrbs", """function spawnOrbs(){                                    // the market stall's stock: what was taken stays gone, until you start over
   for (const o of orbs) scene.remove(o.g, o.spot);
@@ -192,7 +191,7 @@ function loadPath(){                                    // new toys, drawn by ra
 }
 function watchPath(){                                   // they change once you are back in the village, so you never see them appear
   if (doorRun || G_.inBattle) return; const x = player.root.position.x;
-  if (x > VIL.end && x < VIL.east[0] + 5) beenOut = true; else if (beenOut && (x < 14 || x > ROOM.x/2)) loadPath();
+  if (x > VIL.end && x < VIL.east[0] + 5) beenOut = true; else if (beenOut && (x < 14 || x > INDOORS)) loadPath();
 }
 """)
 r("Wild.prototype.pick = Mini.prototype.pick; ", ""); r("regen(dt); updateRespawns(dt);", "regen(dt); watchPath();"); r("wild.free(); respawns.push({species:wild.species, t:RESPAWN}); }", "wild.free(); }")
@@ -283,7 +282,7 @@ function heardTip(n){
   if (was && !gateShut()){ const g = gatekeeper(); g.def.route = [g.post]; toast('The path is open!'); }
 }
 function watchGate(dt){
-  warned -= dt; const p = player.root.position, g = gatekeeper(); if (!g || !gateShut() || p.x <= g.def.block.line || p.x > ROOM.x/2) return;
+  warned -= dt; const p = player.root.position, g = gatekeeper(); if (!g || !gateShut() || p.x <= g.def.block.line || p.x > INDOORS) return;
   p.x = g.def.block.line; if (warned > 0 || g.talkLeft > 0) return; warned = 4;
   const text = 'Howard: ' + (G_.tips ? 'One more tip, then off you go!' : 'Hold on! Hear two of my tips before you go.');
   if (p.distanceTo(g.root.position) < 6){ g.look = player; g.talkLeft = 3; g.wait = 3.4; sayer = g; $('say').textContent = text; } else toast(text);
@@ -299,7 +298,7 @@ function watchGate(dt){
   const line = g.def.block.line, out = line - 1.5, passed = goer === player && goerX <= out && p.x > out && p.x - goerX < 1; goer = player; goerX = p.x;      // on the way out just now, while Howard is still in view
   if (!gateShut()){ if (passed && p.distanceTo(g.root.position) < 6) howardSays(g, 'Howard: Good luck, friend!'); return; }
   const d = p.distanceTo(g.root.position), came = !beside && d < 2.4; beside = d < (beside ? 4 : 2.4);      // walked up to him
-  if (p.x > line && p.x < ROOM.x/2) p.x = goerX = line; else if (!came) return;
+  if (p.x > line && p.x < INDOORS) p.x = goerX = line; else if (!came) return;
   if (warned > 0 || g.talkLeft > 0) return; warned = 4;
   howardSays(g, 'Howard: Hey! Hold on! Hear me out, before you adventure off.');
 }
@@ -329,7 +328,7 @@ function watchSpeed(s){
 r("  const real = Math.min(0.05, (now - last)/1000); last = now;\n", "  const took = Math.max(0, (now - last)/1000), real = Math.min(0.05, took); last = now; watchSpeed(took);\n")
 r("surroundings(); cull(); renderer.render(scene, camera);", "surroundings(); cull(); renderer.shadowMap.needsUpdate = !(coarse || Q.level) || !(turn++ & 1); renderer.render(scene, camera);")
 r("renderer.shadowMap.enabled = true;", "renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false;")
-cut("  for (const o of [...chars, ...minis, ...wilds.flatMap(w => [w, ...w.followers])]){\n", "\nfunction gridMat(o){", """  for (const o of chars) look(o); for (const o of minis) look(o); for (const w of wilds){ look(w); for (const f of w.followers) look(f); }
+cut("  for (const o of [...chars, ...minis, ...wilds.flatMap(w => [w, ...w.followers])]){\n", "\n// ---- doors:", """  for (const o of chars) look(o); for (const o of minis) look(o); for (const w of wilds){ look(w); for (const f of w.followers) look(f); }
 }
 function look(o){
   const d = ball.center.copy(o.root.position).distanceTo(camera.position); o.root.visible = d < (coarse ? 30 : 50) && view.intersectsSphere(ball);
@@ -471,7 +470,7 @@ cut("function watchGate(dt){", "function watchPath(){", """function watchGate(dt
     g.warned -= dt; const {line, bye, hold} = g.def.block, out = line - 1.5, d = p.distanceTo(g.root.position);
     if (!gateShut(g)){ if (was <= out && p.x > out && p.x - was < 1 && d < 6) howardSays(g, 'Howard: ' + bye); continue; }      // on the way out just now, while he is still in view
     const came = !g.beside && d < 2.4; g.beside = d < (g.beside ? 4 : 2.4);      // walked up to him
-    if (p.x > line && p.x < ROOM.x/2) p.x = line; else if (!came) continue;
+    if (p.x > line && p.x < INDOORS) p.x = line; else if (!came) continue;
     if (g.warned > 0 || g.talkLeft > 0 || lessonsOpen()) continue; g.warned = 4; howardSays(g, 'Howard: ' + hold);
   }
   goer = player; goerX = p.x;
@@ -635,7 +634,7 @@ r("  support(x, z, y){ ", """  wear(name){
 r("function showItems(){\n", "function showItems(){\n  for (const c of chars) c.wear(G_.worn);\n")
 # ---- the second path out of the station's square, who lives on it, and the two rat soldiers in front of it (Godot: village/orders.gd, village/rat_guard.gd)
 r("b = [Math.max(0, Math.min(ex-r, x)), Math.max(-ez+r, Math.min(ez-r, z))];\n  return Math.hypot(a[0]-x, a[1]-z) <= Math.hypot(b[0]-x, b[1]-z) ? a : b;", "b = [Math.max(0, Math.min(ex-r, x)), Math.max(-ez+r, Math.min(ez-r, z))], q = VIL.south, c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))];\n  let best = a, off = Infinity; for (const o of [a, b, c]){ const d = Math.hypot(o[0]-x, o[1]-z); if (d < off){ off = d; best = o; } } return best;")
-r("const ROOM = {x:200, half:6};", "const onSecond = p => p.x > VIL.south.x0 && p.x < VIL.south.x1 && p.z > VIL.south.z0;      // on the second path, the one that leaves the station's square\nconst ROOM = {x:200, half:6};")
+r("const INDOORS = 100;", "const onSecond = p => p.x > VIL.south.x0 && p.x < VIL.south.x1 && p.z > VIL.south.z0;      // on the second path, the one that leaves the station's square\nconst INDOORS = 100;")
 r("setStageVisible(false, home.x);", "setStageVisible(false, onSecond(home) ? VIL.end + 1 : home.x);")      # the second path looks like the first
 r("cost:{glass:3, tin:1}, chases:true, xp:6, scale:1, cz:0, walk:.5, hitT:.3, top:.9, shout:'HONK!',\n    drum:[['GooseNeck', [0,1,.12], [0,.8,.62], 1, .2], ['GooseWing_L', [.39,.56,-.82], [1,.75,-.45], 1, .12], ['GooseWing_R', [-.39,.56,-.82], [-1,.75,-.45], 1, .12]]}};", """cost:{glass:3, tin:1}, chases:true, xp:6, scale:1, cz:0, walk:.5, hitT:.3, top:.9, shout:'HONK!',
     drum:[['GooseNeck', [0,1,.12], [0,.8,.62], 1, .2], ['GooseWing_L', [.39,.56,-.82], [1,.75,-.45], 1, .12], ['GooseWing_R', [-.39,.56,-.82], [-1,.75,-.45], 1, .12]]},
@@ -731,8 +730,8 @@ function runAway(){
 }
 """)
 r("B = null; G_.inBattle = false; document.body", "duelOver(res, wild); B = null; G_.inBattle = false; document.body")
-r("const x = player.root.position.x;\n", "const x = player.root.position.x;\n  if (onSecond(player.root.position)) beenSouth = true; else if (beenSouth && (x < 62 || x > ROOM.x/2)) stockPath(true);      // far enough from the station, or indoors\n")
-r("(x < 14 || x > ROOM.x/2)) loadPath();", "(x < 14 || x > ROOM.x/2)) stockPath(false);")
+r("const x = player.root.position.x;\n", "const x = player.root.position.x;\n  if (onSecond(player.root.position)) beenSouth = true; else if (beenSouth && (x < 62 || x > INDOORS)) stockPath(true);      // far enough from the station, or indoors\n")
+r("(x < 14 || x > INDOORS)) loadPath();", "(x < 14 || x > INDOORS)) stockPath(false);")
 r("watchGate(h); for", "watchGate(h); watchGuards(h); for")
 r("$('say').textContent = talkTo.def.line; updateTalk();", "{ const said = talkTo.def.lessons ? talkTo.def.line : answer(talkTo); $('say').textContent = said; if (said !== talkTo.def.line){ talkTo.talkLeft = 5; talkTo.wait = 5.4; } } updateTalk();")
 r("showItems(); restock(true); setGate(); showXP(false);", "showItems(); restock(true); setGate(); setGuards(); showXP(false);")
@@ -857,13 +856,13 @@ cut("async function startOver(){", "// ---- the visible part of a creature", """
   items.length = 0; Save.file = n; toggleBox(false); toggleInv(false); toggleBench(false); toggleShop(false); toggleLessons(false);
   Object.assign(G_, {level:1, xp:0, toys:[], party:[], bag:[], scrap:{}, sheets:{}, beaten:[], orbsTaken:[], gold:0, heard:[], keepsakes:[], worn:'', orders:0, soldiers:[]});
   if (!anew && Save.files[n]) applySave(JSON.parse(Save.files[n])); else anew = true;
-  active = 0; player = chars[0]; placeBag(); updateWho(); setGuards(); setGate(); restock(true); G_.hp = fullHp(); showXP(false); loadPath(); if (anew) saveGame();
+  atStart(); placeBag(); updateWho(); setGuards(); setGate(); restock(true); G_.hp = fullHp(); showXP(false); loadPath(); if (anew) saveGame();
 }
 
 """)
 cut("    for (const b of G_.bag){                                  // what was in the bag", "    showItems(); restock(true); setGate(); setGuards(); showXP(false);")
 r("""    if (!Save.ok) toast("Couldn't reach your save, so progress won't be kept this time");\n""", '')
-r("    const s = saved && Array.isArray(saved.chars) ? saved : null;", "    Title.home = chars.map(c => [c.root.position.clone(), c.heading]);\n    const s = saved && Array.isArray(saved.chars) ? saved : null;")
+r("    const s = saved && Array.isArray(saved.chars) ? saved : null;", "    const s = saved && Array.isArray(saved.chars) ? saved : null; atStart();")
 r('takeApart, startOver, rollHit', 'takeApart, openFile, fileInfo, rollHit')
 # ---- the Tin Cannon, and the third rat soldier who brings it
 r("[-.95,-.3,0], 1, .7]]}};", """[-.95,-.3,0], 1, .7]]},
@@ -1241,7 +1240,7 @@ function watchParcel(){
   parcel.visible = liesThere();
   if (parcel.visible && lost(2) && !guards.length && player.root.position.distanceTo(parcel.position) < 1.4){ G_.parcel = true; saveGame(); Snd.play('item'); toast(VIL.orders.parcel.got, 4); }
 }
-function openParcel(){ const o = VIL.orders, post = minis.find(m => m.def.name === o.from); Reward.show(o.parcel.upgrade, () => personSays(post, o.from + ': ' + o.parcel.bye, 4)); }
+function openParcel(){ const o = VIL.orders, post = minis.find(m => m.def.name === o.from); Reward.show(o.parcel.upgrade, () => { const text = tell(post, o.parcel.bye); personSays(post, text, lineLeft + .3); }); }
 // The big moment when you earn a permanent upgrade: the game stands still, the thing turns in front of the camera and a card tells what it does. It is yours once you close the card.
 const Reward = {
   name:'', age:0, spin:null, fit:1, then:null,
@@ -1289,6 +1288,97 @@ r("  wear(name){\n", """  skate(on){                                            
   }
   wear(name){
 """)
+# ---- things to use up (CONSUMABLES in game_state.gd): sold at the market stall, used in battle or from the Bag; and Post's rounds, a letter a day (village/orders.gd)
+r("const worn = () => KEEPSAKES", """// mend = share of full health it gives back to one of your side (no help for a toy that is out of action)
+const CONSUMABLES = {'Patch Kit':{price:8, mend:.25, note:"restores 25% of one fighter's Health"}}, HOLD = 9;      // the most you can carry of each
+const holds = n => G_.consumables[n] || 0, canMend = (health, most) => health >= 1 && Math.ceil(health) < most;
+function useUp(n, health, most){ G_.consumables[n]--; return Math.min(health + Math.ceil(most*CONSUMABLES[n].mend), most); }      // the health it brings somebody to
+const worn = () => KEEPSAKES""")
+r("upgrades:[], parcel:false, orders:0,", "upgrades:[], parcel:false, consumables:{}, mail:'', mailDay:0, orders:0,")
+r("Object.assign(G_, {upgrades:[], parcel:false,", "Object.assign(G_, {upgrades:[], parcel:false, consumables:{}, mail:'', mailDay:0,")
+r("parcel:G_.parcel,", "parcel:G_.parcel, consumables:G_.consumables, mail:G_.mail, mail_day:G_.mailDay,")
+r("G_.parcel = d.parcel === true && G_.soldiers.includes(2);\n", """G_.parcel = d.parcel === true && G_.soldiers.includes(2);
+  for (const k in CONSUMABLES) G_.consumables[k] = clamp((d.consumables?.[k])|0, 0, HOLD);
+  G_.mail = person(d.mail) ? d.mail : ''; G_.mailDay = d.mail_day|0;
+""")
+# the Bag
+r("'Upgrades', 'Blueprints', 'Materials'];", "'Upgrades', 'Consumables', 'Blueprints', 'Materials']; let using = '';      // the consumable you are picking somebody for")
+r("bagTab = i; showItems(); $('bagList')", "bagTab = i; using = ''; showItems(); $('bagList')")
+r("mk('p', '', 'Keepsake: ' + (G_.worn || 'None')));", "mk('p', '', 'Keepsake: ' + (G_.worn || 'None')), ...(G_.mail ? [mk('p', '', 'Letter for: ' + G_.mail)] : []));")
+r("  $('items').replaceChildren(...[() => items.map(", """  if (!holds(using)) using = '';
+  const supplies = () => {                                     // what you can use up; once you have picked one, your nutcrackers and the toys in your party
+    if (!using) return Object.keys(CONSUMABLES).filter(holds).map((n, i) => { const li = row(n, CONSUMABLES[n].note, false, ['Use'], '', () => { using = n; showItems(); }, i); li.querySelector('span').firstChild.data = `${n}  x${holds(n)}`; return li; });
+    const top = mk('li', 'ask'), back = mk('button', '', 'Back'), patient = (name, pic, hp, most, set, i) => {
+      const li = mk('li'), im = mk('img'), s = mk('span', '', name), b = mk('button', '', 'Use'); im.src = PICS[pic]; im.alt = ''; s.append(mk('small', '', hp >= 1 ? `Health ${Math.ceil(hp)} / ${most}` : 'Out of action, resting')); b.disabled = !canMend(hp, most); b.setAttribute('aria-label', 'Use on ' + name.toLowerCase());
+      b.addEventListener('click', e => { set(); Snd.play('heal'); saveGame(); showItems(); showBox(); refocus(e, '#items button', i); }); li.append(im, s, b); return li;
+    };
+    back.addEventListener('click', () => { using = ''; showItems(); }); top.append(mk('span', '', `Use a ${using} on whom? (you have ${holds(using)})`), back);
+    return [top, patient('Your nutcrackers', player.def.name.toLowerCase().replaceAll(' ', ''), G_.hp, fullHp(), () => { G_.hp = useUp(using, G_.hp, fullHp()); }, 1),
+      ...G_.party.map((k, i) => { const o = G_.toys[k], most = toyStats(o).hp; return patient(SPECIES[o.species].name, o.species, o.hp, most, () => { o.hp = useUp(using, o.hp, most); }, i + 2); })];
+  };
+  $('items').replaceChildren(...[() => items.map(""")
+r("() => Object.keys(SPECIES).filter(s => sheetsOf(s) > 0).map(plan)", "supplies, () => Object.keys(SPECIES).filter(s => sheetsOf(s) > 0).map(plan)")
+r("['', '', '', 'Build toys at", "['', '', '', '', 'Build toys at"); r("big moments in the story.', 'No blueprints yet.", "big moments in the story.', 'Nothing to use yet. The market stall in the village sells Patch Kits.', 'No blueprints yet.")
+# the market stall
+r("SHOP_TABS = ['Weapons', 'XP Orbs'];", "SHOP_TABS = ['Weapons', 'Supplies'];")
+r("$('wares').replaceChildren(n ? offer('XP Orb', note, ORB_PRICE, buyOrb) : row('XP Orb', note, 'Sold out', false));", """$('wares').replaceChildren(n ? offer('XP Orb', note, ORB_PRICE, buyOrb) : row('XP Orb', note, 'Sold out', false),
+    ...Object.entries(CONSUMABLES).map(([k, c], i) => { const note = `${c.note}\\nYou have ${holds(k)}`; return holds(k) < HOLD ? offer(k, note, c.price, () => buyConsumable(k), i + 1) : row(k, note, 'Bag is full', false); }));""")
+r("function buyOrb(){", "function buyConsumable(n){ if (holds(n) >= HOLD || !pay(CONSUMABLES[n].price)) return; G_.consumables[n] = holds(n) + 1; Snd.play('buy'); showItems(); saveGame(); showShop(); }\nfunction buyOrb(){")
+# in battle
+r("  if (goesFirst(mine, act, them, reply)){", "  if (CONSUMABLES[act]){ await mend(act, mine); await useMove(them, theirTarget, reply); }      // always comes first\n  else if (goesFirst(mine, act, them, reply)){")
+r("async function rebuild(a){", """async function mend(n, f){                                    // one of yours gets something from the bag
+  const before = f.hp; setHp(f, useUp(n, f.hp, f.stats.hp));
+  say(`You use a ${n} on ${f === B.me ? 'yourself' : 'your ' + f.name}.`); popText(f.at.x, f.top, f.at.z, '+' + Math.ceil(f.hp - before), '#8dffa0'); Snd.play('heal'); await wait(1);
+}
+async function rebuild(a){""")
+r("walks through the menus: ['run'] or [move, who uses it, on whom]", "walks through the menus: ['run'], [move, who uses it, on whom] or [consumable, who gets it]")
+r("which === 'targets' ? 'Target?' : which === 'toys'", "which === 'targets' ? 'Target?' : which === 'bag' ? 'Use what?' : which === 'patients' ? `Use a ${move} on whom?` : which === 'toys'")
+r("who !== B.me ? 'toys' : 'main';", "who !== B.me ? 'toys' : which === 'patients' ? 'bag' : 'main';")
+r("    else if (act === 'toys') which = 'toys';\n", "    else if (act === 'toys') which = 'toys';\n    else if (act === 'bag') which = 'bag';\n    else if (which === 'bag'){ move = act; which = 'patients'; }\n    else if (which === 'patients') return [move, team(true)[+act]];\n")
+r("box.classList.toggle('three', which === 'main'); const up = standing(B.foes), n = which === 'main' ? 3 : which === 'targets' ? up.length + 1 : 4;", "box.classList.toggle('slim', which === 'main'); const up = standing(B.foes), mine = team(true), goods = Object.keys(CONSUMABLES), n = which === 'targets' ? up.length + 1 : which === 'patients' ? mine.length + 1 : which === 'bag' ? goods.length + 1 : 4;")
+r("  set(0, 'Fight', 'fight', true, '', 'var(--red)');", """  if (which === 'bag'){ goods.forEach((k, i) => set(i, `${k} x${holds(k)}`, k, holds(k) > 0, CONSUMABLES[k].note, 'var(--green)')); set(goods.length, 'Back', 'back', true); return; }
+  if (which === 'patients'){ mine.forEach((f, i) => set(i, i ? f.name : 'You', String(i), canMend(f.hp, f.stats.hp), f.hp > 0 ? `${Math.ceil(f.hp)} / ${f.stats.hp}` : 'out of action', typeOf(f.species).color)); set(mine.length, 'Back', 'back', true); return; }
+  set(0, 'Fight', 'fight', true, '', 'var(--red)');""")
+r("  set(2, 'Run', 'run', true, '', 'var(--orange)');", "  { const full = goods.some(holds); set(2, full ? 'Bag' : 'Bag (empty)', 'bag', full, '', 'var(--green)'); } set(3, 'Run', 'run', true, '', 'var(--orange)');")
+r("</style>", """#slots:not(#_){grid-template-columns:repeat(6,auto);gap:4px} #slots button:not(#_#_#_){font-size:12px;padding:4px 6px} #inv:not(#_){width:min(740px,calc(100vw - 24px))} #wares .nums{white-space:pre-line} #items li.ask:not(#_){background:none} #acts.slim button:not(#_#_#_){min-height:44px}
+@media (max-height:460px){#slots button:not(#_#_#_){padding:4px 3px;font-size:11.5px}}
+@media (max-width:600px){#slots:not(#_){grid-template-columns:repeat(3,1fr)} #slots button:nth-child(n):not(#_#_#_){grid-column:auto}}
+</style>""")
+# Post's rounds, once you have the skates: a letter a day for somebody in the village (G_.mail = who it is for; words in layout.py)
+r("function watchParcel(){", """const today = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset()*60000)/864e5); };      // as a number, by the player's own clock
+const person = n => VIL.orders.rounds.to.find(p => p[0] === n);      // [who, where they are, what they say]
+const mailWaits = () => G_.upgrades.includes(VIL.orders.parcel.upgrade) && !G_.mail && G_.mailDay !== today();
+function mailRound(post){
+  const o = VIL.orders.rounds; if (G_.mail) return tell(post, [o.still.replace('{}', G_.mail), person(G_.mail)[1]]);
+  if (!mailWaits()) return post.def.name + ': ' + o.done;
+  G_.mailDay = today(); const to = o.to[G_.mailDay % o.to.length]; G_.mail = to[0]; saveGame(); Snd.play('item'); toast(o.got.replace('{}', to[0]), 3);      // everybody gets their turn
+  return tell(post, [o.ask[0].replace('{}', to[0]), to[1], o.ask[1]]);
+}
+function deliver(who){
+  const o = VIL.orders.rounds, text = person(G_.mail)[2]; G_.mail = ''; G_.gold += o.gold; saveGame(); showXP(false); Snd.play('gold'); toast(o.gave.replace('{}', o.gold), 3); return tell(who, [text]);
+}
+function watchParcel(){""")
+r("if (who === speaker) return goOn();\n", "if (who === speaker) return goOn(); if (G_.mail && who.def.name === G_.mail) return deliver(who);\n")
+r("  return who.def.line;\n}\n// Somebody has more", "  if (who.def.name === o.from) return mailRound(who);\n  return who.def.line;\n}\n// Somebody has more")
+r("on = (G_.orders < 2 || G_.parcel) && !B && p.x > o.near;", "story = G_.orders < 2 || G_.parcel, on = !B && (story ? p.x > o.near : G_.mail ? p.x < 150 : mailWaits() && p.x > o.near);      // indoors is far off to the east")
+r("const post = G_.orders === 0 || G_.parcel, q = post && minis.find(m => m.def.name === o.from).root.position;", "const post = !story || G_.orders === 0 || G_.parcel, q = post && minis.find(m => m.def.name === (!story && G_.mail || o.from)).root.position;")
+r("  mark.position.set(x, (post ? q.y : 0) + 2.05 +", "  const big = !story && G_.mail ? clamp(Math.hypot(camera.position.x - x, camera.position.z - z)/12, 1, 3) : 1; mark.scale.setScalar(big);      // to be found from afar\n  mark.position.set(x, (post ? q.y : 0) + 2.05 + (big - 1)*1.2 +")
+r("mark.children[0].visible = !G_.parcel; mark.children[1].visible = G_.parcel; if (!o.goals.length || G_.parcel) return;", "mark.children[0].visible = story && !G_.parcel; mark.children[1].visible = story && G_.parcel; mark.children[2].visible = !story; if (!o.goals.length || G_.parcel || !story) return;")
+r("function makeMark(letter, parcel){", "function makeMark(letter, parcel, mail){"); r("mark.add(letter, parcel);", "{ const c = new THREE.Box3().setFromObject(mail).getCenter(new THREE.Vector3()); mail.position.sub(c); const g = new THREE.Group(); g.add(mail); g.scale.setScalar(14); mark.add(letter, parcel, g); }      // the mail is the letter from Post's hat, made bigger")
+r("makeMark(kit.scene.getObjectByName('rat_letter').clone(), p.clone());", "makeMark(kit.scene.getObjectByName('rat_letter').clone(), p.clone(), kit.scene.getObjectByName('post_letter').clone());")
+# ---- the homes on the village's east road (homes.py): fetched one after the other once the game runs (doors.js); ids as below
+r("const loader = new GLTFLoader();", "const loader = homeLoader = new GLTFLoader();"); r("    requestAnimationFrame(t => { last = t; frame(t); });\n  })", "    requestAnimationFrame(t => { last = t; frame(t); }); fetchHomes();\n  })")
+for _k, _id in {'pip':'10d580fdecae8ba3f15ac7cf489248c1', 'maple':'1d8be52225e9d04e4c890907d3694059', 'figgy':'b47329eee80d1c7c588d0469871bd2aa'}.items(): r('@'+_k+'@', _id)
+# ---- how a game begins (benches.js), the players' house (player_house.py) (takes the place of the old test room's door); locked houses
+r("const EXIT = {url: LOCAL ? 'exit_door.glb' : '/_blob/1fa6e64ad1a419469dec130a009578f1'};\n", "const HOUSE = {url: LOCAL ? 'home_kit.glb' : '/_blob/@house@'};\n")
+r("CREATURES, KIT, EXIT, STK, KEEPS, POST, WAITING, HOME, SKATES]", "CREATURES, KIT, HOUSE, STK, KEEPS, POST, WAITING, HOME, SKATES]"); r("load(EXIT, ", "load(HOUSE, "); r("kit, exit, stk, keeps, post, wait_, home_, skates])", "kit, house, stk, keeps, post, wait_, home_, skates])")
+r("[...stk.scene.children, ...post.scene.children]", "[...stk.scene.children, ...post.scene.children, ...house.scene.children]"); r("plainAll(home_.scene);", "plainAll(home_.scene); plainAll(house.scene);")
+r("placeExit(exit); placeInside(wait_, VIL.rooms[0]); placeInside(home_, VIL.rooms[1]);", "for (const [g, m] of [[wait_, 'station'], [home_, 'house']]) placeInside(g, VIL.rooms.find(q => q.model === m + '_inside'));")
+r("TALK.label = 'Open door';", "TALK.label = locked(doorTo) ? 'Locked' : 'Open door';"); r("doorTo ? 'Open' : player.seat", "doorTo ? locked(doorTo) ? 'Locked' : 'Open' : player.seat"); r("Open:'Open the door', ", "Open:'Open the door', Locked:'This door is locked', ")
+r("z:c.root.position.z, h:c.heading}))}));", "z:c.root.position.z, h:c.heading, seat:SEATS.indexOf(c.seat)}))}));")
+r("if (chars[i] && c){ chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } });", "if (chars[i] && c){ hopOff(chars[i]); if (SEATS[c.seat]) seatAt(chars[i], SEATS[c.seat]); else { chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } } });")
+r("active = s && chars[s.active] ? s.active : 0;", "if (s && chars[s.active]) active = s.active;")
+for _k, _id in {'ours':'be24f33dba0b3a3e11bfc4538a04e027', 'house':'cba881a957ea4f3a752a1541aecf8ec1'}.items(): r('@'+_k+'@', _id)
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re
@@ -1297,13 +1387,14 @@ for _f, _id in {'green':'78250dbd0b56268853f5b86601faa155', 'red':'c09c43f6fe03a
 import shutil as _s
 for _a, _b in {'green':'green', 'red':'red', 'blue':'blue', 'nutcracker_mini_green':'mini_green', 'nutcracker_mini_red':'mini_red', 'nutcracker_mini_blue':'mini_blue', 'nutcracker_mini_guide':'mini_guide', 'rat_soldier':'rat_soldier', 'teddy_drummer_game':'teddy_drummer', 'toy_train':'toy_train', 'glass_goose':'glass_goose', 'windup_fairy':'windup_fairy', 'village_kit':'village_kit'}.items():
     _s.copy(r'C:\BlenderAndAI\assets\models\slim'+'\\'+_a+'.glb', V2+'\\'+_b+'.glb')
-_s.copy(r'C:\BlenderAndAI\assets\models\exit_door.glb', V2+r'\exit_door.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\home_kit.glb', V2+r'\home_kit.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\roller_skates.glb', V2+r'\roller_skates.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\keepsakes.glb', V2+r'\keepsakes.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\paper_dove.glb', V2+r'\paper_dove.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\tin_cannon.glb', V2+r'\tin_cannon.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\station_inside.glb', V2+r'\station_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\house_inside.glb', V2+r'\house_inside.glb')
+for _k in ('pip', 'maple', 'figgy', 'ours'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\block_golem.glb', V2+r'\block_golem.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\friend.glb', V2+r'\friend.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\post_kit.glb', V2+r'\post_kit.glb')

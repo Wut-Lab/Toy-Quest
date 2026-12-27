@@ -129,6 +129,13 @@ const UPGRADES := {
 	"Roller Skates": {"pace": 1.4, "note": "walk and run 40% faster", "from": "Post, for bringing back his parcel", "model": "res://roller_skates.glb"},
 }
 
+## Things you use up, sold at the market stall. They work in battle (it takes your turn) and from the Bag.
+##   mend = share of full health it gives back to one of your side (no help for a toy that is out of action)
+const CONSUMABLES := {
+	"Patch Kit": {"price": 8, "mend": 0.25, "note": "restores 25% of one fighter's Health"},
+}
+const HOLD := 9                       ## the most you can carry of each
+
 ## The five toy materials. Toys are built from scrap of these at the workbench.
 const MATERIALS := {
 	"plush": {"name": "Plush", "color": Color("e58fb1")},
@@ -171,6 +178,9 @@ var bag: Array = []                   # [{name, holder}] - filled in by inventor
 var keepsakes: Array[String] = []     # the ones you own
 var upgrades: Array[String] = []      # the permanent ones you own
 var parcel := false                   # you carry the parcel that the rat soldiers left behind (see village/orders.gd)
+var consumables := {}                 ## how many you have of each, by name
+var mail := ""                        ## who the letter is for that you carry on Post's rounds
+var mail_day := 0                     ## the day you got the last one (see today)
 var worn := ""                         # the one the nutcrackers wear
 var gold := 0                         # earned from opponents, spent in shops
 var heard: Array[int] = []            # which of Howard's lessons you have heard
@@ -278,6 +288,31 @@ func buy_keepsake(n: String) -> bool:
 	save_game()
 	changed.emit()
 	return true
+
+
+func buy_consumable(n: String) -> bool:
+	if consumables.get(n, 0) >= HOLD or not pay(CONSUMABLES[n].price):
+		return false
+	consumables[n] = consumables.get(n, 0) + 1
+	save_game()
+	changed.emit()
+	return true
+
+
+## Hurt, but not out of action.
+func can_mend(health: float, most: float) -> bool:
+	return health >= 1.0 and ceilf(health) < most
+
+
+## Takes one out of the bag. Returns the health it brings somebody to.
+func use_up(n: String, health: float, most: float) -> float:
+	consumables[n] -= 1
+	return minf(health + ceilf(most * CONSUMABLES[n].mend), most)
+
+
+## Today as a number, by the player's own clock and calendar.
+func today() -> int:
+	return int(Time.get_unix_time_from_datetime_dict(Time.get_date_dict_from_system())) / 86400
 
 
 func gain_upgrade(n: String) -> void:
@@ -624,7 +659,7 @@ func save_game() -> void:
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"level": level, "xp": xp, "toys": toys, "party": party, "bag": bag,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "orders": orders, "soldiers": soldiers, "pals": pals}, "\t"))
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals}, "\t"))
 
 
 func load_game() -> void:
@@ -632,6 +667,9 @@ func load_game() -> void:
 	keepsakes.clear()
 	upgrades.clear()
 	parcel = false
+	consumables.clear()
+	mail = ""
+	mail_day = 0
 	heard.clear()
 	party.clear()
 	toys.clear()
@@ -663,6 +701,10 @@ func load_game() -> void:
 				if k in d.get("upgrades", []):
 					upgrades.append(k)
 			parcel = d.get("parcel", false) == true and 2 in soldiers
+			for k: String in CONSUMABLES:
+				consumables[k] = clampi(int(d.get("consumables", {}).get(k, 0)), 0, HOLD)
+			mail = str(d.get("mail", ""))
+			mail_day = int(d.get("mail_day", 0))
 			worn = d.get("worn", "") if d.get("worn", "") in keepsakes else ""
 			for i in d.get("heard", range(mini(3, int(d.get("tips", 0))))):      # older saves only counted them
 				if not int(i) in heard:

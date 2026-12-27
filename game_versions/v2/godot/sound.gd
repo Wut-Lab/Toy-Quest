@@ -140,11 +140,12 @@ func _physics_process(delta: float) -> void:
 	_feet(p, delta)
 
 
-## Which tune belongs here. The borders have some give, so it doesn't flip back and forth. Indoors keeps the last one.
+## Which tune belongs here. The borders have some give, so it doesn't flip back and forth. Every room has one of its own.
 func _place(at: Vector3) -> String:
 	var map: Dictionary = preload("res://village/village_map.gd").data
-	if at.x > 100.0 and now != "":
-		return "station" if now == "battle" else now
+	for room: Dictionary in map.rooms:
+		if absf(at.x - room.x) < 50.0:
+			return room.tune
 	var give := 1.5 if now == "path" else -1.5
 	var station: float = map.arenas[-1].from
 	if (at.x > map.end - give and at.x < station + give) or (at.x > station and at.z > map.south.z0 - give):

@@ -1,8 +1,9 @@
 extends CanvasLayer
 ## The bag, shared by the three nutcrackers. On the left stands the one you're controlling, with his health, weapon and keepsake.
-## On the right are four sections: weapons, keepsakes, blueprints and materials. "I" (or Bag in the menu) opens and closes it; Esc also closes it.
+## On the right are the sections (SECTIONS). "I" (or Bag in the menu) opens and closes it; Esc also closes it.
 ## Equipping a weapon puts it in the hand of the nutcracker you're controlling, in place of the birdhouse; unequipping brings the birdhouse back.
 ## Keepsakes (see game_state.gd) are worn by all three together, as they share their level and health.
+## Consumables are used up: you pick one, then who gets it.
 ## Blueprints and materials are only shown here; the Workbench builds and trades with them.
 
 const Kit := preload("res://ui_kit.gd")
@@ -18,8 +19,9 @@ var who_is: VBoxContainer             # his name, health and what he has on
 var portrait: SubViewport             # draws only him, and only while the bag is open
 var _eye: Camera3D
 var _lamp: SpotLight3D
-const SECTIONS := ["Weapons", "Keepsakes", "Upgrades", "Blueprints", "Materials"]
+const SECTIONS := ["Weapons", "Keepsakes", "Upgrades", "Consumables", "Blueprints", "Materials"]
 var tab := 0                          # which of them is open
+var using := ""                       # the consumable you are picking somebody for
 var toast: Label
 var _toast_tween: Tween
 
@@ -63,7 +65,7 @@ func _ready() -> void:
 	right.add_theme_constant_override("separation", 14)
 	cols.add_child(right)
 	tabs = HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
+	tabs.add_theme_constant_override("separation", 4)
 	right.add_child(tabs)
 	var scroll := ScrollContainer.new()   # always the same height, so the window stays put when you change sections
 	scroll.custom_minimum_size.y = 330
@@ -95,6 +97,7 @@ func _on_switched(p: Node3D) -> void:
 
 func toggle() -> void:
 	panel.visible = not panel.visible
+	using = ""
 	if panel.visible:
 		get_node("../Menu").close()
 		get_node("../ToyBox").panel.visible = false
@@ -246,11 +249,13 @@ func _refresh() -> void:
 		who_is.add_child(_label("Attack %d    Defense %d\nSpeed %d    Luck %d" % [roundi(s.atk), roundi(s.def), roundi(s.spd), roundi(s.luck)], 15))
 		who_is.add_child(_label("Weapon:  %s" % (held if held else "None"), 16))
 		who_is.add_child(_label("Keepsake:  %s" % (Game.worn if Game.worn else "None"), 16))
+		if Game.mail:
+			who_is.add_child(_label("Letter for:  %s" % Game.mail, 16))
 	for i in SECTIONS.size():
-		var b := _button(SECTIONS[i], 16)
+		var b := _button(SECTIONS[i], 14)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		Kit.paint(b, Kit.BLUE, i == tab)
-		b.pressed.connect(func() -> void: tab = i; _refresh())
+		b.pressed.connect(func() -> void: tab = i; using = ""; _refresh())
 		tabs.add_child(b)
 	match tab:
 		0:
@@ -266,19 +271,21 @@ func _refresh() -> void:
 			for n in Game.upgrades:
 				_strip(n, Game.UPGRADES[n].note, Kit.item(n)).add_child(_label("Always on", 15))
 		3:
+			_consumables()
+		4:
 			for s in Game.SPECIES:
 				if Game.sheets.get(s, 0) > 0:
 					_blueprint(s)
-		4:
+		5:
 			for m in Game.MATERIALS:
 				_material(m)
 	if list.get_child_count() == 0:
 		var none := _label(["No weapons yet. The market stall in the village sells them.", "No keepsakes yet. The shop at the station sells them.",
-				"No upgrades yet. You earn them at big moments in the story.", "No blueprints yet. Beat a wild toy to get its blueprint."][tab], 17)
+				"No upgrades yet. You earn them at big moments in the story.", "Nothing to use yet. The market stall in the village sells Patch Kits.", "No blueprints yet. Beat a wild toy to get its blueprint."][tab], 17)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(none)
-	elif tab >= 3:
-		list.add_child(_label("Build toys at the Workbench (C)." if tab == 3 else "Trade and build at the Workbench (C).", 15))
+	elif tab >= 4:
+		list.add_child(_label("Build toys at the Workbench (C)." if tab == 4 else "Trade and build at the Workbench (C).", 15))
 	panel.reset_size()
 
 
@@ -308,12 +315,59 @@ func _strip(title: String, note: String, pic := "") -> HBoxContainer:
 	return row
 
 
-func _row(title: String, note: String, action: String, what: Callable) -> void:
+func _row(title: String, note: String, action: String, what: Callable, more := "") -> void:
 	var b := _button(action, 17)
 	b.custom_minimum_size.x = 104
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.pressed.connect(what)
-	_strip(title, note, Kit.item(title)).add_child(b)
+	_strip(title + more, note, Kit.item(title)).add_child(b)
+
+
+## What you can use up; once you have picked one, your nutcrackers and the toys in your party.
+func _consumables() -> void:
+	if Game.consumables.get(using, 0) == 0:
+		using = ""
+	if using == "":
+		for n: String in Game.CONSUMABLES:
+			if Game.consumables.get(n, 0) > 0:
+				_row(n, Game.CONSUMABLES[n].note, "Use", _pick.bind(n), "   x%d" % Game.consumables[n])
+		return
+	var head := HBoxContainer.new()
+	var ask := _label("Use a %s on whom?   (you have %d)" % [using, Game.consumables[using]], 17)
+	ask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(ask)
+	var back := _button("Back", 15)
+	back.pressed.connect(_pick.bind(""))
+	head.add_child(back)
+	list.add_child(head)
+	_patient("Your nutcrackers", player.display_name.to_lower().replace(" ", ""), Game.hp, Game.my_stats().hp, {})
+	for t in Game.party_toys():
+		_patient(Game.SPECIES[t.species].name, t.species, t.hp, Game.toy_stats(t).hp, t)
+
+
+func _pick(n: String) -> void:
+	using = n
+	_refresh()
+
+
+func _patient(title: String, pic: String, health: float, most: float, t: Dictionary) -> void:
+	var b := _button("Use", 17)
+	b.custom_minimum_size.x = 104
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.disabled = not Game.can_mend(health, most)
+	b.pressed.connect(_mend.bind(t))
+	_strip(title, "Health  %d / %d" % [ceili(health), roundi(most)] if health >= 1.0 else "Out of action, resting", pic).add_child(b)
+
+
+## t = the toy that gets it, or nothing for the nutcrackers.
+func _mend(t: Dictionary) -> void:
+	if t:
+		t.hp = Game.use_up(using, t.hp, Game.toy_stats(t).hp)
+	else:
+		Game.hp = Game.use_up(using, Game.hp, Game.my_stats().hp)
+	Sound.play("heal")
+	Game.save_game()
+	Game.changed.emit()                   # this also shows the bag anew
 
 
 func _blueprint(s: String) -> void:

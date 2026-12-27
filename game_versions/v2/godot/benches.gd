@@ -33,6 +33,17 @@ func _spot(s: Dictionary, out: Vector3) -> Vector3:
 	return s.at + (out + Vector3(s.side, 0, 0)).rotated(Vector3.UP, s.rot)
 
 
+## He sits there from the start: 'side' 0 is the left half of the bench, 1 the right.
+func put(me: CharacterBody3D, bench: int, side: int) -> void:
+	var s := seats[bench * 2 + side]
+	me.seat = s
+	me.guided = true
+	me.sit = 1.0
+	me.heading = s.rot
+	me.global_position = _spot(s, SEAT)
+	me.reset_physics_interpolation()
+
+
 ## Sit down or get up. Returns false when there is no bench here.
 func talk() -> bool:
 	if busy or Game.in_battle or player == null:

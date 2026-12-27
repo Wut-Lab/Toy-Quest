@@ -63,8 +63,8 @@ const Snd = {
   setVolume(k, v){ this[k] = v > 0; if (v > 0) this[k + 'V'] = v; if (this.ctx){ this.mBus.gain.value = .5*this.musicV; this.fBus.gain.value = .8*this.soundsV; } this.keep(); },
   play(n){ if (this.sounds && this.ctx?.state === 'running'){ this.syn.fx(n, this.fBus); this.played.push(n); if (this.played.length > 60) this.played.shift(); } },
   finale(n){ this.hush = true; this.play(n); },          // the battle is decided: the music makes room for a short tune
-  place(p){                                              // the borders have some give, so it doesn't flip back and forth; indoors keeps the last one
-    if (p.x > 100 && this.now) return this.now === 'battle' ? 'station' : this.now;
+  place(p){                                              // the borders have some give, so it doesn't flip back and forth; every room has one of its own
+    const w = roomAt(p.x); if (w) return w.tune;
     const give = this.now === 'path' ? 1.5 : -1.5, st = VIL.arenas.at(-1).from;
     if (p.x > VIL.end - give && p.x < st + give || p.x > st && p.z > VIL.south.z0 - give) return 'path';
     return p.x < st - 10 ? 'town' : 'station';

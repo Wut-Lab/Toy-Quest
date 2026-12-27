@@ -1,5 +1,6 @@
 extends Node3D
-## Three nutcrackers share the room; you control one, the others stand idle.
+## Three nutcrackers share the world; you control one, the others stand or sit idle.
+## A game begins with the red one in front of their house and the other two on a bench under the apple tree.
 ## Walk up to another nutcracker and a "Switch?" card pops up above its head:
 ## press F (or click the card) to take control of that one.
 ## Tab (or Q) still cycles through all of them. The camera follows whoever is in control.
@@ -7,19 +8,32 @@ extends Node3D
 signal switched(player: Node3D)       ## sent whenever another nutcracker takes over (and once at the start)
 
 const Kit := preload("res://ui_kit.gd")
+const Map := preload("res://village/village_map.gd")
 
 @export var players: Array[NodePath] = [^"Player", ^"RedPlayer", ^"BluePlayer"]
 @export var camera_rig_path: NodePath = ^"CameraRig"
 @export var switch_range := 1.2      ## metres between centres (they bump at 0.7)
 @export var card_height := 2.3      ## card sits this far above the nutcracker's feet
-var active := 0
+var active := 1                       # the red one
 var nearby: Node3D = null             # the idle nutcracker you're close enough to switch to
 var card: Button
 
 
 func _ready() -> void:
 	_build_card()
+	_places()
 	_apply()
+
+
+## Where everybody is when a game begins or goes on.
+func _places() -> void:
+	var start: Dictionary = Map.data.start
+	var red: CharacterBody3D = get_node(players[1])
+	red.global_position = Vector3(start.at[0], 0.03, start.at[1])
+	red.heading = deg_to_rad(start.face)
+	red.reset_physics_interpolation()
+	$Benches.put(get_node(players[0]), start.bench, 0)
+	$Benches.put(get_node(players[2]), start.bench, 1)
 
 
 func _build_card() -> void:

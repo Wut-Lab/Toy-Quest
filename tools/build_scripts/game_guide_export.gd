@@ -29,7 +29,7 @@ func data() -> void:
 		for q in Game.SPECIES[k]:
 			if q in ["name", "type", "role", "hp", "atk", "def", "spd", "luck", "special", "up", "rarity", "cost", "drops", "chases", "xp", "gold", "shout"]: sp[k][q] = Game.SPECIES[k][q]
 	var pay := [Game.gold_for("rat", 1, 0), Game.gold_for("rat", 2, 0), Game.gold_for("rat", 1, 1)]
-	var d := {"species": sp, "moves": Game.MOVES, "weapons": Game.WEAPONS, "keepsakes": Game.KEEPSAKES, "upgrades": Game.UPGRADES, "materials": mats, "owner": {"name": Game.OWNER.name, "color": "#" + Game.OWNER.color.to_html(false)}, "beats": Game.BEATS, "team": Game.TEAM,
+	var d := {"species": sp, "moves": Game.MOVES, "weapons": Game.WEAPONS, "keepsakes": Game.KEEPSAKES, "upgrades": Game.UPGRADES, "consumables": Game.CONSUMABLES, "materials": mats, "owner": {"name": Game.OWNER.name, "color": "#" + Game.OWNER.color.to_html(false)}, "beats": Game.BEATS, "team": Game.TEAM,
 		"stats": Game.STAT_NAMES, "strong": Game.STRONG, "first": Game.FIRST_PATH, "second": Game.SECOND_PATH, "tickets": Game.TICKETS, "orb": Game.ORB_PRICE, "orbs": M.orbs.size(), "orb_xp": r.get_node("Shop").ORB_XP, "pay": pay, "trade": Game.TRADE, "sheet": Game.SHEET_CHANCE, "second_scrap": Game.SECOND_SCRAP, "start": Game.START_LEVELS, "party": Game.PARTY_MAX, "npcs": M.npcs, "orders": M.orders}
 	var f := FileAccess.open("res://out/data.json", FileAccess.WRITE); f.store_string(JSON.stringify(d, " ", false))
 
@@ -52,6 +52,7 @@ func things() -> void:
 	for k in Game.KEEPSAKES: await snap("item_" + k.to_lower().replace(" ", "_"), part(all, k.replace(" ", "")), {"Worn Key": 2.06, "Music Box": PI + 0.4}.get(k, 0.4))
 	var skates = load("res://roller_skates.glb").instantiate(); await snap("item_roller_skates", part(skates, "SkateL"), 0.75)
 	await snap("item_parcel", part(load("res://village/post_kit.glb").instantiate(), "parcel"), 0.45)
+	var glb := GLTFDocument.new(); var glb_state := GLTFState.new(); glb.append_from_file("C:/BlenderAndAI/assets/models/patch_kit.glb", glb_state); await snap("item_patch_kit", glb.generate_scene(glb_state), 0.45)      # (the games only need its picture)
 	var orb = load("res://xp_orb.tscn").instantiate(); await snap("item_xp_orb", orb, 0.0)
 	# faces for the talks (icons.gd makes the small pictures out of these)
 	await snap("face_howard", idle("nutcracker_mini_guide.glb"), 0.3, 0.0, Rect2i(195, 225, 510, 510)); await snap("face_marbles", idle("friend.glb"), 0.3, 0.0, Rect2i(230, 40, 560, 560))
@@ -87,12 +88,12 @@ func snap(file: String, n: Node3D, yaw: float, tilt := 0.0, only := Rect2i()) ->
 
 # ---------- places, seen in the game itself
 func places() -> void:
-	Game.heard.assign([0, 1, 2, 3, 4]); var p = r.get_node("Player"); var M = load("res://village/village_map.gd").data; var a: Array = M.trail; var b: Array = M.trail2; var e: Array = M.orders.ends[2]
+	Game.heard.assign([0, 1, 2, 3, 4]); var p = r.get_node("RedPlayer"); var M = load("res://village/village_map.gd").data; var a: Array = M.trail; var b: Array = M.trail2; var e: Array = M.orders.ends[2]
 	for l: CanvasLayer in r.find_children("*", "CanvasLayer", true, false):
 		if l.visible: l.visible = false; layer_on.append(l)
 	var c := Camera3D.new(); c.fov = 55; r.add_child(c); c.current = true; c.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for k in [["village", Vector3(0, 0.05, 0), Vector3(1.2, 3.4, 11.5), Vector3(0, 1.6, 0)], ["stall", Vector3(0.6, 0.05, 3.6), Vector3(-0.9, 1.75, 7.6), Vector3(2.9, 0.95, 6.1)], ["path", at(a[14]), at(a[20]) + Vector3(0, 1.7, 0), at(a[34]) + Vector3(0, 0.8, 0)],
-			["station", Vector3(78, 0.05, 2), Vector3(73.8, 3.0, 5.6), Vector3(87, 1.3, -1.6)], ["waiting", Vector3(319.2, 0.05, 0.9), Vector3(321.4, 2.5, 6.2), Vector3(319.7, 1.35, -1.5)], ["home", Vector3(439.7, 0.05, 0.6), Vector3(441.7, 2.5, 5.9), Vector3(439.75, 1.3, -1.5)], ["shop", Vector3(85.6, 0.05, 5.6), Vector3(85.9, 1.75, 3.9), Vector3(87.5, 0.8, 7.2)], ["post", Vector3(90.6, 0.5, 5.8), Vector3(91.2, 1.75, 4.7), Vector3(91.75, 1.1, 1.8)],
+			["station", Vector3(78, 0.05, 2), Vector3(73.8, 3.0, 5.6), Vector3(87, 1.3, -1.6)], ["waiting", Vector3(319.2, 0.05, 0.9), Vector3(321.4, 2.5, 6.2), Vector3(319.7, 1.35, -1.5)], ["home", Vector3(439.7, 0.05, 0.6), Vector3(441.7, 2.5, 5.9), Vector3(439.75, 1.3, -1.5)], ["pip", Vector3(559.8, 0.05, 1.0), Vector3(561.8, 2.5, 6.4), Vector3(559.6, 1.3, -1.5)], ["maple", Vector3(679.6, 0.05, 1.2), Vector3(681.7, 2.5, 6.0), Vector3(679.6, 1.3, -1.5)], ["figgy", Vector3(799.6, 0.05, 0.8), Vector3(801.7, 2.5, 5.8), Vector3(799.8, 1.3, -1.5)], ["ours", Vector3(-15.9, 0.05, -1.6), Vector3(-12.6, 2.5, 1.7), Vector3(-17.2, 2.9, -6.0)], ["bench", Vector3(-9.9, 0.05, -5.2), Vector3(-6.6, 1.7, -2.5), Vector3(-8.4, 1.1, -6.9)], ["shop", Vector3(85.6, 0.05, 5.6), Vector3(85.9, 1.75, 3.9), Vector3(87.5, 0.8, 7.2)], ["post", Vector3(90.6, 0.5, 5.8), Vector3(91.2, 1.75, 4.7), Vector3(91.75, 1.1, 1.8)],
 			["path2", at(b[12]), at(b[16]) + Vector3(0, 1.7, 0), at(b[32]) + Vector3(0, 0.8, 0)], ["trees", Vector3(e[0] - 3, 0.05, e[1] - 6), Vector3(e[0] + 0.4, 1.7, e[1] - 5.2), Vector3(e[0], 1.2, e[1] + 1)]]:
 		p.global_position = k[1]; p.reset_physics_interpolation(); c.look_at_from_position(k[2], k[3]); await wait(45); await shoot(k[0])
 	for s in ["bear", "dove", "train"]: Game.add_toy(s, 3)

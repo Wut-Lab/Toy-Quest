@@ -420,6 +420,13 @@
    "model": "res://roller_skates.glb"
   }
  },
+ "consumables": {
+  "Patch Kit": {
+   "price": 8,
+   "mend": 0.25,
+   "note": "restores 25% of one fighter's Health"
+  }
+ },
  "materials": {
   "plush": {
    "name": "Plush",
@@ -697,12 +704,16 @@
    "face": 0.0,
    "route": [
     [
-     -16.15,
-     -3.95
+     -14.6,
+     -1.05
+    ],
+    [
+     -4.6,
+     -1.05
     ]
    ],
    "line": "Lovely evening for a stroll.",
-   "home": "house_cottage"
+   "home": ""
   },
   {
    "name": "Alder",
@@ -987,7 +998,85 @@
     "Let's open it up and see... Roller skates! I ordered these for my rounds.",
     "But you've done more delivering than I have lately. Take them. You've earned them!"
    ],
-   "bye": "Look at you go! And now the mail can get through again."
+   "bye": [
+    "Look at you go! And now the mail can get through again.",
+    "You know, I could really use your help. There's more mail than I can carry on foot.",
+    "I'll have one letter a day for you to take to the village, and I'll pay you for each one.",
+    "Talk to me whenever you're ready for the first!"
+   ]
+  },
+  "rounds": {
+   "gold": 10.0,
+   "got": "You have a letter for {}",
+   "gave": "You delivered the letter and got {} gold",
+   "ask": [
+    "Good timing! Today's letter is for {}.",
+    "On those skates you'll be there in no time."
+   ],
+   "still": "That letter is for {}.",
+   "done": "That's all the mail for today. Come back tomorrow for the next letter!",
+   "to": [
+    [
+     "Hazel",
+     "You'll find Hazel by the crossing in the middle of the village.",
+     "For me? Oh, it's from my sister. She wants to come and see the village!"
+    ],
+    [
+     "Figgy",
+     "Figgy lives on the first road in the village, as you come from the station.",
+     "A photo of a roof. That's not real pine. I can always tell."
+    ],
+    [
+     "Rusk",
+     "Rusk lives by the apple trees, on the far side of the village.",
+     "It's from the geese. It just says \"Honk.\""
+    ],
+    [
+     "Barnaby",
+     "Barnaby is on the road past the market stall.",
+     "The stall's new price list! I read these like storybooks."
+    ],
+    [
+     "Tock",
+     "Tock lives at the far end of the road across from the market stall.",
+     "Rats have been seen past the pines, it says. I knew it!"
+    ],
+    [
+     "Maple",
+     "Maple is on the first road in the village, as you come from the station.",
+     "My new gears are on the way! Best letter all year."
+    ],
+    [
+     "Marzi",
+     "Marzi is out on the far side of the village.",
+     "An invitation to go for a stroll. Don't mind if I do!"
+    ],
+    [
+     "Clove",
+     "Clove is by the crossing, close to the market stall.",
+     "A recipe for apple pie! Now those apples just need to hurry up."
+    ],
+    [
+     "Bramble",
+     "Bramble is on the road across from the market stall.",
+     "An ad for a new broom! How did they know?"
+    ],
+    [
+     "Pip",
+     "Pip lives just past the village gate, near the crossing.",
+     "A birthday card! My birthday was in spring, but still."
+    ],
+    [
+     "Juniper",
+     "Juniper lives on the road past the market stall.",
+     "First prize for my bushes! I'm going to frame this."
+    ],
+    [
+     "Alder",
+     "Alder is out on the far side of the village.",
+     "Somebody found my toy train! Oh. It's a different toy train."
+    ]
+   ]
   },
   "goals": [],
   "near": 70.0,

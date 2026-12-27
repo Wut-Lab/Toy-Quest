@@ -15,7 +15,7 @@ const REACH := 1.1                            ## how near the counter you must b
 const FAR := 45.0                             ## from here on (path or indoors) the display changes
 const ORB_HOVER := 0.45
 const ORB_XP := 2                             ## what one orb is worth
-const TABS := ["Weapons", "XP Orbs"]
+const TABS := ["Weapons", "Supplies"]
 
 var player: Node3D
 var station := false                     # he is at the station's stall, not at the village's
@@ -200,6 +200,14 @@ func _refresh() -> void:
 			_offer("XP Orb", note, Game.ORB_PRICE, buy_orb)
 		else:
 			_row("XP Orb", note, "Sold out", false, buy_orb)
+		for n: String in Game.CONSUMABLES:
+			var c: Dictionary = Game.CONSUMABLES[n]
+			var got: int = Game.consumables.get(n, 0)
+			var text := "%s\nYou have %d" % [c.note, got]
+			if got < Game.HOLD:
+				_offer(n, text, c.price, buy_consumable.bind(n))
+			else:
+				_row(n, text, "Bag is full", false, buy_consumable.bind(n))
 	list.add_child(Kit.label("Beat opponents on the path to earn more gold.", 15))
 	panel.reset_size()
 
@@ -269,6 +277,11 @@ func buy_keepsake(n: String) -> void:
 	if Game.buy_keepsake(n):              # this also saves
 		Sound.play("buy")
 		get_node("../Inventory").show_toast("%s added to your bag" % n)
+
+
+func buy_consumable(n: String) -> void:
+	if Game.buy_consumable(n):            # this also saves, and shows the shop anew
+		Sound.play("buy")
 
 
 func buy_orb() -> void:

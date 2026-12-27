@@ -9,7 +9,7 @@ function roadY(x, z){
 const isFree = (x, z, gap) => BOXES.every(b => Math.abs(x-b.x) > b.hx+gap || Math.abs(z-b.z) > b.hz+gap);
 // low evening sun from the same side as in Godot; its shadows follow the player in whole metres so they don't crawl
 function aimSun(p){
-  if (p.x > ROOM.x/2){ sun.target.position.copy(p); sun.position.set(p.x+2.1, p.y+8.66, p.z+4.53); return; }
+  if (!Title.on && p.x > INDOORS){ sun.target.position.copy(p); sun.position.set(p.x+2.1, p.y+8.66, p.z+4.53); return; }
   const x = Math.round(p.x), z = Math.round(p.z); sun.target.position.set(x, 0, z); sun.position.set(x-30, 18, z+19.4); }
 { // evening sky: warm at the horizon, blue above
   const c = document.createElement('canvas'); c.width = 4; c.height = 512; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);

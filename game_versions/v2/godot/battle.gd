@@ -303,7 +303,10 @@ func _round() -> String:
 		return "run"
 	var mine: Dictionary = pick[1]
 	var target: Dictionary = pick[2]
-	if Game.goes_first(mine, pick[0], them, reply):
+	if pick[0] in Game.CONSUMABLES:           # always comes first
+		await _mend(pick[0], mine)
+		await _use(them, their_target, reply)
+	elif Game.goes_first(mine, pick[0], them, reply):
 		await _use(mine, target, pick[0])
 		if them.hp > 0.0:
 			await _use(them, their_target, reply)
@@ -345,7 +348,7 @@ func _everyone() -> Array:
 	return [me] + my_toys + foes
 
 
-## Walks through the menus. Returns ["run"] or [move, who uses it, on whom].
+## Walks through the menus. Returns ["run"], [move, who uses it, on whom] or [consumable, who gets it, {}].
 func _choose() -> Array:
 	var which := "main"
 	var who := me
@@ -356,6 +359,8 @@ func _choose() -> Array:
 			"toys": message.text = "Send which toy?"
 			"moves": message.text = "What will %s do?" % ("you" if who == me else "your " + who.name)
 			"targets": message.text = "Target?"
+			"bag": message.text = "Use what?"
+			"patients": message.text = "Use a %s on whom?" % move
 		if which == "targets":
 			var up := _standing(foes)
 			_show_signs(range(up.size()).map(func(i): return [up[i], "%d\n▼" % (i + 1), Color(1.0, 0.85, 0.4)]))
@@ -366,12 +371,19 @@ func _choose() -> Array:
 		if act == "run":
 			return [act]
 		elif act == "back":
-			which = "moves" if which == "targets" else "toys" if which == "moves" and who != me else "main"
+			which = "moves" if which == "targets" else "toys" if which == "moves" and who != me else "bag" if which == "patients" else "main"
 		elif act == "fight":
 			who = me
 			which = "moves"
 		elif act == "toys":
 			which = "toys"
+		elif act == "bag":
+			which = "bag"
+		elif which == "bag":
+			move = act
+			which = "patients"
+		elif which == "patients":
+			return [move, ([me] + my_toys)[int(act)], {}]
 		elif which == "toys":
 			who = my_toys[int(act)]
 			which = "moves"
@@ -436,6 +448,16 @@ func _rebuild(who: Dictionary) -> void:
 	Sound.play("build")
 	_fill(who, false)
 	await _pause(1.3)
+
+
+## One of yours gets something from the bag.
+func _mend(n: String, f: Dictionary) -> void:
+	var before: float = f.hp
+	_set_hp(f, Game.use_up(n, f.hp, f.stats.hp))
+	message.text = "You use a %s on %s." % [n, "yourself" if f == me else "your " + f.name]
+	_pop("+%d" % ceili(f.hp - before), f.at + Vector3(0, f.top, 0), Color(0.5, 1.0, 0.6))
+	Sound.play("heal")
+	await _pause(1.0)
 
 
 ## Hunkers down for the round.
@@ -777,6 +799,7 @@ func _build_ui() -> void:
 	col.add_child(message)
 	grid = GridContainer.new()
 	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	for s in ["h_separation", "v_separation"]:
 		grid.add_theme_constant_override(s, 10)
 	col.add_child(grid)
@@ -835,7 +858,7 @@ func _fill(f: Dictionary, instant: bool) -> void:
 		create_tween().tween_property(c.bar, "value", f.hp, 0.3)
 
 
-## "main" = Fight / Toys / Run, "toys" = pick a party member, "moves" = what who can do, "targets" = one of theirs, "off" = nothing to choose now.
+## "main" = Fight / Toys / Bag / Run, "bag" = things to use up, "patients" = which of yours gets it, "toys" = pick a party member, "moves" = what who can do, "targets" = one of theirs, "off" = nothing to choose now.
 func _menu(which: String, who := {}) -> void:
 	_waiting = which != "off"
 	grid.visible = _waiting                  # a clear view while the moves play out
@@ -844,11 +867,12 @@ func _menu(which: String, who := {}) -> void:
 		for b in buttons:
 			b.disabled = true
 		return
-	grid.columns = 3 if which == "main" else _standing(foes).size() + 1 if which == "targets" else 4
+	grid.columns = _standing(foes).size() + 1 if which == "targets" else my_toys.size() + 2 if which == "patients" else Game.CONSUMABLES.size() + 1 if which == "bag" else 4
 	for i in buttons.size():
 		buttons[i].visible = i < grid.columns
 	for b in buttons:
-		b.custom_minimum_size = {"moves": Vector2(205, 60), "toys": Vector2(177, 60), "targets": Vector2(145 if grid.columns == 5 else 177, 60), "main": Vector2(240, 44)}[which]
+		var slim := Vector2(145 if grid.columns == 5 else 177, 60)
+		b.custom_minimum_size = {"bag": Vector2(240, 60), "patients": slim, "moves": Vector2(205, 60), "toys": Vector2(177, 60), "targets": slim, "main": Vector2(177, 44)}[which]
 		b.add_theme_font_size_override("font_size", 18 if which == "main" else 16)
 	if which == "moves":
 		var ids := Game.moves_of(who.species)
@@ -872,10 +896,26 @@ func _menu(which: String, who := {}) -> void:
 			_button(i, "%d  %s\n%s" % [i + 1, up[i].name, Game.type_name(up[i].species) + bonus], str(i), true, Game.MATERIALS.get(Game.SPECIES[up[i].species].type, Game.OWNER).color)
 		_button(up.size(), "%d  Back" % (up.size() + 1), "back", true)
 		return
+	if which == "bag":
+		var i := 0
+		for n: String in Game.CONSUMABLES:
+			var got: int = Game.consumables.get(n, 0)
+			_button(i, "%d  %s x%d\n%s" % [i + 1, n, got, Game.CONSUMABLES[n].note], n, got > 0, Kit.GREEN)
+			i += 1
+		_button(i, "%d  Back" % (i + 1), "back", true)
+		return
+	if which == "patients":
+		var team := [me] + my_toys
+		for i in team.size():
+			_button(i, "%d  %s\n%s" % [i + 1, "You" if i == 0 else team[i].name, "%d / %d" % [ceili(team[i].hp), int(team[i].stats.hp)] if team[i].hp > 0.0 else "out of action"], str(i), Game.can_mend(team[i].hp, team[i].stats.hp), Game.MATERIALS.get(Game.SPECIES[team[i].species].type, Game.OWNER).color)
+		_button(team.size(), "%d  Back" % (team.size() + 1), "back", true)
+		return
 	var fit := my_toys.any(func(f): return f.hp > 0.0 and f.down == 0)
 	_button(0, "1  Fight", "fight", true, Kit.RED)
 	_button(1, "2  Toys" if not my_toys.is_empty() else "2  No toys yet", "toys", fit, Kit.BLUE)
-	_button(2, "3  Run", "run", true, Kit.ORANGE)
+	var full: bool = Game.consumables.values().any(func(n): return n > 0)
+	_button(2, "3  Bag" if full else "3  Bag (empty)", "bag", full, Kit.GREEN)
+	_button(3, "4  Run", "run", true, Kit.ORANGE)
 
 
 ## A toy's type, and how it does against those still standing.

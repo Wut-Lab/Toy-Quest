@@ -6,6 +6,7 @@ extends Node
 ## 3 = Post has thanked you with some gold. Game.soldiers: who has been beaten (0, 1, 2).
 ## The third one also has a parcel that belongs to Post. It stays behind when they run (Game.parcel = you carry it). Post opens it
 ## and gives you what is in it: the first permanent upgrade (reward.gd).
+## From then on he has a letter a day for somebody in the village (Game.mail = who it is for).
 ## The words and places are in the map (layout.py).
 
 const Guard := preload("res://village/rat_guard.gd")
@@ -37,6 +38,8 @@ func _ready() -> void:
 	parcel.rotation.y = PI + 0.35         # its label faces whoever comes down the path
 	parcel.visible = _lies_there()
 	add_child(parcel)
+	if _person(Game.mail).is_empty():
+		Game.mail = ""                    # nobody by that name: Post will find another letter
 	if 2 in Game.soldiers:
 		return
 	for i in 3:
@@ -60,6 +63,8 @@ func answer(who: Node3D) -> String:
 	var o: Dictionary = Map.data.orders
 	if who == _speaker:
 		return _go_on()
+	if who.name == Game.mail:
+		return _deliver(who)
 	if who in guards:
 		if who.index in Game.soldiers:
 			return SAYS + o.hide
@@ -94,6 +99,8 @@ func answer(who: Node3D) -> String:
 		return _tell(who, o.parcel.gift, _reward)
 	if who.name == o.from and _lies_there():
 		return o.from + ": " + _about_parcel(o.parcel.ask)
+	if who.name == o.from:
+		return _round(who)
 	return who.line
 
 
@@ -175,13 +182,57 @@ func _watch_parcel() -> void:
 		_room().get_node("Inventory").show_toast(Map.data.orders.parcel.got, 4.0)
 
 
-## Post has opened it: the big moment, and a last word from him.
+## Post has opened it: the big moment, and then he asks for your help with his rounds.
 func _reward() -> void:
 	var post: Node3D = get_parent().get_node(NodePath(Map.data.orders.from))
 	var r := Reward.new()
 	r.upgrade = Map.data.orders.parcel.upgrade
-	r.closed.connect(func() -> void: _say(post, "%s: %s" % [post.name, Map.data.orders.parcel.bye], 4.0))
+	r.closed.connect(func() -> void: 
+		var text := _tell(post, Map.data.orders.parcel.bye)
+		_say(post, text, _line_left + 0.3))
 	add_child(r)
+
+
+# ---------- Post's rounds: a letter a day ----------
+
+## He has one for you today.
+func mail_waits() -> bool:
+	return Map.data.orders.parcel.upgrade in Game.upgrades and Game.mail == "" and Game.mail_day != Game.today()
+
+
+func _round(post: Node3D) -> String:
+	var o: Dictionary = Map.data.orders.rounds
+	if Game.mail:
+		return _tell(post, [o.still.format([Game.mail], "{}"), _person(Game.mail)[1]])
+	if not mail_waits():
+		return post.name + ": " + o.done
+	Game.mail_day = Game.today()
+	var to: Array = o.to[Game.mail_day % o.to.size()]      # everybody gets their turn
+	Game.mail = to[0]
+	Game.save_game()
+	Sound.play("item")
+	_room().get_node("Inventory").show_toast(o.got.format([to[0]], "{}"), 3.0)
+	return _tell(post, [o.ask[0].format([to[0]], "{}"), to[1], o.ask[1]])
+
+
+func _deliver(who: Node3D) -> String:
+	var o: Dictionary = Map.data.orders.rounds
+	var text: String = _person(Game.mail)[2]
+	Game.mail = ""
+	Game.gold += int(o.gold)
+	Game.save_game()
+	Game.changed.emit()
+	Sound.play("gold")
+	_room().get_node("Inventory").show_toast(o.gave.format([int(o.gold)], "{}"), 3.0)
+	return _tell(who, [text])
+
+
+## [who, where they are, what they say], or nothing if there is no such person.
+func _person(n: String) -> Array:
+	for p in Map.data.orders.rounds.to:
+		if p[0] == n:
+			return p
+	return []
 
 
 func _physics_process(delta: float) -> void:
