@@ -5,7 +5,7 @@ extends Node
 const Map := preload("res://village/village_map.gd")
 const Switcher := preload("res://character_switcher.gd")
 const REACH := 1.2                    ## how near a place on the bench you must be
-const SEAT := Vector3(0, -0.175, 0.07)      ## where his feet would be while he sits, seen from the bench
+const SEAT := Vector3(0, -0.05, 0.07)      ## where his feet would be while he sits, seen from the bench
 const FRONT := 0.72                   ## he stands this far in front of it before sitting and after getting up
 
 var seats: Array[Dictionary] = []     # {at, rot, side}

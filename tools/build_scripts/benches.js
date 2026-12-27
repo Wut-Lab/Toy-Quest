@@ -16,12 +16,12 @@ function seatMove(me, to, h, sit, time){ const p = me.root.position, a = p.clone
 async function sitDown(s){
   const me = player, front = seatSpot(s, 0, SEAT_FRONT); seatRun = true; seatTo = null; me.seat = s; Object.assign(me, {guided: 'walk', vy: 0, windup: -1, airT: -1, kx: 0, kz: 0});
   await seatMove(me, front, s.rot, 0, Math.max(.35, me.root.position.distanceTo(front)/1.3)); me.guided = 'stand';
-  await seatMove(me, seatSpot(s, -.175, .07), s.rot, 1, .45); cam.peek = 2.45; seatRun = false;      // the camera comes round to see his face
+  await seatMove(me, seatSpot(s, -.05, .07), s.rot, 1, .45); cam.peek = 2.45; seatRun = false;      // the camera comes round to see his face
 }
 async function getUp(){ const me = player; seatRun = true; await seatMove(me, seatSpot(me.seat, 0, SEAT_FRONT), me.heading, 0, .4); hopOff(me); seatRun = false; }
 function hopOff(me){ if (!me.seat) return; me.root.position.copy(seatSpot(me.seat, 0, SEAT_FRONT)); Object.assign(me, {seat: null, sit: 0, guided: null, vy: 0, onFloor: true}); }
 // how a game begins: the red one in front of their house, the other two on the bench under the apple tree
-function seatAt(me, s){ Object.assign(me, {seat: s, guided: 'stand', sit: 1, heading: s.rot, vy: 0}); me.root.position.copy(seatSpot(s, -.175, .07)); }
+function seatAt(me, s){ Object.assign(me, {seat: s, guided: 'stand', sit: 1, heading: s.rot, vy: 0}); me.root.position.copy(seatSpot(s, -.05, .07)); }
 function atStart(){
   const {at, face, bench} = VIL.start; chars.forEach(hopOff);
   Object.assign(chars[1], {heading: face*Math.PI/180, vy: 0, kx: 0, kz: 0, onFloor: true}); chars[1].root.position.set(at[0], 0, at[1]);
