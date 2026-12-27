@@ -122,6 +122,13 @@ const KEEPSAKES := {
 	"Name Tag": {"price": 30, "toy_xp": 1.25, "note": "your toys earn 25% more XP"},
 }
 
+## Permanent upgrades, earned at big moments in the story: they always work, for all three nutcrackers, and take up no place.
+##   from = how you get it (for the Game Guide), model = what turns on the screen when you do (reward.gd)
+##   pace = they walk and run this many times as fast (not the Speed stat, which counts in battle)
+const UPGRADES := {
+	"Roller Skates": {"pace": 1.4, "note": "walk and run 40% faster", "from": "Post, for bringing back his parcel", "model": "res://roller_skates.glb"},
+}
+
 ## The five toy materials. Toys are built from scrap of these at the workbench.
 const MATERIALS := {
 	"plush": {"name": "Plush", "color": Color("e58fb1")},
@@ -162,6 +169,8 @@ var toys: Array[Dictionary] = []      # {species, level, xp, hp}
 var party: Array[int] = []            # up to three indexes into toys: the ones that fight beside you
 var bag: Array = []                   # [{name, holder}] - filled in by inventory.gd
 var keepsakes: Array[String] = []     # the ones you own
+var upgrades: Array[String] = []      # the permanent ones you own
+var parcel := false                   # you carry the parcel that the rat soldiers left behind (see village/orders.gd)
 var worn := ""                         # the one the nutcrackers wear
 var gold := 0                         # earned from opponents, spent in shops
 var heard: Array[int] = []            # which of Howard's lessons you have heard
@@ -269,6 +278,19 @@ func buy_keepsake(n: String) -> bool:
 	save_game()
 	changed.emit()
 	return true
+
+
+func gain_upgrade(n: String) -> void:
+	if not n in upgrades:
+		upgrades.append(n)
+	parcel = false
+	save_game()
+	changed.emit()
+
+
+## How many times as fast the nutcrackers walk and run, with their upgrades.
+func pace() -> float:
+	return upgrades.reduce(func(k: float, n: String) -> float: return k * UPGRADES[n].get("pace", 1.0), 1.0)
 
 
 ## Everybody is as good as new.
@@ -602,12 +624,14 @@ func save_game() -> void:
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"level": level, "xp": xp, "toys": toys, "party": party, "bag": bag,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "orders": orders, "soldiers": soldiers, "pals": pals}, "\t"))
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "orders": orders, "soldiers": soldiers, "pals": pals}, "\t"))
 
 
 func load_game() -> void:
 	level = 1; xp = 0; bag = []; gold = 0; worn = ""; orders = 0
 	keepsakes.clear()
+	upgrades.clear()
+	parcel = false
 	heard.clear()
 	party.clear()
 	toys.clear()
@@ -635,6 +659,10 @@ func load_game() -> void:
 			for k: String in KEEPSAKES:
 				if k in d.get("keepsakes", []):
 					keepsakes.append(k)
+			for k: String in UPGRADES:
+				if k in d.get("upgrades", []):
+					upgrades.append(k)
+			parcel = d.get("parcel", false) == true and 2 in soldiers
 			worn = d.get("worn", "") if d.get("worn", "") in keepsakes else ""
 			for i in d.get("heard", range(mini(3, int(d.get("tips", 0))))):      # older saves only counted them
 				if not int(i) in heard:

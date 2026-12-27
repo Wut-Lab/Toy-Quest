@@ -290,7 +290,16 @@ ORDERS = {'line': 9.9, 'rats': [[80.35, 10.75], [82.05, 10.75]], 'names': ['Rat 
   'again': "The rat soldiers are just past the square, on the path into the wood.", 'read': "New orders! \"Nobody passes without a duel. One at a time!\" It's from our pal at the tree line.",
   'fight': 'Beat both rat soldiers to open the path', 'duel': ["Orders are orders. En garde!", "Not so fast! It's my turn. En garde!"],
   'lost': ["You win! I'm off to the tree line!", "Retreat! Wait for me!"], 'open': 'The path is open!',
-  'stop': "Halt! Nobody gets into these trees.", 'last': "So you got past my two pals. En garde!", 'brings': [['windup_rat'], ['windup_rat'], ['windup_rat', 'cannon']], 'hide': "We did our best. He's next!", 'end': "Everybody into the trees!", 'gone': 'The rat soldiers ran away!',
+  'stop': "Halt! Nobody gets into these trees. And hands off that parcel!", 'last': "So you got past my two pals. Well, this parcel stays with us! En garde!", 'brings': [['windup_rat'], ['windup_rat'], ['windup_rat', 'cannon']], 'hide': "We did our best. He's next!", 'end': "Everybody into the trees! Forget the parcel!", 'gone': 'The rat soldiers ran away and left the parcel!',
+  # Post's missing parcel. It lies beside the third soldier (at = metres from him) until he has run; Post gives you what is in it (an upgrade).
+  # lost = what Post adds to his thanks, ask = until the third one is beaten, left = after that, here = you have it with you; gift = he opens it; bye = after the big moment
+  'parcel': {'at': [.85, .1], 'got': 'You picked up a parcel. The label says "To: Post Office".', 'upgrade': 'Roller Skates',
+    'lost': "One more thing. A parcel of mine never got here. It was coming up Station Lane South. Keep an eye out for it!",
+    'ask': "Any sign of my parcel? It got lost somewhere on Station Lane South.",
+    'left': "The rat soldiers ran off? Then my parcel must still be at the tree line!",
+    'here': "Wait... is that a parcel you've got there?",
+    'gift': ["My missing parcel! So the rat soldiers had it all along.", "Let's open it up and see... Roller skates! I ordered these for my rounds.", "But you've done more delivering than I have lately. Take them. You've earned them!"],
+    'bye': "Look at you go! And now the mail can get through again."},
   # the goal line is switched off for now (user); to bring it back: 'goals': ['Find Post up on the platform', 'To: Rat Soldiers']
   # what the line on the screen says until then, from which x on, and the middle of the platform's steps
   'goals': [], 'near': 70, 'steps': [89.5, 4.3]}

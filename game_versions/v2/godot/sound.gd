@@ -5,7 +5,7 @@ extends Node
 
 const SETTINGS := "user://sound.cfg"
 const SONGS: Array[String] = ["town", "station", "path", "battle"]
-const FX: Array[String] = ["step", "jump", "land", "swing", "bonk", "talk", "click", "gold", "buy", "item", "level", "build", "door", "start",
+const FX: Array[String] = ["step", "jump", "land", "swing", "bonk", "talk", "click", "gold", "buy", "item", "level", "upgrade", "build", "door", "start",
 		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon"]
 const MUSIC_LEVEL := 0.5
 const STEP := 0.47                    ## metres walked between two footsteps

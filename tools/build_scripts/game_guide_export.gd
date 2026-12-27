@@ -29,7 +29,7 @@ func data() -> void:
 		for q in Game.SPECIES[k]:
 			if q in ["name", "type", "role", "hp", "atk", "def", "spd", "luck", "special", "up", "rarity", "cost", "drops", "chases", "xp", "gold", "shout"]: sp[k][q] = Game.SPECIES[k][q]
 	var pay := [Game.gold_for("rat", 1, 0), Game.gold_for("rat", 2, 0), Game.gold_for("rat", 1, 1)]
-	var d := {"species": sp, "moves": Game.MOVES, "weapons": Game.WEAPONS, "keepsakes": Game.KEEPSAKES, "materials": mats, "owner": {"name": Game.OWNER.name, "color": "#" + Game.OWNER.color.to_html(false)}, "beats": Game.BEATS, "team": Game.TEAM,
+	var d := {"species": sp, "moves": Game.MOVES, "weapons": Game.WEAPONS, "keepsakes": Game.KEEPSAKES, "upgrades": Game.UPGRADES, "materials": mats, "owner": {"name": Game.OWNER.name, "color": "#" + Game.OWNER.color.to_html(false)}, "beats": Game.BEATS, "team": Game.TEAM,
 		"stats": Game.STAT_NAMES, "strong": Game.STRONG, "first": Game.FIRST_PATH, "second": Game.SECOND_PATH, "tickets": Game.TICKETS, "orb": Game.ORB_PRICE, "orbs": M.orbs.size(), "orb_xp": r.get_node("Shop").ORB_XP, "pay": pay, "trade": Game.TRADE, "sheet": Game.SHEET_CHANCE, "second_scrap": Game.SECOND_SCRAP, "start": Game.START_LEVELS, "party": Game.PARTY_MAX, "npcs": M.npcs, "orders": M.orders}
 	var f := FileAccess.open("res://out/data.json", FileAccess.WRITE); f.store_string(JSON.stringify(d, " ", false))
 
@@ -50,6 +50,8 @@ func things() -> void:
 	for k in ["sword", "scepter", "candy_cane"]: await snap("item_" + k, load("res://%s.tscn" % k).instantiate(), 0.3, 0.6)
 	var all = load("res://keepsakes.glb").instantiate()
 	for k in Game.KEEPSAKES: await snap("item_" + k.to_lower().replace(" ", "_"), part(all, k.replace(" ", "")), {"Worn Key": 2.06, "Music Box": PI + 0.4}.get(k, 0.4))
+	var skates = load("res://roller_skates.glb").instantiate(); await snap("item_roller_skates", part(skates, "SkateL"), 0.75)
+	await snap("item_parcel", part(load("res://village/post_kit.glb").instantiate(), "parcel"), 0.45)
 	var orb = load("res://xp_orb.tscn").instantiate(); await snap("item_xp_orb", orb, 0.0)
 	# faces for the talks (icons.gd makes the small pictures out of these)
 	await snap("face_howard", idle("nutcracker_mini_guide.glb"), 0.3, 0.0, Rect2i(195, 225, 510, 510)); await snap("face_marbles", idle("friend.glb"), 0.3, 0.0, Rect2i(230, 40, 560, 560))

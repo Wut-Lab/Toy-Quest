@@ -69,9 +69,11 @@ func _ready() -> void:
 	var pointer := Pointer.new()
 	pointer.name = "Pointer"
 	pointer.letter = kit.find_child("rat_letter", true, false).duplicate()
+	pointer.parcel = kit.find_child("parcel", true, false).duplicate()
 	add_child(pointer)
-	kit.free()
 	var orders := Orders.new()
+	orders.parcel = pointer.parcel.duplicate()
+	kit.free()
 	orders.name = "Orders"
 	add_child(orders)
 	var friends := Friends.new()

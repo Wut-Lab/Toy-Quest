@@ -738,7 +738,7 @@ r("$('say').textContent = talkTo.def.line; updateTalk();", "{ const said = talkT
 r("showItems(); restock(true); setGate(); showXP(false);", "showItems(); restock(true); setGate(); setGuards(); showXP(false);")
 r("toggleShop, toggleInv, meStats,", "toggleShop, toggleInv, onSecond, answer, stockPath, get guards(){ return guards; }, talkNow(m){ talkTo = m; talk(); return $('say').textContent; }, meStats,")
 # ---- Post's box and the envelope on his hat (post.py)
-r("const EXIT = {", "const POST = {url: LOCAL ? 'post_kit.glb' : '/_blob/d0ff8b791326606ab74c7ce5eca5989b'};\nconst EXIT = {")
+r("const EXIT = {", "const POST = {url: LOCAL ? 'post_kit.glb' : '/_blob/f6f00c624ac4ee7f88c69f5bebd6c225'};\nconst EXIT = {")
 r("KIT, EXIT, STK, KEEPS]", "KIT, EXIT, STK, KEEPS, POST]"); r("+ 4 + CREATURES.length), loadSave()])", "+ 4 + CREATURES.length), load(POST, CHARS.length + PICKUPS.length + MINIS.length + 5 + CREATURES.length), loadSave()])"); r("exit, stk, keeps])", "exit, stk, keeps, post])")
 r("plainAll(keeps.scene);", "plainAll(keeps.scene); plainAll(post.scene);"); r("for (const c of [...stk.scene.children])", "for (const c of [...stk.scene.children, ...post.scene.children])")
 r("    chars = list; found", "    for (const m of minis) if (m.def.hat) m.model.getObjectByName('Head').add(kit.scene.getObjectByName(m.def.hat).clone());      // already in place, so it only has to hang on his head\n    chars = list; found")
@@ -1199,6 +1199,96 @@ r("(beats(B.my[i].species, foeUp().species) ? ', strong here' : beats(foeUp().sp
 r("<button><kbd>4</kbd><span></span><small></small></button>", "<button><kbd>4</kbd><span></span><small></small></button><button hidden><kbd>5</kbd><span></span><small></small></button>")
 r("['1','2','3','4'].indexOf(e.key)", "['1','2','3','4','5'].indexOf(e.key)")
 r("</style>", ".touch #acts.count kbd{display:inline}.fc.aim{outline:3px solid #ff8c73;outline-offset:1px}@media (min-width:601px){#acts:not(.three){grid-template-columns:repeat(var(--n,4),1fr)}}</style>")
+
+# ---- permanent upgrades, earned at big moments in the story: always on, for all three (UPGRADES in game_state.gd). The first are the roller skates (skates.py)
+r("const worn = () => KEEPSAKES", """// pace = they walk and run this many times as fast (not the Speed stat, which counts in battle); parts = what turns on the screen when you get it
+const UPGRADES = {'Roller Skates':{pace:1.4, note:'walk and run 40% faster', parts:() => SKATES.pair}};
+const pace = () => G_.upgrades.reduce((k, n) => k*(UPGRADES[n].pace || 1), 1);
+function gainUpgrade(n){ if (!G_.upgrades.includes(n)) G_.upgrades.push(n); G_.parcel = false; showItems(); saveGame(); }
+const worn = () => KEEPSAKES""")
+r("keepsakes:[], worn:'', orders:0, soldiers:[], pals:[], inBattle:false}", "keepsakes:[], worn:'', upgrades:[], parcel:false, orders:0, soldiers:[], pals:[], inBattle:false}")
+r("Object.assign(G_, {level:1, xp:0, toys:[],", "Object.assign(G_, {upgrades:[], parcel:false, level:1, xp:0, toys:[],")
+r("keepsakes:G_.keepsakes, worn:G_.worn,", "keepsakes:G_.keepsakes, worn:G_.worn, upgrades:G_.upgrades, parcel:G_.parcel,")
+r("  G_.keepsakes = Object.keys(KEEPSAKES).filter(", "  G_.upgrades = Object.keys(UPGRADES).filter(k => Array.isArray(d.upgrades) && d.upgrades.includes(k)); G_.parcel = d.parcel === true && G_.soldiers.includes(2);\n  G_.keepsakes = Object.keys(KEEPSAKES).filter(")
+r("RUN = 2.1,", "RUN = 2.4,"); r("(running ? RUN : WALK) : BACK;", "(running ? RUN : WALK) : BACK)*pace();      // on skates he glides: faster, with the same steps"); r("const speed = inp.fwd > 0 ? (running", "const speed = (inp.fwd > 0 ? (running")
+r("const BAG = ['Weapons', 'Keepsakes', 'Blueprints',", "const BAG = ['Weapons', 'Keepsakes', 'Upgrades', 'Blueprints',")
+r("() => wear(n), i)),\n    () => Object.keys(SPECIES)", "() => wear(n), i)),\n    () => G_.upgrades.map(n => { const li = mk('li'), im = mk('img'), s = mk('span', '', n); im.src = picOf(n); im.alt = ''; s.append(mk('small', '', UPGRADES[n].note)); li.append(im, s, mk('em', 'ok', 'Always on')); return li; }),\n    () => Object.keys(SPECIES)")
+r("['', '', 'Build toys at the Workbench.'", "['', '', '', 'Build toys at the Workbench.'"); r("'No blueprints yet. Beat a wild toy to get its blueprint.'][bagTab]", "'No upgrades yet. You earn them at big moments in the story.', 'No blueprints yet. Beat a wild toy to get its blueprint.'][bagTab]")
+# the Bag's five tabs in one row, on a narrow phone three above two
+r("</style>", """#slots:not(#_){grid-template-columns:repeat(5,auto);gap:5px} #slots button:not(#_#_#_){font-size:12.5px;border-width:3px}
+@media (max-width:600px){#slots:not(#_){grid-template-columns:repeat(6,1fr)} #slots button:not(#_#_#_){grid-column:span 2} #slots button:nth-child(n+4):not(#_#_#_){grid-column:span 3}}
+#reward{--f:var(--blue);--e:var(--green);position:fixed;inset:0;z-index:9;display:none;align-items:flex-end;justify-content:center;padding:0 12px calc(env(safe-area-inset-bottom) + 24px)}#reward.show{display:flex}
+#reward>div{width:min(460px,100%);box-sizing:border-box;padding:14px 18px 18px;text-align:center;animation:cardIn .25s ease-out}#reward h2{margin:0;font-size:28px;line-height:1.2}#reward p{margin:6px 0 0;font-size:18px}#reward small{display:block;margin:4px 0 12px;font-size:14px}
+#reward button{min-width:160px;min-height:46px;font-size:18px}body.reward :is(#talk,#say,#help,#stick,#btns,#card,#toast,#goal){display:none!important}
+@media (max-height:460px){#reward{padding-bottom:10px}#reward>div{padding:8px 16px 12px}#reward h2{font-size:22px}#reward p{margin:0;font-size:16px}#reward small{margin:0 0 6px}#reward button:not(#_#_#_){min-height:44px}}
+</style>""")
+# talks of several lines, the parcel for Post that the rat soldiers leave behind, and the big moment when he opens it (Godot: village/orders.gd, reward.gd)
+r("function watchGuards(dt){", """// Somebody has more to say: several lines, one after the other. E goes on to the next one.
+let speaker = null, lines = [], lineLeft = 0, andThen = null;
+function tell(who, all, then = null){ speaker = who; lines = [...all]; andThen = then; return nextLine(); }
+function nextLine(){ const text = lines.shift(); lineLeft = Math.min(5, Math.max(2.5, 1.4 + text.length*.05)); return speaker.def.name + ': ' + text; }      // time to read it
+function goOn(){ if (lines.length) return nextLine(); lineLeft = 0; return $('say').textContent; }
+function keepTalking(dt){
+  if (!speaker || (lineLeft -= dt) > 0 || doorRun || seatRun) return;
+  if (lines.length){ const text = nextLine(); personSays(speaker, text, lineLeft + .3); return; }
+  const then = andThen; speaker.talkLeft = 0; speaker = null; then?.();
+}
+function personSays(m, text, time){ m.talk(player); Snd.play('talk'); m.talkLeft = time; m.wait = time + .4; sayer = m; $('say').textContent = text; }
+// The third soldier has a parcel that belongs to Post. It stays behind when they run (G_.parcel = you carry it). Post opens it and gives you what is in it.
+let parcel = null;
+const liesThere = () => !G_.parcel && !G_.upgrades.includes(VIL.orders.parcel.upgrade), aboutParcel = before => lost(2) ? VIL.orders.parcel.left : before;      // Post knows more once the soldiers have run
+function watchParcel(){
+  parcel.visible = liesThere();
+  if (parcel.visible && lost(2) && !guards.length && player.root.position.distanceTo(parcel.position) < 1.4){ G_.parcel = true; saveGame(); Snd.play('item'); toast(VIL.orders.parcel.got, 4); }
+}
+function openParcel(){ const o = VIL.orders, post = minis.find(m => m.def.name === o.from); Reward.show(o.parcel.upgrade, () => personSays(post, o.from + ': ' + o.parcel.bye, 4)); }
+// The big moment when you earn a permanent upgrade: the game stands still, the thing turns in front of the camera and a card tells what it does. It is yours once you close the card.
+const Reward = {
+  name:'', age:0, spin:null, fit:1, then:null,
+  show(name, then){
+    this.name = name; this.then = then; this.age = 0; keys.clear(); for (const m of [toggleMenu, toggleInv, toggleBox, toggleBench, toggleShop, toggleLessons]) m(false);
+    const row = new THREE.Group(), box = new THREE.Box3(), all = new THREE.Box3(); let wide = 0; this.spin = new THREE.Group();      // its parts side by side, turning about their middle
+    for (const part of UPGRADES[name].parts()){ const o = part.clone(); o.position.set(0, 0, 0); o.traverse(m => { m.castShadow = false; m.frustumCulled = false; }); box.setFromObject(o); const w = box.max.x - box.min.x; o.position.x = wide - box.min.x; box.translate(o.position); all.union(box); wide += w*1.15; row.add(o); }
+    row.position.copy(all.getCenter(new THREE.Vector3())).negate(); this.spin.add(row); scene.add(this.spin); this.fit = 1/all.getSize(new THREE.Vector3()).length();
+    const note = UPGRADES[name].note; $('rewardH').textContent = name + '!'; $('rewardT').textContent = note[0].toUpperCase() + note.slice(1); $('reward').classList.add('show'); document.body.classList.add('reward'); $('rewardB').focus({preventScroll:true, focusVisible:false}); Snd.play('upgrade');
+  },
+  turn(dt){                                              // true while there is something to draw
+    if (!this.name) return false; this.age += dt; const g = this.spin, half = 1.2*Math.tan(camera.fov*Math.PI/360), size = Math.min(1, 1.6*camera.aspect)*half, k = Math.min(1, this.age/.45);
+    g.quaternion.setFromAxisAngle(AX, .3).premultiply(camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), .6 + this.age*1.5));      // seen a little from above
+    g.scale.setScalar(this.fit*size*Math.max(.01, 1 - (1 - k)**3)); g.position.set(0, .48*half, -1.2).applyQuaternion(camera.quaternion).add(camera.position); return true;
+  },
+  close(){ if (!this.name || this.age < .7) return; const n = this.name; this.name = ''; this.spin.removeFromParent(); $('reward').classList.remove('show'); document.body.classList.remove('reward'); gainUpgrade(n); this.then?.(); },
+};
+$('rewardB').addEventListener('click', () => Reward.close());
+addEventListener('keydown', e => { if (!Reward.name) return; e.stopPropagation(); e.preventDefault(); if (!e.repeat && ['Enter', 'NumpadEnter', 'Space', 'KeyE', 'Escape'].includes(e.code)) Reward.close(); }, true);      // nothing gets through to the game underneath
+function watchGuards(dt){""")
+r("Snd.play('gold'); return o.from + ': ' + o.thanks; }      // once\n", "Snd.play('gold'); return o.from + ': ' + o.thanks; }      // once\n  if (who.def.name === o.from && G_.parcel) return tell(who, o.parcel.gift, openParcel);\n  if (who.def.name === o.from && liesThere()) return o.from + ': ' + aboutParcel(o.parcel.ask);\n")
+r("return o.from + ': ' + o.thanks; }", "return tell(who, [o.thanks, ...(G_.parcel ? [o.parcel.here, ...o.parcel.gift] : liesThere() ? [aboutParcel(o.parcel.lost)] : [])], G_.parcel ? openParcel : null); }")
+r("  const o = VIL.orders;\n  if (guards.includes(who)){", "  const o = VIL.orders; if (who === speaker) return goOn();\n  if (guards.includes(who)){")
+r("guardSays(g, RAT + o.end, 1.8); toast(o.gone);", "guardSays(g, RAT + o.end, 2.6); toast(o.gone, 4);")
+r("function toast(msg){", "function toast(msg, time = 2.2){"); r("classList.remove('show'), 2200); }", "classList.remove('show'), time*1000); }")
+r("#talk,#card):not(#_#_)", "#talk,#card,#reward button):not(#_#_)", 10); r("watchGuards(h);", "watchGuards(h); if (!G_.inBattle){ watchParcel(); keepTalking(h); }")
+r("const paused = () => Title.over ||", "const paused = () => !!Reward.name || Title.over ||")
+r("const him = portrait(); if (stillFor++ < 3 || him){", "const him = portrait(), won = Reward.turn(real); if (stillFor++ < 3 || him || won){")
+r("function setGuards(){ dismiss();", "function setGuards(){ dismiss(); speaker = null; if (parcel) parcel.visible = liesThere();")
+r("on = G_.orders < 2 && !B && p.x > o.near;", "on = (G_.orders < 2 || G_.parcel) && !B && p.x > o.near;")
+r("const post = G_.orders === 0, q = post", "const post = G_.orders === 0 || G_.parcel, q = post")
+r("  if (!o.goals.length) return; ", "  mark.children[0].visible = !G_.parcel; mark.children[1].visible = G_.parcel; if (!o.goals.length || G_.parcel) return; ")
+r("  mark = letter; mark.visible = false;", "  mark = new THREE.Group(); mark.visible = false; parcel.scale.setScalar(1.5); parcel.position.y = -.2; mark.add(letter, parcel);")
+r("function makeMark(letter){", "function makeMark(letter, parcel){"); r("makeMark(kit.scene.getObjectByName('rat_letter').clone());", "{ const p = kit.scene.getObjectByName('parcel'); makeMark(kit.scene.getObjectByName('rat_letter').clone(), p.clone()); parcel = p.clone(); parcel.rotation.y = Math.PI + .35; { const o = VIL.orders; parcel.position.set(o.ends[2][0] + o.parcel.at[0], 0, o.ends[2][1] + o.parcel.at[1]); } scene.add(parcel); }")
+r('<section id="lessons"', '<section id="reward" role="dialog" aria-modal="true" aria-labelledby="rewardH" aria-describedby="rewardT"><div class="board"><h2 id="rewardH"></h2><p id="rewardT"></p><small>Yours for good, for all three nutcrackers</small><button id="rewardB">Hooray!</button></div></section>\n<section id="lessons"')
+# the skates hang on his legs, already in place, and lift him by the height of their wheels (HEIGHT in skates.py)
+r("const EXIT = {", "const SKATES = {url: LOCAL ? 'roller_skates.glb' : '/_blob/03b745a8545d28a2e7b385bdd8521df2', lift:.014*4.7};\nconst EXIT = {")
+r("STK, KEEPS, POST, WAITING, HOME]", "STK, KEEPS, POST, WAITING, HOME, SKATES]"); r(" + 7 + CREATURES.length), loadSave()])", " + 7 + CREATURES.length), load(SKATES, CHARS.length + PICKUPS.length + MINIS.length + 8 + CREATURES.length), loadSave()])")
+r("post, wait_, home_]) => {", "post, wait_, home_, skates]) => {"); r("plainAll(keeps.scene);", "plainAll(keeps.scene); plainAll(skates.scene); SKATES.pair = ['SkateL', 'SkateR'].map(n => skates.scene.getObjectByName(n));")
+r("  for (const c of chars) c.wear(G_.worn);", "  for (const c of chars){ c.wear(G_.worn); c.skate(G_.upgrades.includes('Roller Skates')); }")
+r("    if (this.sit > 0){ for (const a of this.legs)", "    this.model.position.y = this.skates ? SKATES.lift*(1 - this.sit) : 0;      // up on his wheels, but not higher on a bench\n    if (this.sit > 0){ for (const a of this.legs)")
+r("  wear(name){\n", """  skate(on){                                            // the roller skates, under his boots once you own them
+    if (on === !!this.skates || !SKATES.pair) return; this.skates?.forEach(o => o.removeFromParent()); this.skates = on ? SKATES.pair.map(o => o.clone()) : null;
+    this.skates?.forEach((o, i) => this.model.getObjectByName(i ? 'Leg_R' : 'Leg_L').add(o));
+  }
+  wear(name){
+""")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re
@@ -1208,6 +1298,7 @@ import shutil as _s
 for _a, _b in {'green':'green', 'red':'red', 'blue':'blue', 'nutcracker_mini_green':'mini_green', 'nutcracker_mini_red':'mini_red', 'nutcracker_mini_blue':'mini_blue', 'nutcracker_mini_guide':'mini_guide', 'rat_soldier':'rat_soldier', 'teddy_drummer_game':'teddy_drummer', 'toy_train':'toy_train', 'glass_goose':'glass_goose', 'windup_fairy':'windup_fairy', 'village_kit':'village_kit'}.items():
     _s.copy(r'C:\BlenderAndAI\assets\models\slim'+'\\'+_a+'.glb', V2+'\\'+_b+'.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\exit_door.glb', V2+r'\exit_door.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\roller_skates.glb', V2+r'\roller_skates.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\keepsakes.glb', V2+r'\keepsakes.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\paper_dove.glb', V2+r'\paper_dove.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\tin_cannon.glb', V2+r'\tin_cannon.glb')

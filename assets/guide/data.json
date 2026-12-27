@@ -412,6 +412,14 @@
    "note": "your toys earn 25% more XP"
   }
  },
+ "upgrades": {
+  "Roller Skates": {
+   "pace": 1.4,
+   "note": "walk and run 40% faster",
+   "from": "Post, for bringing back his parcel",
+   "model": "res://roller_skates.glb"
+  }
+ },
  "materials": {
   "plush": {
    "name": "Plush",
@@ -597,7 +605,7 @@
      1.0
     ]
    ],
-   "line": "Need parts? Beat a wild toy, then pick Craft in the menu.",
+   "line": "Need parts? Beat a wild toy, then pick Workbench in the menu.",
    "home": "house_lodge"
   },
   {
@@ -755,7 +763,7 @@
     {
      "id": 1.0,
      "title": "Acquiring Toys",
-     "text": "Want toys of your own? Beat wild ones on the path. They drop scrap and instructions. Then pick Craft in the menu to build one."
+     "text": "Want toys of your own? Beat wild ones on the path. They drop scrap and blueprints. Then pick Workbench in the menu to build one."
     },
     {
      "id": 2.0,
@@ -946,8 +954,8 @@
    "Retreat! Wait for me!"
   ],
   "open": "The path is open!",
-  "stop": "Halt! Nobody gets into these trees.",
-  "last": "So you got past my two pals. En garde!",
+  "stop": "Halt! Nobody gets into these trees. And hands off that parcel!",
+  "last": "So you got past my two pals. Well, this parcel stays with us! En garde!",
   "brings": [
    [
     "windup_rat"
@@ -961,8 +969,26 @@
    ]
   ],
   "hide": "We did our best. He's next!",
-  "end": "Everybody into the trees!",
-  "gone": "The rat soldiers ran away!",
+  "end": "Everybody into the trees! Forget the parcel!",
+  "gone": "The rat soldiers ran away and left the parcel!",
+  "parcel": {
+   "at": [
+    0.85,
+    0.1
+   ],
+   "got": "You picked up a parcel. The label says \"To: Post Office\".",
+   "upgrade": "Roller Skates",
+   "lost": "One more thing. A parcel of mine never got here. It was coming up Station Lane South. Keep an eye out for it!",
+   "ask": "Any sign of my parcel? It got lost somewhere on Station Lane South.",
+   "left": "The rat soldiers ran off? Then my parcel must still be at the tree line!",
+   "here": "Wait... is that a parcel you've got there?",
+   "gift": [
+    "My missing parcel! So the rat soldiers had it all along.",
+    "Let's open it up and see... Roller skates! I ordered these for my rounds.",
+    "But you've done more delivering than I have lately. Take them. You've earned them!"
+   ],
+   "bye": "Look at you go! And now the mail can get through again."
+  },
   "goals": [],
   "near": 70.0,
   "steps": [

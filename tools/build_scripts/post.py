@@ -61,6 +61,14 @@ k += [xform(text('To:', .125, DARK, .006), T3((-.19, -.017, .105))), xform(text(
 r = .040; k.append(slab([(.245+r*sin(a)**3, .120+r*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))/16) for a in [2*pi*j/24 for j in range(24)]], -.012, -.022, SEALR))
 addressed = join('RatLetterMesh', k)
 
+# ---- the parcel the rat soldiers leave behind (its label faces -Y, it stands on the ground): the roller skates are in it
+KRAFT = mat('ParcelPaper', (.50, .27, .10), 0, .42, 0, .3); w, d, h = .50, .36, .30; k = [box((0, 0, h/2), (w, d, h), KRAFT, .022)]
+k += [box((0, 0, h/2), (.030, d+.016, h+.016), REDP, .006), box((0, 0, h/2), (w+.016, .030, h+.016), REDP, .006)]
+for s in (1, -1): k += [xform(lathe('bow', [(.040, -.013), (.052, -.013), (.052, .013), (.040, .013), (.040, -.013)], REDP, 18), T3((s*.058, 0, h+.040)) @ R3(s*.35, 4, 'Y') @ R3(pi/2, 4, 'X')), xform(box((0, 0, 0), (.095, .024, .008), REDP, .002), T3((s*.060, -.040, h+.012)) @ R3(-s*.6, 4, 'Z'))]
+k += [xform(lathe('knot', ball(.022, 0, 8), REDP, 12), T3((0, 0, h+.022))), box((0, -d/2-.012, h*.48), (.36, .012, .17), FLAP, .004)]
+k += [xform(text(s_, z_, DARK, .004), T3((0, -d/2-.0195, h*.48+q_))) for s_, z_, q_ in (('To:', .050, .042), ('Post Office', .060, -.026))]
+parcel = join('ParcelMesh', k)
+
 # ---- a game of marbles on the ground (for Marbles, friend.py): a chalk ring, six glass marbles and a big shooter
 CHALK = mat('Chalk', (.86, .84, .78), 0, .95); GL = [mat('RingMarble'+n, c, 0, .08, .12, 1) for n, c in (('Blue', (.02, .20, .75)), ('Green', (.03, .50, .16)), ('Red', (.75, .03, .06)), ('Amber', (.95, .42, .03)))]
 k = [obj('chalk', rings([[(r*cos(2*pi*j/40), r*sin(2*pi*j/40), .006) for j in range(40)] for r in (.60, .565)], False), CHALK, 80)]
@@ -69,11 +77,11 @@ for i, (a, r, big) in enumerate(((.3, .10, 0), (1.5, .17, 0), (2.6, .08, 0), (3.
 ring_ = join('MarbleRingMesh', k)
 
 roots = []
-for n, o in (('marble_ring', ring_), ('post_box', bx_), ('post_arrow', ar_), ('post_letter', letter), ('rat_letter', addressed)):
+for n, o in (('marble_ring', ring_), ('post_box', bx_), ('post_arrow', ar_), ('post_letter', letter), ('rat_letter', addressed), ('parcel', parcel)):
     e = bpy.data.objects.new(n, None); S.collection.objects.link(e); o.parent = e; roots += [e, o]; print('SIZE', n, 'tris', sum(len(p.vertices)-2 for p in o.data.polygons), 'paints', len(o.data.materials), [round(v, 3) for v in o.dimensions])
 for o in S.objects: o.select_set(o in roots)
 bpy.ops.export_scene.gltf(filepath=OUT+r'\assets\models\post_kit.glb', use_selection=True, export_format='GLB', export_animations=False)
-ring_.matrix_world = T3((0, -9, 0)); ar_.matrix_world = T3((2.0, -.1, 0)); addressed.matrix_world = T3((-.05, -.3, 1.62))      # (only for the picture)
+ring_.matrix_world = T3((0, -9, 0)); ar_.matrix_world = T3((2.0, -.1, 0)); addressed.matrix_world = T3((-.05, -.3, 1.62)); parcel.matrix_world = T3((1.62, -.75, 0)) @ R3(-.35, 4, 'Z')      # (only for the picture)
 # ---- picture: him beside the box, at the size he has in the game
 K = 7.6*.96; letter.matrix_world = Matrix.Scale(K, 4) @ T3(HEAD); top = [o for o in him if o.parent is None]
 for o in top: o.matrix_world = Matrix.Scale(K, 4) @ o.matrix_world

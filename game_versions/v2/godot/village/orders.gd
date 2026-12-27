@@ -4,12 +4,17 @@ extends Node
 ## without a duel, one at a time. Each of the two runs to the third when he is beaten; when he is beaten too, they all run away.
 ## Game.orders: 0 = nobody has the letter yet, 1 = you carry it, 2 = delivered,
 ## 3 = Post has thanked you with some gold. Game.soldiers: who has been beaten (0, 1, 2).
+## The third one also has a parcel that belongs to Post. It stays behind when they run (Game.parcel = you carry it). Post opens it
+## and gives you what is in it: the first permanent upgrade (reward.gd).
 ## The words and places are in the map (layout.py).
 
 const Guard := preload("res://village/rat_guard.gd")
 const Map := preload("res://village/village_map.gd")
+const Reward := preload("res://reward.gd")
 const SAYS := "Rat Soldier: "
+const REACH := 1.4                    ## metres to the parcel: a toy may be standing in the way
 
+var parcel: Node3D                    ## the parcel; the village hands it over
 var guards: Array[Node3D] = []
 var _said := 0                        # which of their two lines comes next
 var _warned := 0.0
@@ -19,11 +24,19 @@ var _fighting: Node3D                 # the soldier you are fighting, and his st
 var _foe: Node3D
 var _beaten: Node3D                   # just lost; has yet to say something and run
 var _leaving := false                 # all three are running into the trees
+var _speaker: Node3D                  # who is telling you something in several lines, and the seconds left for this one (E = go on)
+var _lines: Array = []
+var _line_left := 0.0
+var _then: Callable                   # what happens after the last line
 
 
 func _ready() -> void:
 	process_physics_priority = 10         # after the player has moved
 	var o: Dictionary = Map.data.orders
+	parcel.position = Vector3(o.ends[2][0] + o.parcel.at[0], 0, o.ends[2][1] + o.parcel.at[1])
+	parcel.rotation.y = PI + 0.35         # its label faces whoever comes down the path
+	parcel.visible = _lies_there()
+	add_child(parcel)
 	if 2 in Game.soldiers:
 		return
 	for i in 3:
@@ -45,6 +58,8 @@ func front() -> Array[Node3D]:
 ## What somebody answers when you talk to them: their part of the story, or their own line.
 func answer(who: Node3D) -> String:
 	var o: Dictionary = Map.data.orders
+	if who == _speaker:
+		return _go_on()
 	if who in guards:
 		if who.index in Game.soldiers:
 			return SAYS + o.hide
@@ -73,7 +88,12 @@ func answer(who: Node3D) -> String:
 		Game.changed.emit()
 		_room().get_node("Inventory").show_toast(o.gave)
 		Sound.play("gold")
-		return o.from + ": " + o.thanks
+		return _tell(who, [o.thanks] + ([o.parcel.here] + o.parcel.gift if Game.parcel else [_about_parcel(o.parcel.lost)] if _lies_there() else []),
+				_reward if Game.parcel else Callable())
+	if who.name == o.from and Game.parcel:
+		return _tell(who, o.parcel.gift, _reward)
+	if who.name == o.from and _lies_there():
+		return o.from + ": " + _about_parcel(o.parcel.ask)
 	return who.line
 
 
@@ -93,8 +113,83 @@ func _room() -> Node:
 	return get_tree().current_scene
 
 
+# ---------- somebody has more to say ----------
+
+## Several lines, one after the other. Returns the first.
+func _tell(who: Node3D, lines: Array, then := Callable()) -> String:
+	_speaker = who
+	_lines = lines.duplicate()
+	_then = then
+	return _next_line()
+
+
+func _next_line() -> String:
+	var text: String = _lines.pop_front()
+	_line_left = clampf(1.4 + text.length() * 0.05, 2.5, 5.0)      # time to read it
+	return "%s: %s" % [_speaker.name, text]
+
+
+## You pressed E while somebody was talking: on to the next line, or done.
+func _go_on() -> String:
+	if _lines:
+		return _next_line()
+	_line_left = 0.0
+	return _room().get_node("Talk").bubbles[_speaker].text
+
+
+func _keep_talking(delta: float) -> void:
+	_line_left -= delta
+	if _line_left > 0.0 or _room().get_node("Doors").busy or _room().get_node("Benches").busy:
+		return
+	if _lines:
+		var text := _next_line()
+		_say(_speaker, text, _line_left + 0.3)
+		return
+	var then := _then
+	_room().get_node("Talk").bubbles[_speaker].visible = false
+	_speaker.talk_left = 0.0
+	_speaker = null
+	if then.is_valid():
+		then.call()
+
+
+# ---------- the parcel ----------
+
+## It is still at the end of the path, guarded or not.
+func _lies_there() -> bool:
+	return not Game.parcel and not Map.data.orders.parcel.upgrade in Game.upgrades
+
+
+## What Post says about it: he knows more once the soldiers have run.
+func _about_parcel(before: String) -> String:
+	return Map.data.orders.parcel.left if 2 in Game.soldiers else before
+
+
+func _watch_parcel() -> void:
+	parcel.visible = _lies_there()
+	var p: Node3D = _room().get_node(_room().players[_room().active])
+	if parcel.visible and 2 in Game.soldiers and guards.is_empty() and p.global_position.distance_to(parcel.global_position) < REACH:
+		Game.parcel = true
+		Game.save_game()
+		Sound.play("item")
+		_room().get_node("Inventory").show_toast(Map.data.orders.parcel.got, 4.0)
+
+
+## Post has opened it: the big moment, and a last word from him.
+func _reward() -> void:
+	var post: Node3D = get_parent().get_node(NodePath(Map.data.orders.from))
+	var r := Reward.new()
+	r.upgrade = Map.data.orders.parcel.upgrade
+	r.closed.connect(func() -> void: _say(post, "%s: %s" % [post.name, Map.data.orders.parcel.bye], 4.0))
+	add_child(r)
+
+
 func _physics_process(delta: float) -> void:
 	_warned -= delta
+	if _room() and not Game.in_battle:
+		_watch_parcel()
+		if _speaker:
+			_keep_talking(delta)
 	if guards.is_empty() or Game.in_battle or _room() == null:
 		return
 	if _beaten:
@@ -179,8 +274,8 @@ func _run_away() -> void:
 	_beaten = null
 	Sound.play("flee")
 	if g.index == 2:
-		_say(g, SAYS + o.end, 1.8)
-		toast.show_toast(o.gone)
+		_say(g, SAYS + o.end, 2.6)
+		toast.show_toast(o.gone, 4.0)
 		for k in guards:
 			k.run([k.global_position + Vector3(0, 0, 8.5)] as Array[Vector3])
 		_leaving = true

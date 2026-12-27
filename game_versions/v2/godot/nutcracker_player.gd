@@ -7,7 +7,7 @@ extends CharacterBody3D
 ## Chomp plays on top of everything (jaw + beard only), so he can chomp while walking or jumping.
 
 @export var walk_speed := 0.94        ## m/s - matches the stride at the 4.7x scale used in the scene
-@export var run_speed := 2.1         ## m/s while holding Shift (the walk cycle plays faster to match)
+@export var run_speed := 2.4         ## m/s while holding Shift (the walk cycle plays faster to match)
 @export var back_speed := 0.59        ## m/s walking backwards
 @export var turn_rate := 2.4         ## radians per second when turning with A/D
 @export var jump_velocity := 4.1     ## m/s upward -> about 0.86 m high
@@ -85,6 +85,8 @@ func _ready() -> void:
 	_build_tree()
 	Game.changed.connect(show_keepsake)
 	show_keepsake()
+	Game.changed.connect(show_skates)
+	show_skates()
 
 
 func _clip(base: StringName) -> StringName:
@@ -180,6 +182,8 @@ func shown_heading() -> float:
 
 func _physics_process(delta: float) -> void:
 	_heading_was = heading
+	if model:
+		model.position.y = SKATE_LIFT * (1.0 - sit) if _skates else 0.0      # up on his wheels, but not higher on a bench
 	if tree:                              # nobody sees him move from far away
 		var cam := get_viewport().get_camera_3d()
 		var seen: bool = controlled or guided or cam == null or cam.global_position.distance_to(global_position) < 30.0
@@ -225,7 +229,7 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = heading      # the model's front is +Z, so heading 0 faces +Z
 	var facing := Vector3(sin(heading), 0.0, cos(heading))
 	var running := fwd > 0.0 and Input.is_physical_key_pressed(KEY_SHIFT)
-	var speed := (run_speed if running else walk_speed) if fwd > 0.0 else back_speed
+	var speed := ((run_speed if running else walk_speed) if fwd > 0.0 else back_speed) * Game.pace()      # on skates he glides: faster, with the same steps
 	_stride = move_toward(_stride, run_speed / walk_speed if running else 1.0, delta * 6.0)
 	if tree:
 		tree.set("parameters/stride/scale", _stride)
@@ -462,6 +466,29 @@ func show_keepsake() -> void:
 		all.remove_child(_keepsake)
 		all.free()
 		model.find_child("Head" if _worn == "Old Ribbon" else "Spine", true, false).add_child(_keepsake)
+
+
+const SKATES := preload("res://roller_skates.glb")
+const SKATE_LIFT := 0.014 * 4.7       ## how high the wheels are (HEIGHT in skates.py), at his size
+
+var _skates: Array[Node] = []
+
+## Puts the roller skates under his boots once you own them.
+func show_skates() -> void:
+	if ("Roller Skates" in Game.upgrades) == not _skates.is_empty():
+		return
+	for s in _skates:
+		s.queue_free()
+	_skates.clear()
+	if "Roller Skates" in Game.upgrades:
+		var pair := SKATES.instantiate()
+		for side in ["L", "R"]:
+			var s := pair.get_node("Skate" + side)
+			s.owner = null
+			pair.remove_child(s)
+			model.find_child("Leg_" + side, true, false).add_child(s)
+			_skates.append(s)
+		pair.free()
 
 
 ## Empty his hand and give the birdhouse back.

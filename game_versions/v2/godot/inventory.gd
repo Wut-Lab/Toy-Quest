@@ -18,7 +18,7 @@ var who_is: VBoxContainer             # his name, health and what he has on
 var portrait: SubViewport             # draws only him, and only while the bag is open
 var _eye: Camera3D
 var _lamp: SpotLight3D
-const SECTIONS := ["Weapons", "Keepsakes", "Blueprints", "Materials"]
+const SECTIONS := ["Weapons", "Keepsakes", "Upgrades", "Blueprints", "Materials"]
 var tab := 0                          # which of them is open
 var toast: Label
 var _toast_tween: Tween
@@ -131,13 +131,13 @@ func add_item(item_name: String, scene: PackedScene) -> bool:
 	return true
 
 
-func show_toast(text: String) -> void:
+func show_toast(text: String, time := 2.0) -> void:
 	toast.text = text
 	toast.modulate.a = 1.0
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast_tween = create_tween()
-	_toast_tween.tween_interval(2.0)
+	_toast_tween.tween_interval(time)
 	_toast_tween.tween_property(toast, "modulate:a", 0.0, 0.4)
 
 
@@ -263,19 +263,22 @@ func _refresh() -> void:
 			for n in Game.keepsakes:
 				_row(n, Game.KEEPSAKES[n].note, "Take off" if n == Game.worn else "Wear", Game.wear.bind(n))
 		2:
+			for n in Game.upgrades:
+				_strip(n, Game.UPGRADES[n].note, Kit.item(n)).add_child(_label("Always on", 15))
+		3:
 			for s in Game.SPECIES:
 				if Game.sheets.get(s, 0) > 0:
 					_blueprint(s)
-		3:
+		4:
 			for m in Game.MATERIALS:
 				_material(m)
 	if list.get_child_count() == 0:
 		var none := _label(["No weapons yet. The market stall in the village sells them.", "No keepsakes yet. The shop at the station sells them.",
-				"No blueprints yet. Beat a wild toy to get its blueprint."][tab], 17)
+				"No upgrades yet. You earn them at big moments in the story.", "No blueprints yet. Beat a wild toy to get its blueprint."][tab], 17)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(none)
-	elif tab >= 2:
-		list.add_child(_label("Build toys at the Workbench (C)." if tab == 2 else "Trade and build at the Workbench (C).", 15))
+	elif tab >= 3:
+		list.add_child(_label("Build toys at the Workbench (C)." if tab == 3 else "Trade and build at the Workbench (C).", 15))
 	panel.reset_size()
 
 
