@@ -35,7 +35,10 @@ func _spot(s: Dictionary, out: Vector3) -> Vector3:
 
 ## He sits there from the start: 'side' 0 is the left half of the bench, 1 the right.
 func put(me: CharacterBody3D, bench: int, side: int) -> void:
-	var s := seats[bench * 2 + side]
+	_seat(me, seats[bench * 2 + side])
+
+
+func _seat(me: CharacterBody3D, s: Dictionary) -> void:
 	me.seat = s
 	me.guided = true
 	me.sit = 1.0
@@ -52,6 +55,22 @@ func put_near(me: CharacterBody3D, at: Vector3) -> bool:
 			put(me, i >> 1, i & 1)
 			return true
 	return false
+
+
+## Two nutcrackers change places, seats included.
+func trade(a: CharacterBody3D, b: CharacterBody3D) -> void:
+	var was := [a, b].map(func(n: CharacterBody3D) -> Array: return [n.global_position, n.heading, n.velocity, n.seat])
+	for i in 2:
+		var n: CharacterBody3D = [a, b][i]
+		var to: Array = was[1 - i]
+		hop_off(n)
+		if to[3]:
+			_seat(n, to[3])
+		else:
+			n.global_position = to[0]
+			n.heading = to[1]
+			n.velocity = to[2]
+			n.reset_physics_interpolation()
 
 
 ## Sit down or get up. Returns false when there is no bench here.

@@ -20,13 +20,20 @@ async function sitDown(s){
 }
 async function getUp(){ const me = player; seatRun = true; await seatMove(me, seatSpot(me.seat, 0, SEAT_FRONT), me.heading, 0, .4); hopOff(me); seatRun = false; }
 function hopOff(me){ if (!me.seat) return; me.root.position.copy(seatSpot(me.seat, 0, SEAT_FRONT)); Object.assign(me, {seat: null, sit: 0, guided: null, vy: 0, onFloor: true}); }
-// how a game begins: the red one in front of their house, the other two on the bench under the apple tree
-function seatAt(me, s){ Object.assign(me, {seat: s, guided: 'stand', sit: 1, heading: s.rot, vy: 0}); me.root.position.copy(seatSpot(s, -.05, .07)); }
-function atStart(){
-  const {at, face, bench} = VIL.start; chars.forEach(hopOff);
-  Object.assign(chars[1], {heading: face*Math.PI/180, vy: 0, kx: 0, kz: 0, onFloor: true}); chars[1].root.position.set(at[0], 0, at[1]);
-  seatAt(chars[0], SEATS[bench*2]); seatAt(chars[2], SEATS[bench*2 + 1]); for (const c of chars) c.model.rotation.y = c.heading;
-  active = 1; player = chars[1]; cam.yaw = 0; cam.peek = null; cam.y = null; cam.now = undefined;
+// how a game begins: you as one of them (the red one) in front of their house, the other two on the bench under the apple tree, where they always are
+function seatAt(me, s){ Object.assign(me, {seat: s, guided: 'stand', sit: 1, heading: s.rot, vy: 0, kx: 0, kz: 0}); me.root.position.copy(seatSpot(s, -.05, .07)); me.model.rotation.y = s.rot; }
+function atStart(who = 1){
+  const {at, face, bench} = VIL.start, me = chars[who]; chars.forEach(hopOff); let side = 0;
+  Object.assign(me, {heading: face*Math.PI/180, vy: 0, kx: 0, kz: 0, onFloor: true}); me.root.position.set(at[0], 0, at[1]); me.model.rotation.y = me.heading;
+  for (const c of chars) if (c !== me) seatAt(c, SEATS[bench*2 + side++]);
+  active = who; player = me; cam.yaw = 0; cam.peek = null; cam.y = null; cam.now = undefined;
+}
+// Another costume: he takes your place and you take his, seats included. Not in the middle of a jump.
+function become(who){
+  const me = player, he = chars[who]; if (G_.inBattle || doorRun || seatRun || !he || he === me || !me.onFloor && !me.seat) return;
+  const was = [me, he].map(c => ({p: c.root.position.clone(), h: c.heading, s: c.seat}));
+  [he, me].forEach((c, i) => { const to = was[i]; hopOff(c); if (to.s) seatAt(c, to.s); else { c.root.position.copy(to.p); Object.assign(c, {heading: to.h, vy: 0, kx: 0, kz: 0, onFloor: true}); c.model.rotation.y = to.h; } });
+  active = who; player = he; cam.yaw = 0; cam.peek = he.seat ? 2.45 : null; updateWho();
 }
 // the world's edge: the village square, and the lane along the path
 function keepIn(x, z, r){

@@ -1401,28 +1401,26 @@ r("function buildArenas(gltf){", """function layBridge(mat){                    
 function buildArenas(gltf){""")
 # ---- where the three are belongs to the save file (Godot: note_places, save_here and resume in character_switcher.gd), and the Menu has a Save button (title.js)
 r("#menu #optB{--e:var(--orange)}", "#menu #saveB{--e:var(--blue)}#menu #optB{--e:var(--orange)}")
-r("soldiers:G_.soldiers, pals:G_.pals,\n", "soldiers:G_.soldiers, pals:G_.pals, where:G_.where,\n"); r("function applySave(d){\n", "function applySave(d){\n  G_.where = Array.isArray(d.where?.at) ? d.where : null;\n")
+r("soldiers:G_.soldiers, pals:G_.pals,\n", "soldiers:G_.soldiers, pals:G_.pals, where:G_.where,\n"); r("function applySave(d){\n", "function applySave(d){\n  const at = d.where?.at?.[d.where.active]; G_.where = at ? [d.where.active, ...at.map(Number)] : Array.isArray(d.where) ? d.where : null;      // for a day it held all three\n")
 r("Object.assign(G_, {upgrades:[],", "Object.assign(G_, {where:null, upgrades:[],"); r("  atStart(); placeBag(); updateWho(); setGuards();", "  atStart(); resumeHere(); placeBag(); updateWho(); setGuards();")
 r("function openFile(n, anew){", """const SAVE_EVERY = 20;                                     // seconds between two saves while you walk about
 let noted = 0, unsaved = 0; const savedAt = new THREE.Vector3(Infinity, 0, 0);
 function notePlaces(){                                       // unless somebody is on his way through a door, up in the air or in a battle
   if (Title.on || G_.inBattle || doorRun || seatRun || !player.onFloor && !player.seat) return;
-  const n = v => Math.round(v*100)/100; G_.where = {active, at: chars.map(c => { const p = c.root.position; return [n(p.x), n(p.y), n(p.z), n(c.heading), !!c.seat]; })};
+  const n = v => Math.round(v*100)/100, p = player.root.position; G_.where = [active, n(p.x), n(p.y), n(p.z), n(player.heading), +!!player.seat];
 }
 function saveHere(){ if (Title.on) return; notePlaces(); unsaved = 0; savedAt.copy(player.root.position); saveGame(); }
 function autoSave(dt){ unsaved += dt; if (Title.on || (noted += dt) < .25) return; noted = 0; notePlaces(); if (unsaved > SAVE_EVERY && !G_.inBattle && player.root.position.distanceTo(savedAt) > 1) saveHere(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && window.__game) saveHere(); }); addEventListener('pagehide', () => { if (window.__game) saveHere(); });
-function resumeHere(){                                       // back to where everybody was in this save file
-  const w = G_.where; if (!w || w.at.length !== chars.length) return;
-  const room = x => x > INDOORS ? VIL.rooms.find(q => Math.abs(x - q.x) < q.hx) : true;
-  if (!w.at.every(([x, y, z, h, seat]) => [x, y, z, h].every(Number.isFinite) && room(x) && (seat || BOXES.every(b => Math.abs(x-b.x) > b.hx+.15 || Math.abs(z-b.z) > b.hz+.15 || y > b.top-.1)))){ G_.where = null; return; }      // the village has changed since: begin at the house
-  chars.forEach(hopOff); w.at.forEach(([x, y, z, h, seat], i) => {
-    const c = chars[i], s = seat && SEATS.find(s => seatSpot(s, -.05, .07).distanceTo(new THREE.Vector3(x, y, z)) < .3 && !chars.some(o => o.seat === s));
-    if (s) seatAt(c, s); else { c.root.position.set(x, y, z); Object.assign(c, {heading: h, vy: 0, kx: 0, kz: 0, onFloor: true}); } c.model.rotation.y = c.heading;
-  });
-  active = chars[w.active] ? w.active : 1; player = chars[active]; cam.yaw = 0; cam.peek = null; cam.y = null; cam.now = undefined; updateWho();
+function resumeHere(){                                       // back to where you were in this save file
+  const w = G_.where; if (w?.length !== 6 || !w.every(Number.isFinite)) return; const [i, x, y, z, h, sits] = w, who = chars[i] ? i : 1; atStart(who);
+  const room = x => x > INDOORS ? VIL.rooms.find(q => Math.abs(x - q.x) < q.hx) : true, seat = sits && SEATS.find(s => seatSpot(s, -.05, .07).distanceTo(new THREE.Vector3(x, y, z)) < .3 && !chars.some(o => o.seat === s));
+  if (seat) seatAt(player, seat);
+  else if (!room(x) || BOXES.some(b => Math.abs(x-b.x) < b.hx+.15 && Math.abs(z-b.z) < b.hz+.15 && y < b.top-.1)) return updateWho();      // the village has changed since: begin at the house
+  else { player.root.position.set(x, y, z); player.heading = player.model.rotation.y = h; }
+  updateWho();
   const home = room(player.root.position.x).home; if (HOMES[home] && !HOMES[home].in){      // its room may still be on its way
-    $('fade').style.opacity = 1; doorRun = true; homeOf(home).catch(() => { G_.where = null; atStart(); updateWho(); }).then(() => { doorRun = false; fade(0); });
+    $('fade').style.opacity = 1; doorRun = true; homeOf(home).catch(() => { atStart(who); updateWho(); }).then(() => { doorRun = false; fade(0); });
   }
 }
 function openFile(n, anew){""")
@@ -1430,6 +1428,17 @@ r("homeLoader.loadAsync(HOMES[k].url).then(g => { plainAll(g.scene); placeInside
 r("  stillFor = 0; watchSpeed(took);\n", "  stillFor = 0; watchSpeed(took); autoSave(real);\n")
 r("  await wait(.1); await fade(0); if (!stairs) swingDoor(out, 0, .5);\n  doorRun = false;\n", "  await wait(.1); await fade(0); if (!stairs) swingDoor(out, 0, .5);\n  doorRun = false; saveHere();\n")
 r("  $('menuS').replaceChildren(menuLine(", "  $('saveB').lastElementChild.textContent = 'Save';\n  $('menuS').replaceChildren(menuLine(")
+# the three are like costumes: switching happens on the spot (become in benches.js)
+r("""  if (G_.inBattle || doorRun || seatRun || chars.length < 2) return;
+  active = (active + 1) % chars.length; player = chars[active]; cam.yaw = 0; cam.peek = null;
+  updateWho();
+""", "  become((active + 1) % chars.length);\n")
+r("""  if (G_.inBattle || doorRun || seatRun || !nearby) return;
+  active = chars.indexOf(nearby); player = nearby; cam.yaw = 0; cam.peek = null;
+  updateWho(); updateCard();
+""", "  if (nearby){ become(chars.indexOf(nearby)); updateCard(); }\n")
+# nothing is written twice
+r("  Save.files[Save.file] = JSON.stringify({level:", "  const json = JSON.stringify({level:"); r("i.holder ? chars.indexOf(i.holder) : -1}))});\n  Save.todo", "i.holder ? chars.indexOf(i.holder) : -1}))});\n  if (json === Save.files[Save.file] && !Save.bad) return; Save.files[Save.file] = json;\n  Save.todo")
 # ---- the board in the post office: who today's letter is for and how far it has come (Godot: _fill_board in orders.gd). Every name and note is a part of its own in the room (town_rooms.py)
 r("function watchParcel(){\n", """let onBoard = '';
 function fillBoard(room){

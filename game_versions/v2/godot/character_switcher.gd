@@ -1,10 +1,9 @@
 extends Node3D
-## Three nutcrackers share the world; you control one, the others stand or sit idle.
-## A game begins with the red one in front of their house and the other two on a bench under the apple tree.
-## Walk up to another nutcracker and a "Switch?" card pops up above its head:
-## press F (or click the card) to take control of that one.
-## Tab (or Q) still cycles through all of them. The camera follows whoever is in control.
-## Where they are belongs to the save file: it is written down every few seconds, behind every door, when you save and when you leave.
+## Three nutcrackers, one player: they are like costumes. The one you play as is where you are;
+## the other two always sit on the bench under the apple tree.
+## Tab (or Q) changes to the next one on the spot: he appears where you stand, and the one you were takes his seat.
+## Walk up to one on the bench and a "Switch?" card pops up above its head: press F (or click the card) to become that one.
+## Where you are belongs to the save file: it is written down every few seconds, behind every door, when you save and when you leave.
 
 signal switched(player: Node3D)       ## sent whenever another nutcracker takes over (and once at the start)
 
@@ -32,46 +31,53 @@ func _ready() -> void:
 		resume()
 
 
-## Where everybody is when a game begins or goes on.
-func _places() -> void:
+## You as this one at the spot where a game begins, the other two on their bench.
+func _places(who := 1) -> void:
 	var start: Dictionary = Map.data.start
-	var red: CharacterBody3D = get_node(players[1])
-	red.global_position = Vector3(start.at[0], 0.03, start.at[1])
-	red.heading = deg_to_rad(start.face)
-	red.reset_physics_interpolation()
-	$Benches.put(get_node(players[0]), start.bench, 0)
-	$Benches.put(get_node(players[2]), start.bench, 1)
-
-
-## Back to where everybody was in this save file.
-func resume() -> void:
-	var at: Array = Game.where.get("at", [])
-	if at.size() != players.size():
-		return
+	active = who
+	var me: CharacterBody3D = get_node(players[who])
+	$Benches.hop_off(me)
+	me.global_position = Vector3(start.at[0], 0.03, start.at[1])
+	me.heading = deg_to_rad(start.face)
+	me.velocity = Vector3.ZERO
+	me.reset_physics_interpolation()
+	var side := 0
 	for i in players.size():
-		var me: CharacterBody3D = get_node(players[i])
-		var q: Array = at[i]
-		var spot := Vector3(q[0], q[1], q[2])
-		$Benches.hop_off(me)
-		if q[4] and $Benches.put_near(me, spot):
-			continue
+		if i != who:
+			$Benches.put(get_node(players[i]), start.bench, side)
+			side += 1
+	_settle(me)
+
+
+## Back to where you were in this save file.
+func resume() -> void:
+	if Game.where.size() != 6:
+		return
+	var who := clampi(int(Game.where[0]), 0, players.size() - 1)
+	var spot := Vector3(Game.where[1], Game.where[2], Game.where[3])
+	_places(who)
+	var me: CharacterBody3D = get_node(players[who])
+	if not (Game.where[5] and $Benches.put_near(me, spot)):
 		me.global_position = spot + Vector3(0, 0.03, 0)
-		me.heading = q[3]
-		me.velocity = Vector3.ZERO
+		me.heading = Game.where[4]
 		me.reset_physics_interpolation()
-	active = clampi(int(Game.where.get("active", 1)), 0, players.size() - 1)
 	_apply()
 	$CameraRig.arrive()
-	for i in 2:
-		await get_tree().physics_frame
-	if players.any(func(n: NodePath) -> bool: return not _fits(get_node(n))):      # the village has changed since: begin at the house
-		for n in players:
-			$Benches.hop_off(get_node(n))
-		Game.where = {}
-		active = 1
-		_places()
+	await _settle(me)
+	if active == who and not _fits(me):                     # the village has changed since: begin at the house
+		_places(who)
 		_apply()
 		$CameraRig.arrive()
+
+
+## He stands still for a moment: until the physics has caught up, the one who was here before him would push him away.
+func _settle(me: CharacterBody3D) -> void:
+	$Benches.busy = true
+	me.guided = true
+	for i in 3:
+		await get_tree().physics_frame
+	me.guided = not me.seat.is_empty()
+	$Benches.busy = false
 
 
 ## Does he stand free, somewhere that exists? People may walk up to him, so only what stands still counts.
@@ -89,15 +95,13 @@ func _fits(me: CharacterBody3D) -> bool:
 	return not me.get_world_3d().direct_space_state.intersect_shape(q).any(func(hit: Dictionary) -> bool: return hit.collider is StaticBody3D)
 
 
-## Writes down who you are and where everybody is, unless somebody is on his way through a door, up in the air or in a battle.
+## Writes down who you are and where, unless you are on your way through a door, up in the air or in a battle.
 func note_places() -> void:
 	var me: CharacterBody3D = get_node(players[active])
 	if $Title.up() or Game.in_battle or $Doors.busy or $Benches.busy or (me.seat.is_empty() and not me.is_on_floor()):
 		return
-	Game.where = {"active": active, "at": players.map(func(n: NodePath) -> Array:
-		var p: CharacterBody3D = get_node(n)
-		var at := p.global_position.snappedf(0.01)
-		return [at.x, at.y, at.z, snappedf(p.heading, 0.01), not p.seat.is_empty()])}
+	var at := me.global_position
+	Game.where = [active, snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), snappedf(me.heading, 0.01), int(not me.seat.is_empty())]
 
 
 func save_here() -> void:
@@ -172,17 +176,27 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func next() -> void:
-	active = (active + 1) % players.size()
-	_apply()
+	_become((active + 1) % players.size())
 
 
 func _switch_to_nearby() -> void:
-	if nearby == null:
-		return
 	for i in players.size():
 		if get_node(players[i]) == nearby:
-			active = i
+			_become(i)
+			return
+
+
+## Another costume: he takes your place and you take his. Not in the middle of a jump.
+func _become(who: int) -> void:
+	var me: CharacterBody3D = get_node(players[active])
+	if $Doors.busy or $Benches.busy or (me.seat.is_empty() and not me.is_on_floor()):
+		return
+	$Benches.trade(me, get_node(players[who]))
+	active = who
 	_apply()
+	if not get_node(players[who]).seat.is_empty():
+		$CameraRig.look_at_face()
+	_settle(get_node(players[who]))
 
 
 func _apply() -> void:

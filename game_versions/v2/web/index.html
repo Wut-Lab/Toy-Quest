@@ -868,13 +868,20 @@ async function sitDown(s){
 }
 async function getUp(){ const me = player; seatRun = true; await seatMove(me, seatSpot(me.seat, 0, SEAT_FRONT), me.heading, 0, .4); hopOff(me); seatRun = false; }
 function hopOff(me){ if (!me.seat) return; me.root.position.copy(seatSpot(me.seat, 0, SEAT_FRONT)); Object.assign(me, {seat: null, sit: 0, guided: null, vy: 0, onFloor: true}); }
-// how a game begins: the red one in front of their house, the other two on the bench under the apple tree
-function seatAt(me, s){ Object.assign(me, {seat: s, guided: 'stand', sit: 1, heading: s.rot, vy: 0}); me.root.position.copy(seatSpot(s, -.05, .07)); }
-function atStart(){
-  const {at, face, bench} = VIL.start; chars.forEach(hopOff);
-  Object.assign(chars[1], {heading: face*Math.PI/180, vy: 0, kx: 0, kz: 0, onFloor: true}); chars[1].root.position.set(at[0], 0, at[1]);
-  seatAt(chars[0], SEATS[bench*2]); seatAt(chars[2], SEATS[bench*2 + 1]); for (const c of chars) c.model.rotation.y = c.heading;
-  active = 1; player = chars[1]; cam.yaw = 0; cam.peek = null; cam.y = null; cam.now = undefined;
+// how a game begins: you as one of them (the red one) in front of their house, the other two on the bench under the apple tree, where they always are
+function seatAt(me, s){ Object.assign(me, {seat: s, guided: 'stand', sit: 1, heading: s.rot, vy: 0, kx: 0, kz: 0}); me.root.position.copy(seatSpot(s, -.05, .07)); me.model.rotation.y = s.rot; }
+function atStart(who = 1){
+  const {at, face, bench} = VIL.start, me = chars[who]; chars.forEach(hopOff); let side = 0;
+  Object.assign(me, {heading: face*Math.PI/180, vy: 0, kx: 0, kz: 0, onFloor: true}); me.root.position.set(at[0], 0, at[1]); me.model.rotation.y = me.heading;
+  for (const c of chars) if (c !== me) seatAt(c, SEATS[bench*2 + side++]);
+  active = who; player = me; cam.yaw = 0; cam.peek = null; cam.y = null; cam.now = undefined;
+}
+// Another costume: he takes your place and you take his, seats included. Not in the middle of a jump.
+function become(who){
+  const me = player, he = chars[who]; if (G_.inBattle || doorRun || seatRun || !he || he === me || !me.onFloor && !me.seat) return;
+  const was = [me, he].map(c => ({p: c.root.position.clone(), h: c.heading, s: c.seat}));
+  [he, me].forEach((c, i) => { const to = was[i]; hopOff(c); if (to.s) seatAt(c, to.s); else { c.root.position.copy(to.p); Object.assign(c, {heading: to.h, vy: 0, kx: 0, kz: 0, onFloor: true}); c.model.rotation.y = to.h; } });
+  active = who; player = he; cam.yaw = 0; cam.peek = he.seat ? 2.45 : null; updateWho();
 }
 // the world's edge: the village square, and the lane along the path
 function keepIn(x, z, r){
@@ -1585,7 +1592,7 @@ async function loadSave(){
   } catch (e){ console.warn('save not available', e); }          // never overwrite a save that could not be read
 }
 function applySave(d){
-  G_.where = Array.isArray(d.where?.at) ? d.where : null;
+  const at = d.where?.at?.[d.where.active]; G_.where = at ? [d.where.active, ...at.map(Number)] : Array.isArray(d.where) ? d.where : null;      // for a day it held all three
   G_.level = Math.max(1, d.level|0 || 1); G_.xp = Math.max(0, d.xp|0); G_.gold = Math.max(0, d.gold|0); G_.heard = [...new Set(Array.isArray(d.heard) ? d.heard : [0,1,2].slice(0, d.tips|0))];      // older saves only counted them
   G_.orders = Math.max(0, Math.min(3, d.orders|0)); G_.soldiers = [0, 1, 2].filter(i => G_.orders >= 2 && Array.isArray(d.soldiers) && d.soldiers.includes(i));
   G_.pals = (Array.isArray(d.pals) ? d.pals : []).filter(s => SPECIES[s]);
@@ -1606,8 +1613,9 @@ function applySave(d){
 }
 function saveGame(){
   if (!Save.ok || Save.file < 0) return;
-  Save.files[Save.file] = JSON.stringify({level:G_.level, xp:G_.xp, toys:G_.toys.map(t => ({species:t.species, level:t.level, xp:t.xp})), party:G_.party, scrap:G_.scrap, sheets:G_.sheets, beaten:G_.beaten, orbsTaken:G_.orbsTaken, gold:G_.gold, heard:G_.heard, keepsakes:G_.keepsakes, worn:G_.worn, upgrades:G_.upgrades, parcel:G_.parcel, consumables:G_.consumables, mail:G_.mail, mail_day:G_.mailDay, orders:G_.orders, soldiers:G_.soldiers, pals:G_.pals, where:G_.where,
+  const json = JSON.stringify({level:G_.level, xp:G_.xp, toys:G_.toys.map(t => ({species:t.species, level:t.level, xp:t.xp})), party:G_.party, scrap:G_.scrap, sheets:G_.sheets, beaten:G_.beaten, orbsTaken:G_.orbsTaken, gold:G_.gold, heard:G_.heard, keepsakes:G_.keepsakes, worn:G_.worn, upgrades:G_.upgrades, parcel:G_.parcel, consumables:G_.consumables, mail:G_.mail, mail_day:G_.mailDay, orders:G_.orders, soldiers:G_.soldiers, pals:G_.pals, where:G_.where,
     bag:items.map(i => ({name:i.name, holder:i.holder ? chars.indexOf(i.holder) : -1}))});
+  if (json === Save.files[Save.file] && !Save.bad) return; Save.files[Save.file] = json;
   Save.todo.add(Save.file); Save.run ||= writeSaves();
 }
 async function writeSaves(){                                   // one at a time, always the newest text of each file
@@ -1816,22 +1824,20 @@ const SAVE_EVERY = 20;                                     // seconds between tw
 let noted = 0, unsaved = 0; const savedAt = new THREE.Vector3(Infinity, 0, 0);
 function notePlaces(){                                       // unless somebody is on his way through a door, up in the air or in a battle
   if (Title.on || G_.inBattle || doorRun || seatRun || !player.onFloor && !player.seat) return;
-  const n = v => Math.round(v*100)/100; G_.where = {active, at: chars.map(c => { const p = c.root.position; return [n(p.x), n(p.y), n(p.z), n(c.heading), !!c.seat]; })};
+  const n = v => Math.round(v*100)/100, p = player.root.position; G_.where = [active, n(p.x), n(p.y), n(p.z), n(player.heading), +!!player.seat];
 }
 function saveHere(){ if (Title.on) return; notePlaces(); unsaved = 0; savedAt.copy(player.root.position); saveGame(); }
 function autoSave(dt){ unsaved += dt; if (Title.on || (noted += dt) < .25) return; noted = 0; notePlaces(); if (unsaved > SAVE_EVERY && !G_.inBattle && player.root.position.distanceTo(savedAt) > 1) saveHere(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && window.__game) saveHere(); }); addEventListener('pagehide', () => { if (window.__game) saveHere(); });
-function resumeHere(){                                       // back to where everybody was in this save file
-  const w = G_.where; if (!w || w.at.length !== chars.length) return;
-  const room = x => x > INDOORS ? VIL.rooms.find(q => Math.abs(x - q.x) < q.hx) : true;
-  if (!w.at.every(([x, y, z, h, seat]) => [x, y, z, h].every(Number.isFinite) && room(x) && (seat || BOXES.every(b => Math.abs(x-b.x) > b.hx+.15 || Math.abs(z-b.z) > b.hz+.15 || y > b.top-.1)))){ G_.where = null; return; }      // the village has changed since: begin at the house
-  chars.forEach(hopOff); w.at.forEach(([x, y, z, h, seat], i) => {
-    const c = chars[i], s = seat && SEATS.find(s => seatSpot(s, -.05, .07).distanceTo(new THREE.Vector3(x, y, z)) < .3 && !chars.some(o => o.seat === s));
-    if (s) seatAt(c, s); else { c.root.position.set(x, y, z); Object.assign(c, {heading: h, vy: 0, kx: 0, kz: 0, onFloor: true}); } c.model.rotation.y = c.heading;
-  });
-  active = chars[w.active] ? w.active : 1; player = chars[active]; cam.yaw = 0; cam.peek = null; cam.y = null; cam.now = undefined; updateWho();
+function resumeHere(){                                       // back to where you were in this save file
+  const w = G_.where; if (w?.length !== 6 || !w.every(Number.isFinite)) return; const [i, x, y, z, h, sits] = w, who = chars[i] ? i : 1; atStart(who);
+  const room = x => x > INDOORS ? VIL.rooms.find(q => Math.abs(x - q.x) < q.hx) : true, seat = sits && SEATS.find(s => seatSpot(s, -.05, .07).distanceTo(new THREE.Vector3(x, y, z)) < .3 && !chars.some(o => o.seat === s));
+  if (seat) seatAt(player, seat);
+  else if (!room(x) || BOXES.some(b => Math.abs(x-b.x) < b.hx+.15 && Math.abs(z-b.z) < b.hz+.15 && y < b.top-.1)) return updateWho();      // the village has changed since: begin at the house
+  else { player.root.position.set(x, y, z); player.heading = player.model.rotation.y = h; }
+  updateWho();
   const home = room(player.root.position.x).home; if (HOMES[home] && !HOMES[home].in){      // its room may still be on its way
-    $('fade').style.opacity = 1; doorRun = true; homeOf(home).catch(() => { G_.where = null; atStart(); updateWho(); }).then(() => { doorRun = false; fade(0); });
+    $('fade').style.opacity = 1; doorRun = true; homeOf(home).catch(() => { atStart(who); updateWho(); }).then(() => { doorRun = false; fade(0); });
   }
 }
 function openFile(n, anew){                                    // play a save file, or begin a new game in it (which writes over whatever was there)
@@ -2404,9 +2410,7 @@ $('benchX').addEventListener('click', e => { toggleBench(false); if (e.detail) c
 
 // ---- switching nutcrackers ----
 function swap(){
-  if (G_.inBattle || doorRun || seatRun || chars.length < 2) return;
-  active = (active + 1) % chars.length; player = chars[active]; cam.yaw = 0; cam.peek = null;
-  updateWho();
+  become((active + 1) % chars.length);
 }
 // ---- walk up to another nutcracker: a "Switch?" card appears over its head (F / Switch button / tap the card) ----
 const SWITCH_RANGE = 1.2, CARD_Y = 2.3;
@@ -2481,9 +2485,7 @@ function updateTalk(){
   }
 }
 function takeNearby(){
-  if (G_.inBattle || doorRun || seatRun || !nearby) return;
-  active = chars.indexOf(nearby); player = nearby; cam.yaw = 0; cam.peek = null;
-  updateWho(); updateCard();
+  if (nearby){ become(chars.indexOf(nearby)); updateCard(); }
 }
 function updateWho(){
   showItems();
