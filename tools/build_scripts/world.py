@@ -132,11 +132,18 @@ def window(w, h, shutters=None, box_=None):                # square window on th
         o += planter(w+.02, -.052, -h/2-.032)
     return o
 def porthole(r): return [disc(r+.030, -.030, .05, PINE, .008), disc(r, -.036, -.02, GLOW, .003), box((0, -.038, 0), (.013, .012, 2*r), PINE, .003), box((0, -.038, 0), (2*r, .012, .013), PINE, .003)]
-def door(name, root, w, h, z, y, m):                       # frame + dark opening stay with the house; the door itself is its own part
+def door(name, root, w, h, z, y, m, fan=False):            # frame + dark opening stay with the house; the door itself is its own part; fan = hinges that reach its edge, and a half-round window at the top
     fr = [xform(arch(w+.075, h+.040, y-.028, y+.10, PINE, .009), T3((0, 0, z))), xform(arch(w+.004, h+.002, y-.033, y, HOLE, 0), T3((0, 0, z)))]
     d = [xform(arch(w-.004, h-.003, y-.056, y-.034, m, .005), T3((0, 0, z)))]
     for u in (-1, 1): d.append(box((u*w/6, y-.057, z+h*.44), (.004, .003, h*.80), HOLE, .001))
-    for v in (.20, .66): d.append(box((-w*.13, y-.060, z+h*v), (w*.64, .009, .022), GOLD, .003))
+    for v in (.20, .66):
+        x0 = -w/2+.002 if fan else -w*.45; d.append(box(((x0+w*.19)/2, y-.060, z+h*v), (w*.19-x0, .009, .022), GOLD, .003))
+        if fan: d.append(rod((x0+.004, y-.062, z+h*v), .0085, .046, GOLD, seg=16, b=.002))      # its pin
+    if fan:
+        c = z+h-w/2+.006; half = lambda r, y0, y1, m_: xform(prism([(r*cos(pi*k/20), r*sin(pi*k/20)) for k in range(21)], y0, y1, m_, .002), T3((0, 0, c)))
+        d += [half(.100, y-.066, y-.050, PINE), xform(half(.082, y-.069, y-.060, GLOW), T3((0, 0, .009)))]
+        d += [xform(box((0, y-.070, .044), (.009, .008, .090), PINE, .002), T3((0, 0, c+.006)) @ R3(a, 4, 'Y')) for a in (-pi/4, 0, pi/4)]
+        d.append(xform(half(.020, y-.076, y-.060, PINE), T3((0, 0, .006))))
     d.append(sphere((w*.35, y-.072, z+h*.46), .017, GOLD, 1, 10)); part(name, d, root, (-w/2, y-.045, z)); return fr
 
 def coarse(on): bev.__defaults__ = (1 if on or KIT else 3,)       # cheaper edges for pieces repeated many times

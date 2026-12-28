@@ -213,7 +213,7 @@ for a, b in ((PLAT['z0'], STEPS[1][0]), (STEPS[0][1], PLAT['z1'])): box(PLAT['x0
 for z in (PLAT['z0']+.05, PLAT['z1']-.05): box((PLAT['x0']+PLAT['x1'])/2, z, (PLAT['x1']-PLAT['x0'])/2, .05, PLAT['top'])
 for z in (STEPS[0][0], STEPS[0][1], STEPS[1][0], STEPS[1][1]): box(PLAT['x0']-.42, z, .53, .04, 1.3)      # handrails
 add('platform', PLAT['x1'], (PLAT['z0']+PLAT['z1'])/2); add('train', TRACK, 0); box(TRACK, -.4, 1.75, 13.6, 6)
-for i in range(37): add('track', TRACK, (i-18)*2.4)
+for i in range(26): add('track', TRACK, (i-18)*2.4)                                              # from there it swings east, round the town: see "the clock bridge"
 add('station_sign', 71.7, -1.05, 270); box(71.7, -1.05, .2, 1.6, 2.6)
 box(91.95, -10.7, .5, 1.1, 1.3)                                                                   # trunks on the platform (part of its model)
 cob = [(70.6, 79.5, .9, 4.1), (79.5, 86.35, -9.7, 6.0), (86.35, 90.6, 3.05, 5.6), (86.35, 90.6, -9.7, -7.05), (83.2, 86.35, 6.0, 8.2), (86.35, 89.0, 5.6, 8.2), (79.5, 82.95, 6.0, 8.6)]      # the road in, the square, the way to the steps on each side, a nook for the shop stall
@@ -231,7 +231,7 @@ for q in ((71.1, .85, 79.4, .85), (71.1, 4.15, 79.4, 4.15), (79.45, 4.15, 79.45,
 # ---- the second path: out of the square on the right (as you come in), as long as the first, through a wood of its own to a tree line. A fence closes that side of the station
 SOUTH = {'x0': 68.0, 'x1': 93.5, 'z0': 10.9, 'z1': 58.0}; GAP3 = (79.4, 83.0); Z0 = 8.3        # the world there; the opening in the fence; where the path starts
 lane2 = lambda z: 81.2-2.8*sin((z-Z0)/LONG*2*pi*1.15)*min(1, (z-Z0)/LONG*4)
-TOWN = {'x0': 56.0, 'x1': 99.0, 'z0': 57.0, 'z1': 101.0}                                          # the square at the end of that path (see "the town square")
+TOWN = {'x0': 50.0, 'x1': 99.0, 'z0': 57.0, 'z1': 101.0}                                          # the square at the end of that path (see "the town square")
 trail2 = [[round(lane2(Z0+LONG*i/90), 2), round(Z0+LONG*i/90, 2)] for i in range(91)]; off2 = lambda x, z: min(hypot(x-a, z-b) for a, b in trail2); ex, ez = trail2[-1]
 for a_, b_ in ((FX, GAP3[0]), (GAP3[1], 94.0)):
     n = round((b_-a_)/2); L_ = (b_-a_)/n
@@ -409,11 +409,20 @@ HOMES = [
   home(3, 'Ours', 4.3, 3.4, 3.5, [*((x, -2.18, .56, 1.10, .6) for x in (-3.45, -1.95, -.45)), (2.2, -3.0, .98, .42, 3.5), (.88, -2.95, .24, .24, .4),      # three beds, hearth, firewood
     (-2.35, 1.55, .52, .52, .76), (-3.0, .82, .2, .2, .48), (-1.39, 1.355, .2, .2, .48), (-2.83, 2.40, .2, .2, .48), (3.80, 2.15, .30, .60, .76)], (3.80, -.35, 270), [(0, 2.6, -.1), (2.2, .75, -2.4)])]      # table, three stools, chest
 add('tree_fir', 560+240-3.25, 2.45, 200, .25, 1, .36)
-# ---- the town square at the end of Station Lane South: the path turns into a cobbled road, which runs round a tower on a green island; the post office stands across the
+# ---- the clock bridge: a cobbled road leaves Minute City on the left (as you come in), past the post office, and climbs over the railway, which swings round the town.
+# 'prof' = the height of the road along x: a ramp, a level piece over the track and a ramp down (town_houses.py builds the bridge to it); reg = where you can walk
+XB, ZB, BF, BL, BD, BE = 108.5, 69.3, 3.5, 14.0, 4.95, .22                                         # middle; half the level piece, one ramp, height, how much of a ramp is rounded off at each end
+def rise(x):
+    s = min(1, max(0, (BF+BL-abs(x))/BL)); v = 1/(1-BE); return BD*(v*s*s/(2*BE) if s < BE else 1-v*(1-s)**2/(2*BE) if s > 1-BE else v*(s-BE/2))
+BRIDGE = {'x': XB, 'z': ZB, 'half': BF+BL, 'hw': 1.9, 'reg': [95.0, 133.0, ZB-3, ZB+3], 'prof': [[round(XB-BF-BL+.7*i, 2), round(rise(.7*i-BF-BL), 3)] for i in range(51)]}
+rails, z_ = [], 18.0
+while z_ < 118:                                                                                   # the track: a long, gentle bend, then straight on under the bridge
+    k_ = pi*min(1, max(0, (z_-18)/44)); a_ = math.atan((XB-TRACK)/2*math.sin(k_)*pi/44); x_ = TRACK+(XB-TRACK)*(.5-.5*cos(k_)); rails.append((x_, z_)); add('track', x_, z_, degrees(a_)); z_ += 2.4*cos(a_)
+# ---- the town square at the end of Station Lane South: the path turns into a cobbled road, which runs round a tower and a clock tower on a green island; the post office stands across the
 # road from it, on the left as you come in (town_houses.py). Two more roads lead off to the west and the south, as far as the trees for now.
 rnd = random.Random(57); TX, TZ = ex, 77.0; SQ, ISLE, RW = 10.5, 4.9, 1.9; PO = (round(TX+SQ+4.3, 2), TZ)      # middle of the tower; half the square, half the island, half a road; the post office
-WEST, SOUTHEND = TX-20.5, TZ+20.5
-road = [(TX-RW, TX+RW, 54.9, TZ-SQ), (TX-SQ, TX+SQ, TZ-SQ, TZ-ISLE), (TX-SQ, TX+SQ, TZ+ISLE, TZ+SQ), (TX-SQ, TX-ISLE, TZ-ISLE, TZ+ISLE), (TX+ISLE, TX+SQ, TZ-ISLE, TZ+ISLE), (WEST, TX-SQ, TZ-RW, TZ+RW), (TX-RW, TX+RW, TZ+SQ, SOUTHEND), (TX+SQ, PO[0]-3.4, TZ-1.6, TZ+1.6)]
+CX, CZ = TX-7.1, TZ-.9; WI, WQ = -11.1, -16.7; WEST, SOUTHEND = TX-22.5, TZ+20.5      # the clock tower stands to the west of the tower; how far the island and the square reach on that side
+road = [(TX-RW, TX+RW, 54.9, TZ-SQ), (TX+WQ, TX+SQ, TZ-SQ, TZ-ISLE), (TX+WQ, TX+SQ, TZ+ISLE, TZ+SQ), (TX+WQ, TX+WI, TZ-ISLE, TZ+ISLE), (TX+ISLE, TX+SQ, TZ-ISLE, TZ+ISLE), (WEST, TX+WQ, TZ-RW, TZ+RW), (TX-RW, TX+RW, TZ+SQ, SOUTHEND), (TX+SQ, PO[0]-3.4, TZ-1.6, TZ+1.6), (TX+SQ, XB-BF-BL, ZB-RW, ZB+RW), (XB+BF+BL, XB+BF+BL+6.0, ZB-RW, ZB+RW)]
 patches += [['cobble', round((a+b)/2, 3), round((c+d)/2, 3), round((b-a)/2, 3), round((d-c)/2, 3), .024, 2.1] for a, b, c, d in road]
 patches += [['dirt', round(TX+a, 2), z, w, l, y, 0] for a, z, w, l, y in ((0, 55.3, 2.9, 2.3, .029), (-.7, 57.4, 1.7, 1.5, .031), (.8, 58.6, 1.3, 1.2, .033), (-.5, 60.2, .8, .9, .035), (.9, 61.6, .6, .7, .029))]      # earth trodden onto the first stones
 patches += [['dirt', round(x, 2), round(z, 2), w, l, .029, 0] for x, z, w, l in ((WEST, TZ, 2.4, 2.7), (TX, SOUTHEND, 2.7, 2.4))]
@@ -422,39 +431,58 @@ def edge(x0, z0, x1, z1, *gaps):                                                
     for a, b in sorted(gaps)+[(e, e)]:
         if a-p > .3: kerbs(*((p, z0, a, z0) if along else (x0, p, x0, a)))
         p = b
-o_ = .05; edge(TX-SQ, TZ-SQ-o_, TX+SQ, TZ-SQ-o_, (TX-RW, TX+RW)); edge(TX-SQ, TZ+SQ+o_, TX+SQ, TZ+SQ+o_, (TX-RW, TX+RW)); edge(TX-SQ-o_, TZ-SQ, TX-SQ-o_, TZ+SQ, (TZ-RW, TZ+RW)); edge(TX+SQ+o_, TZ-SQ, TX+SQ+o_, TZ+SQ, (TZ-1.6, TZ+1.6))
-for s in (-1, 1): edge(TX+s*(RW+o_), 61.0, TX+s*(RW+o_), TZ-SQ); edge(TX+s*(RW+o_), TZ+SQ, TX+s*(RW+o_), SOUTHEND-2.2); edge(WEST+2.2, TZ+s*(RW+o_), TX-SQ, TZ+s*(RW+o_))
-edge(TX-ISLE, TZ-ISLE+o_, TX+ISLE, TZ-ISLE+o_, (TX-1.5, TX+1.5)); edge(TX-ISLE, TZ+ISLE-o_, TX+ISLE, TZ+ISLE-o_); edge(TX-ISLE+o_, TZ-ISLE, TX-ISLE+o_, TZ+ISLE); edge(TX+ISLE-o_, TZ-ISLE, TX+ISLE-o_, TZ+ISLE)
-add('house_tower', TX, TZ, 180); box(TX, TZ, 3.15, 3.15, 6)
+o_ = .05; edge(TX+WQ, TZ-SQ-o_, TX+SQ, TZ-SQ-o_, (TX-RW, TX+RW)); edge(TX+WQ, TZ+SQ+o_, TX+SQ, TZ+SQ+o_, (TX-RW, TX+RW)); edge(TX+WQ-o_, TZ-SQ, TX+WQ-o_, TZ+SQ, (TZ-RW, TZ+RW)); edge(TX+SQ+o_, TZ-SQ, TX+SQ+o_, TZ+SQ, (ZB-RW, ZB+RW), (TZ-1.6, TZ+1.6))
+for s in (-1, 1): edge(TX+s*(RW+o_), 61.0, TX+s*(RW+o_), TZ-SQ); edge(TX+s*(RW+o_), TZ+SQ, TX+s*(RW+o_), SOUTHEND-2.2); edge(WEST+2.2, TZ+s*(RW+o_), TX+WQ, TZ+s*(RW+o_))
+edge(TX+WI, TZ-ISLE+o_, TX+ISLE, TZ-ISLE+o_, (CX-1.5, CX+1.5), (TX-1.5, TX+1.5)); edge(TX+WI, TZ+ISLE-o_, TX+ISLE, TZ+ISLE-o_); edge(TX+WI+o_, TZ-ISLE, TX+WI+o_, TZ+ISLE); edge(TX+ISLE-o_, TZ-ISLE, TX+ISLE-o_, TZ+ISLE)
+add('house_tower', TX, TZ, 180); box(TX, TZ, 3.15, 3.15, 6); add('house_clock', CX, CZ, 180); box(CX, CZ, 2.4, 2.4, 6); box(CX-2.7, CZ, .4, 1.3, 6)      # and its bay window
 for s in (-1, 1): box(TX+s*1.03, TZ-4.1, .11, .11, 3)                                              # its porch
 add('house_post', *PO, 270); box(PO[0]-.02, PO[1], 2.98, 2.22, 6); box(PO[0]+.15, PO[1], 1.97, 4.55, 6); box(PO[0]-2.45, PO[1]+3.4, .70, .85, .9)      # its hall, its wings, the parcels under the awning
-for x, z in ((-1, -1), (1, -1), (-1, 1), (1, 1)): x, z = TX+x*(SQ-.75), TZ+z*(SQ-.75); add('streetlight', x, z, degrees(math.atan2(TX-x, TZ-z))); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, round(z, 2)])
+for x, z in ((WQ+.75, -1), (WQ+.75, 1), (SQ-.75, 1)): x, z = TX+x, TZ+z*(SQ-.75); add('streetlight', x, z, degrees(math.atan2(TX-x, TZ-z))); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, round(z, 2)])
 x, z = TX-RW-.75, 60.2; add('streetlight', x, z, 90); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, z])
 def seat_(x, z, rot):                                                                             # a bench that faces along x: 90 = towards the right
     s = 1 if rot == 90 else -1; add('bench', x, z, rot); box(x, z, .25, .95, .45); box(x-.21*s, z, .06, .95, 1.0); benches.append([round(x, 3), round(z, 3), rot])
-seat_(TX-SQ+.75, TZ-5.2, 90); seat_(TX-SQ+.75, TZ+5.2, 90); bench(TX+5.4, TZ+SQ-.75, 180); bench(TX-5.4, TZ+SQ-.75, 180)
-for x, z, k_, s in ((-4.2, -4.2, 'bush_flower', .5), (4.2, -4.2, 'bush_flower', .5), (-4.2, 4.2, 'bush_berry', .5), (4.2, 4.2, 'bush_berry', .5), (-2.3, -4.25, 'bush_berry', .42), (2.3, -4.25, 'bush_berry', .42), (0, 4.25, 'bush_flower', .5)): add(k_, TX+x, TZ+z, rnd.uniform(0, 360), s); box(TX+x, TZ+z, .85*s, .72*s, 1.4)
+seat_(TX+WQ+.75, TZ-5.2, 90); seat_(TX+WQ+.75, TZ+5.2, 90); bench(TX+5.4, TZ+SQ-.75, 180); bench(TX-5.4, TZ+SQ-.75, 180)
+for x, z, k_, s in ((WI+.7, -4.2, 'bush_flower', .5), (4.2, -4.2, 'bush_flower', .5), (WI+.7, 4.2, 'bush_berry', .5), (-7.1, 4.25, 'bush_flower', .5), (-3.6, 4.2, 'bush_berry', .5), (4.2, 4.2, 'bush_berry', .5), (-3.75, -4.2, 'bush_flower', .5), (2.3, -4.25, 'bush_berry', .42), (0, 4.25, 'bush_flower', .5)): add(k_, TX+x, TZ+z, rnd.uniform(0, 360), s); box(TX+x, TZ+z, .85*s, .72*s, 1.4)
 for z in (-5.4, 5.6): add('bush_flower', PO[0]-2.2, PO[1]+z, rnd.uniform(0, 360), .5); box(PO[0]-2.2, PO[1]+z, .42, .36, 1.4)
 # trees all round it, for now. They cast no shadows, or the low sun would never reach the square
-def paved(x, z, gap): return any(a-gap < x < b+gap and c-gap < z < d+gap for a, b, c, d in road+[(PO[0]-4.6, PO[0]+3.0, PO[1]-5.4, PO[1]+5.4)])
-got = [(p[0], p[1]) for p in put['tree_fir']+wood_ if p[0] > 50 and p[1] > 45]
+def bridge_box(x, z, hx, hz, top): box(x, z, hx, hz, round(top, 2) if round(top, 2) != 6 else 6.01)      # (6 = a house, see village.gd)
+for i in range(25):                                                                               # its railings
+    x = XB-BF-BL+.7+1.4*i
+    for s in (-1, 1): bridge_box(x, ZB+s*2.07, .7, .17, max(rise(x-XB-.7), rise(x-XB+.7))+1.05)
+for s in (-1, 1): bridge_box(XB, ZB+s*2.35, .4, .35, BD+4); bridge_box(99.6, ZB+s*2.65, .3, .5, 3); bridge_box(XB+BF+BL, ZB+s*2.65, .3, .5, 2)      # the arch; nobody walks along the outside
+for i in range(6):                                                                                # twelve lamps, one for each hour
+    x = XB-BF-BL+7*i
+    for s in (-1, 1): y = round(rise(x-XB)+1.06, 3); add('streetlight', x, ZB+s*2.07, 0, .8, y=y); lamps.append([round(x, 2), round(y+3.64*.8, 2), round(ZB+s*2.07, 2)])
+add('house_bridge', XB, ZB)
+XE = XB+BF+BL+6.0; box(XE+.9, ZB, .3, 3.0, 1.4); patches.append(['dirt', XE, ZB, 2.4, 2.7, .029, 0])      # and its far end, for now
+for a in range(5): add('bush_berry' if a % 2 else 'bush_flower', XE+.7, ZB-2.5+1.25*a, rnd.uniform(0, 360), .6)
+for s in (-1, 1): edge(XB+BF+BL, ZB+s*(RW+o_), XE-1.6, ZB+s*(RW+o_)); edge(TX+SQ+.2, ZB+s*(RW+o_), XB-BF-BL-.2, ZB+s*(RW+o_))
+SIGN = (TX+3.9, 60.4); add('town_sign', *SIGN, 180); box(*SIGN, 1.6, .2, 2.6)
+patches.append(['turf', 140, 86, 30, 34, 0, 2.3])                                                # the ground goes on over there
+def paved(x, z, gap): return any(a-gap < x < b+gap and c-gap < z < d+gap for a, b, c, d in road+[(PO[0]-4.6, PO[0]+3.0, PO[1]-5.4, PO[1]+5.4), (TX+SQ, XE, ZB-2.2, ZB+2.2), (SIGN[0]-1, SIGN[0]+1, 57, SIGN[1])]+[(x-1.2, x+1.2, z-1.2, z+1.2) for x, z in rails])
+got = [(p[0], p[1]) for p in put['tree_fir']+wood_ if p[0] > 40 and p[1] > 45]
 def firs_round(n, x0, x1, z0, z1, gap, solid_, far=99):
     k_ = t = 0
     while k_ < n and t < 6000:
         t += 1; x, z = rnd.uniform(x0, x1), rnd.uniform(z0, z1)
-        if paved(x, z, 2.9) or max(abs(x-TX), abs(z-TZ)) < SQ+4.8 and x < TX+SQ+1 or not paved(x, z, far) or any(hypot(x-u, z-v) < gap for u, v in got) or near(x, z, .8): continue
+        if paved(x, z, 2.9) or abs(z-TZ) < SQ+4.8 and TX+WQ-4.8 < x < TX+SQ+1 or not paved(x, z, far) or any(hypot(x-u, z-v) < gap for u, v in got) or near(x, z, .8): continue
         k_ += 1; got.append((x, z)); wood_.append([round(x, 2), round(z, 2), round(rnd.uniform(0, 360), 1), round(rnd.uniform(1.0, 1.45), 2), 1]); solid_ and box(x, z, .17, .17, 5)
     return k_
 for z in range(5): x_, z_ = WEST-1.3-.7*(z % 2), TZ-3.0+1.5*z; got.append((x_, z_)); wood_.append([round(x_, 2), round(z_, 2), 70*z, 1.25, 1]); box(x_, z_, .17, .17, 5)      # the ends of the two roads
 for x in range(5): x_, z_ = TX-3.0+1.5*x, SOUTHEND+1.3+.7*(x % 2); got.append((x_, z_)); wood_.append([round(x_, 2), round(z_, 2), 70*x, 1.25, 1]); box(x_, z_, .17, .17, 5)
 box(WEST-.9, TZ, .3, 3.6, 1.4); box(TX, SOUTHEND+.9, 3.6, .3, 1.4)
 for a in range(6): add('bush_berry' if a % 2 else 'bush_flower', WEST-.8, TZ-3+1.2*a, rnd.uniform(0, 360), .6); add('bush_flower' if a % 2 else 'bush_berry', TX-3+1.2*a, SOUTHEND+.8, rnd.uniform(0, 360), .6)
-print('town firs', firs_round(110, TOWN['x0']+.5, TOWN['x1']-.5, 57.6, TOWN['z1']-.5, 1.8, True, 6.0), firs_round(45, TOWN['x0']+.5, TOWN['x1']-.5, 57.6, TOWN['z1']-.5, 2.2, True), firs_round(95, 47, 107, 57.6, 112, 2.3, False), 'middle', TX, TZ, 'post office', PO)
+print('town firs', firs_round(130, TOWN['x0']+.5, TOWN['x1']-.5, 57.6, TOWN['z1']-.5, 1.8, True, 6.0), firs_round(45, TOWN['x0']+.5, TOWN['x1']-.5, 57.6, TOWN['z1']-.5, 2.2, True), firs_round(105, 41, 107, 57.6, 112, 2.3, False), firs_round(130, 97, 146, 50, 96, 2.2, False), firs_round(25, 91, 112, 24, 52, 2.2, False), 'middle', TX, TZ, 'post office', PO)
 t = n = 0
-while n < 330 and t < 9000:
-    t += 1; x, z = rnd.uniform(TOWN['x0']+2, TOWN['x1']-1), rnd.uniform(57, TOWN['z1']-1); isle = abs(x-TX) < ISLE-.2 and abs(z-TZ) < ISLE-.2
-    if near(x, z, .15) or not isle and paved(x, z, .1) or abs(x-TX) < 1.7 and TZ-ISLE-.3 < z < TZ: continue
+while n < 360 and t < 9000:
+    t += 1; x, z = rnd.uniform(TOWN['x0']+2, TOWN['x1']-1), rnd.uniform(57, TOWN['z1']-1); isle = TX+WI+.2 < x < TX+ISLE-.2 and abs(z-TZ) < ISLE-.2
+    if near(x, z, .15) or not isle and paved(x, z, .1) or min(abs(x-TX), abs(x-CX)) < 1.7 and TZ-ISLE-.3 < z < TZ: continue
     n += 1; add('grass_flowers' if rnd.random() < .2 else 'grass_tuft', x, z, rnd.uniform(0, 360), rnd.uniform(.7, 1.3))
+def in_way(x, z, gap):                                                                            # the track (a wider view of it from the bridge), the bridge, and the way you look at the sign as you come in
+    return any(hypot(x-a, z-b) < gap+(1.2 if gap > 3 and abs(b-ZB) < 28 else 0) for a, b in rails) or TX+SQ-.3 < x < XE and abs(z-ZB) < gap or gap > 3 and TX+1.5 < x < TX+6.4 and 50.5 < z < 61.8
+wood_[:] = [p for p in wood_ if not in_way(p[0], p[1], 3.3)]                                       # nothing in the way of the track and the bridge
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if not in_way(p[0], p[1], 2.0)]
+gone3 = {(p[0], p[1]) for p in put['tree_fir'] if in_way(p[0], p[1], 3.3)}; put['tree_fir'] = [p for p in put['tree_fir'] if (p[0], p[1]) not in gone3]; boxes[:] = [q for q in boxes if (q[0], q[1]) not in gone3 or q[2] != .17]
 ring[:] = ring[:ring_own]+wood_
 # their rooms (town_rooms.py). 'stairs' = where a flight begins, seen from the middle of the room: rot = the way you come off it, up = 1 or -1, off = how far from it you arrive;
 # 'in' and 'out' pair the two ends like those of a door, 'to' = the room at its other end
@@ -519,9 +547,10 @@ for d in doors:
 # the station has a room of its own ('in' = which of its doors this one leads to; all other doors are locked), and a door at the back, on the platform
 doors[-1]['in'] = 'Front'; doors.append({'house': 'house_station', 'at': list(ST), 'rot': 90, 'wall': 2.315, 'front': 9, 'top': PLAT['top'], 'hw': 0, 'stand': 3.15, 'leaf': 'StationRearDoor', 'behind': 1, 'in': 'Back'})
 doors += [{'house': 'house_tower', 'at': [TX, TZ], 'rot': 180, 'wall': 3.325, 'front': 4.5, 'top': .2, 'hw': .9, 'stand': 4.3, 'leaf': 'TowerDoor', 'in': 'Tower'},
-  {'house': 'house_post', 'at': list(PO), 'rot': 270, 'wall': 3.225, 'front': 4.2, 'top': .2, 'hw': 1.0, 'stand': 4.0, 'leaf': 'PostDoor', 'in': 'PostOffice'}]
+  {'house': 'house_post', 'at': list(PO), 'rot': 270, 'wall': 3.225, 'front': 4.2, 'top': .2, 'hw': 1.0, 'stand': 4.0, 'leaf': 'PostDoor', 'in': 'PostOffice'},
+  {'house': 'house_clock', 'at': [round(CX, 2), CZ], 'rot': 180, 'wall': 2.575, 'front': 3.95, 'top': .2, 'hw': .9, 'stand': 3.7, 'leaf': 'ClockDoor'}]      # locked: no room inside yet
 
-json.dump({'start': START, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'south': SOUTH, 'town': TOWN, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
+json.dump({'start': START, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'south': SOUTH, 'town': TOWN, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
 bad = [(n['name'], r) for n in npcs for r in n['route'] if any(abs(r[0]-b[0]) < b[2]+.3 and abs(r[1]-b[1]) < b[3]+.3 for b in boxes)]
 print({k: len(v) for k, v in put.items()}, 'boxes', len(boxes), 'dirt', len(dirt), 'npcs', len(npcs), 'blocked npcs', bad)
 hs = [b for b in boxes if b[4] == 6]; print('house overlaps', [(i, j) for i in range(len(hs)) for j in range(i) if abs(hs[i][0]-hs[j][0]) < hs[i][2]+hs[j][2] and abs(hs[i][1]-hs[j][1]) < hs[i][3]+hs[j][3]])

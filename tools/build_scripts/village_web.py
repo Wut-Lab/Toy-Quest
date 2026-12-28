@@ -1379,7 +1379,7 @@ r("TALK.label = 'Open door';", "TALK.label = doorWords(doorTo);"); r("doorTo ? '
 r("z:c.root.position.z, h:c.heading}))}));", "z:c.root.position.z, h:c.heading, seat:SEATS.indexOf(c.seat)}))}));")
 r("if (chars[i] && c){ chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } });", "if (chars[i] && c){ hopOff(chars[i]); if (SEATS[c.seat]) seatAt(chars[i], SEATS[c.seat]); else { chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } } });")
 r("active = s && chars[s.active] ? s.active : 0;", "if (s && chars[s.active]) active = s.active;")
-for _k, _id in {'ours':'be24f33dba0b3a3e11bfc4538a04e027', 'house':'151f88c0b1992aac9620f70b448521fc'}.items(): r('@'+_k+'@', _id)
+for _k, _id in {'ours':'be24f33dba0b3a3e11bfc4538a04e027', 'house':'f8385f4c8c529c62f4852ba0d576b708'}.items(): r('@'+_k+'@', _id)
 # ---- the town square at the end of Station Lane South: a region of its own, wider than the path; the third rat soldier guards the road into it
 r("p.x < VIL.south.x1 && p.z > VIL.south.z0;", "p.x < VIL.south.x1 && p.z > VIL.south.z0 || p.x > VIL.town.x0 && p.x < VIL.town.x1 && p.z > VIL.town.z0;")
 r("c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))];", "c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))], w = VIL.town, d_ = [Math.max(w.x0+r, Math.min(w.x1-r, x)), Math.max(w.z0+r, Math.min(w.z1-r, z))];")
@@ -1387,10 +1387,22 @@ r("for (const o of [a, b, c]){", "for (const o of [a, b, c, d_]){")
 r("  if (duel){ duel.t -= dt; if (duel.t <= 0)", "  const past = p.x < INDOORS && p.z > o.line2; if (past) p.z = o.line2;\n  if (duel){ duel.t -= dt; if (duel.t <= 0)")
 r("!bar.length && quiet && guards[2]", "!bar.length && quiet && (past || guards[2]"); r("distanceTo(p) < 3.2){ warned = 12;", "distanceTo(p) < 3.2)){ warned = 12;")
 for _k, _id in {'postin':'29b05b27feb118c31506270331d5b91c', 'tower1':'74762e6084cfb4e19f3c580100cb7d47', 'tower2':'5d767227f086bd1a3b000de0249d65b1', 'tower3':'ef5d746b3162aec6c8084f1179230bde'}.items(): r('@'+_k+'@', _id)
+# ---- the clock bridge, east of the square: its road climbs over the railway (VIL.bridge: prof = the height along x, reg = where you can walk)
+r("const INDOORS = 100;", "const INDOORS = 200;"); r("p.z > VIL.town.z0;", "p.z > VIL.town.z0 || onBridge(p);"); r("const onSecond = p =>", "const onBridge = p => { const b = VIL.bridge.reg; return p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]; };\nconst onSecond = p =>")
+r("Math.max(w.z0+r, Math.min(w.z1-r, z))];", "Math.max(w.z0+r, Math.min(w.z1-r, z))], v = VIL.bridge.reg, e_ = [Math.max(v[0]+r, Math.min(v[1]-r, x)), Math.max(v[2]+r, Math.min(v[3]-r, z))];"); r("for (const o of [a, b, c, d_]){", "for (const o of [a, b, c, d_, e_]){")
+r("  for (const q of VIL.raised) if (x < q.x1", "  const br = VIL.bridge; if (Math.abs(x - br.x) < br.half && Math.abs(z - br.z) < br.hw + .3){ const t = (x - br.prof[0][0])/.7, i = Math.min(br.prof.length - 2, Math.floor(t)); return br.prof[i][1] + (br.prof[i+1][1] - br.prof[i][1])*(t - i); }\n  for (const q of VIL.raised) if (x < q.x1")
+r("  layFloor(VIL.patches, mats, scene);\n", "  layFloor(VIL.patches, mats, scene); layBridge(mats.cobble);\n")
+r("function buildArenas(gltf){", """function layBridge(mat){                                  // the cobbles that climb over the bridge
+  const {prof, z, hw} = VIL.bridge, pos = [], uv = [], ix = []; let on = 0;
+  prof.forEach(([x, y], i) => { if (i) on += Math.hypot(x - prof[i-1][0], y - prof[i-1][1]); for (const s of [-1, 1]){ pos.push(x, y + .024, z + s*hw); uv.push((prof[0][0] + on)/2.1, (z + s*hw)/2.1); } if (i){ const k = i*2; ix.push(k-2, k-1, k, k-1, k+1, k); } });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); if (mat.vertexColors) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(prof.length*8).fill(1), 4));
+  geo.setIndex(ix); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(m);
+}
+function buildArenas(gltf){""")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re
-for _f, _id in {'green':'78250dbd0b56268853f5b86601faa155', 'red':'c09c43f6fe03ad7281062ba46802f1c8', 'blue':'c5242ab70650853ae7e2f110b5896c35', 'mini_green':'8b19f5f7f43b21654f8cab764b251408', 'mini_red':'ad63a8fe97de5ef19f0c05b7adf26e31', 'mini_blue':'d5ac9307c071cb728d2e8030f57f9fdf', 'mini_guide':'bae2d0a46181555640cd967be8b2480e', 'rat_soldier':'d5757a9601b5a24bb6763a87bae7c87c', 'teddy_drummer':'b51de0ec3bd34fa02c79837456c39c13', 'toy_train':'3fd3e49a29ebc29cc2968166a497b512', 'glass_goose':'57ac3a8f79df9eaab7e3b1c2b2696942', 'windup_fairy':'89803eddd48f5163987ef00e931dd3a3', 'village_kit':'5355c3664ee53f0752c6c33831338198', 'station_kit':'210c497f528cff079e3f96df8c9c14e0'}.items():
+for _f, _id in {'green':'78250dbd0b56268853f5b86601faa155', 'red':'c09c43f6fe03ad7281062ba46802f1c8', 'blue':'c5242ab70650853ae7e2f110b5896c35', 'mini_green':'8b19f5f7f43b21654f8cab764b251408', 'mini_red':'ad63a8fe97de5ef19f0c05b7adf26e31', 'mini_blue':'d5ac9307c071cb728d2e8030f57f9fdf', 'mini_guide':'bae2d0a46181555640cd967be8b2480e', 'rat_soldier':'d5757a9601b5a24bb6763a87bae7c87c', 'teddy_drummer':'b51de0ec3bd34fa02c79837456c39c13', 'toy_train':'3fd3e49a29ebc29cc2968166a497b512', 'glass_goose':'57ac3a8f79df9eaab7e3b1c2b2696942', 'windup_fairy':'89803eddd48f5163987ef00e931dd3a3', 'village_kit':'5355c3664ee53f0752c6c33831338198', 'station_kit':'c445dfa25d2bec98888a2e0907e6583b'}.items():
     t, _n = _re.subn(r"'"+_f+r"\.glb'( *): '/_blob/[0-9a-f]+'", "'"+_f+".glb' : '/_blob/"+_id+"'", t); assert _n == 1, (_f, _n)
 import shutil as _s
 for _a, _b in {'green':'green', 'red':'red', 'blue':'blue', 'nutcracker_mini_green':'mini_green', 'nutcracker_mini_red':'mini_red', 'nutcracker_mini_blue':'mini_blue', 'nutcracker_mini_guide':'mini_guide', 'rat_soldier':'rat_soldier', 'teddy_drummer_game':'teddy_drummer', 'toy_train':'toy_train', 'glass_goose':'glass_goose', 'windup_fairy':'windup_fairy', 'village_kit':'village_kit'}.items():

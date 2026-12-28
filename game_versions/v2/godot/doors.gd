@@ -13,7 +13,7 @@ const Insides := {"station_inside": preload("res://station_inside.glb"), "house_
 		"tower1_inside": preload("res://tower1_inside.glb"), "tower2_inside": preload("res://tower2_inside.glb"), "tower3_inside": preload("res://tower3_inside.glb")}
 const Switcher := preload("res://character_switcher.gd")
 
-const INDOORS := 100.0                ## from this x on you are in one of the rooms
+const INDOORS := 200.0                ## from this x on you are in one of the rooms
 const REACH := 1.4                    ## how near the doorstep you must be
 const OPEN := 1.5                     ## radians the door swings
 const ASIDE := Vector2(0.45, 1.35)    ## where he waits while it swings: to the right, metres from the door

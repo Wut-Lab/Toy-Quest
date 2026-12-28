@@ -264,7 +264,7 @@ func _physics_process(delta: float) -> void:
 	var over: bool = bar and p.global_position.z > o.line and p.global_position.x >= s.x0 and p.global_position.x <= 90.0      # (the platform reaches a little further than the fence)
 	if over:
 		p.global_position.z = o.line
-	var past: bool = p.global_position.x < 100.0 and p.global_position.z > o.line2      # the third one guards the road into the town
+	var past: bool = p.global_position.x < 200.0 and p.global_position.z > o.line2      # the third one guards the road into the town
 	if past:
 		p.global_position.z = o.line2
 	if _next:

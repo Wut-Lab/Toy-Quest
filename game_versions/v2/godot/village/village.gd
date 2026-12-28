@@ -40,6 +40,7 @@ func _ready() -> void:
 	for part: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_floors(Map.data.patches, ground, self)
+	_bridge_road(ground)
 	for a in Map.data.arenas:
 		_arena(a, kit, ground)
 	_solids()
@@ -146,6 +147,33 @@ func _floor(f: Array, mat: Material) -> MeshInstance3D:
 	return m
 
 
+## The cobbles that climb over the clock bridge, on the same stones as the roads.
+func _bridge_road(ground: Node) -> void:
+	var b: Dictionary = Map.data.bridge
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var along := 0.0
+	for i in b.prof.size() - 1:
+		var p := Vector2(b.prof[i][0], b.prof[i][1])
+		var q := Vector2(b.prof[i + 1][0], b.prof[i + 1][1])
+		var on := along + p.distance_to(q)
+		for c in [[p, -1, along], [q, -1, on], [q, 1, on], [p, -1, along], [q, 1, on], [p, 1, along]]:
+			st.set_normal(Vector3(p.y - q.y, q.x - p.x, 0).normalized())
+			st.set_uv(Vector2(b.prof[0][0] + c[2], b.z + c[1] * b.hw) / 2.1)
+			st.add_vertex(Vector3(c[0].x, c[0].y + 0.024, b.z + c[1] * b.hw))
+		along = on
+	st.generate_tangents()
+	for part: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			if part.mesh.surface_get_material(i).resource_name.to_lower().begins_with("cobble"):
+				st.set_material(part.mesh.surface_get_material(i))
+	var m := MeshInstance3D.new()
+	m.name = "BridgeRoad"
+	m.mesh = st.commit()
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m)
+
+
 func _batch(kind: String, part: MeshInstance3D, places: Array, into: Node3D, shadows := true) -> void:
 	var cells := {}
 	for p in places:
@@ -170,7 +198,7 @@ func _batch(kind: String, part: MeshInstance3D, places: Array, into: Node3D, sha
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if part.name.contains("LampPost"):
 			m.layers = 2                  # its own lamp must not shadow it into a black stick
-		elif kind == "train":
+		elif kind in ["train", "house_bridge"]:
 			m.layers = 1                  # sunlight only: too many parts to draw again for every lamp
 		else:
 			m.layers = 1 | SCENERY
@@ -215,8 +243,23 @@ func _solids() -> void:
 	var town: Dictionary = Map.data.town        # and it ends in the town square, which is wider
 	for e in [[town.x0, south.x0], [south.x1, town.x1]]:
 		_box(body, (e[0] + e[1]) / 2, town.z0 - 0.5, (e[1] - e[0]) / 2, 0.5, -1.0, 9.0)
-	for x in [town.x0 - 0.5, town.x1 + 0.5]:
-		_box(body, x, (town.z0 + town.z1) / 2, 0.5, (town.z1 - town.z0) / 2 + 1, -1.0, 9.0)
+	_box(body, town.x0 - 0.5, (town.z0 + town.z1) / 2, 0.5, (town.z1 - town.z0) / 2 + 1, -1.0, 9.0)
+	var b: Dictionary = Map.data.bridge          # on the east side the clock bridge leads out: reg = [x0, x1, z0, z1]
+	for e in [[town.z0 - 1, b.reg[2]], [b.reg[3], town.z1 + 1]]:
+		_box(body, town.x1 + 0.5, (e[0] + e[1]) / 2, 0.5, (e[1] - e[0]) / 2, -1.0, 9.0)
+	for z in [b.reg[2] - 0.5, b.reg[3] + 0.5]:
+		_box(body, (town.x1 + b.reg[1]) / 2, z, (b.reg[1] - town.x1) / 2 + 1, 0.5, -1.0, 12.0)
+	_box(body, b.reg[1] + 0.5, b.z, 0.5, 4.0, -1.0, 9.0)
+	_box(body, 130, b.z, 20, 10, -1.0, 0.0)
+	for i in b.prof.size() - 1:
+		var p: Array = b.prof[i]
+		var q: Array = b.prof[i + 1]
+		var slab := PackedVector3Array()
+		for z in [b.z - b.hw - 0.1, b.z + b.hw + 0.1]:
+			slab.append_array([Vector3(p[0], -0.5, z), Vector3(q[0], -0.5, z), Vector3(p[0], p[1], z), Vector3(q[0], q[1], z)])
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = slab
+		_shape(body, hull, Vector3.ZERO)
 	_box(body, (town.x0 + town.x1) / 2, town.z1 + 0.5, (town.x1 - town.x0) / 2 + 1, 0.5, -1.0, 9.0)
 	for s in [-1, 1]:
 		_box(body, 0, s * (h + 0.5), h + 1, 0.5, -1.0, 9.0)

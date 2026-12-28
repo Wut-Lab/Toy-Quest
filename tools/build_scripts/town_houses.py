@@ -1,13 +1,13 @@
-# Two more buildings for the village, dressed like the others: the post office and a three-story tower (their rooms: town_rooms.py).
-# blender -b --factory-startup --python town_houses.py -- kit post|tower          -> assets\models\post_office.glb or tower.glb and the pictures post_office_*.png / tower_*.png
+# More buildings for the town square, dressed like the village: the post office, a three-story tower (their rooms: town_rooms.py), a clock tower and a clock bridge.
+# blender -b --factory-startup --python town_houses.py -- kit post|tower|clock|bridge          -> assets\models\post_office.glb, tower.glb, clock_tower.glb or clock_bridge.glb and their pictures (post_office_*.png ...)
 # Built at toy size like the houses in world.py (front faces -Y), then enlarged. Doors are parts of their own, hinged at their own origin.
 import sys, os
 if 'kit' not in sys.argv: sys.argv.append('kit')
 exec(open(r'C:\BlenderAndAI\tools\build_scripts\station.py', encoding='utf8').read().split('\n# ------------------------------------------------ the train.')[0])
-WHO = 'tower' if 'tower' in sys.argv else 'post'; FILE = {'post': 'post_office', 'tower': 'tower'}[WHO]; Z0 = .05; g = []
+FILES = {'post': 'post_office', 'tower': 'tower', 'clock': 'clock_tower', 'bridge': 'clock_bridge'}; WHO = next((k for k in FILES if k in sys.argv), 'post'); FILE = FILES[WHO]; Z0 = .05; g = []
 PAPERW = mat('PaperWhite', (.92, .89, .80), 0, .7)
 
-# ------------------------------------------------ what both are made of
+# ------------------------------------------------ what they are made of
 def slope(top, a, L, w0, w1, M=Matrix(), sh=(RED, RED2, RED), under=RED2, rim=GOLD):      # shingled roof facing -Y: top = (y, z) of its upper edge, a = steepness, w0 and w1 = width above and below
     d = Vector((0, -cos(a), -sin(a))); n = Vector((0, -sin(a), cos(a))); Q = M @ T3((0, top[0], top[1])) @ Matrix((n.cross(-d), n, -d)).transposed().to_4x4(); wide = lambda z: w0+(w1-w0)*min(1, max(0, -z/L))
     o = [prism([(-w1/2, -L), (w1/2, -L), (max(w0, .004)/2, 0), (-max(w0, .004)/2, 0)], 0, .030, under, 0)]; coarse(True); rows = max(2, round(L/.105))
@@ -34,6 +34,17 @@ def heart(r, y0, y1, m): return prism([(r*sin(a)**3, r*(13*cos(a)-5*cos(2*a)-2*c
 def lamp_(x, y, z): return [box((x, y+.035, z+.075), (.016, .08, .016), GOLD, .003), rod((x, y, z), .026, .075, GLOW, seg=16)]+[xform(lathe('cap', [(1e-4, 0), (.038, 0), (.024, .022), (.008, .040), (1e-4, .042)], INKY, 14), T3((x, y, z+.038))), rod((x, y, z-.043), .032, .012, INKY, seg=16)]
 def deck(b, w, z, m): return xform(prism([(-b, b), (b, b), (b-w, b-w), (-b+w, b-w)], -.024, .024, m, .003), T3((0, 0, z)) @ R3(pi/2, 4, 'X'))      # one mitred board of the walk
 INKY = mat('LampBlack', (.02, .022, .028), 0, .4)
+def clock_face(Y):                                         # on a wall at y = Y: gold hoops (their flat backs stay behind the face), Roman numerals, ten past ten
+    f = [disc(.315, Y-.034, Y+.01, RED, .008, 40), ring(.312, .017, Y-.030, GOLD, 40), disc(.270, Y-.047, Y-.02, PAPERW, .006, 40), ring(.262, .006, Y-.042, GOLD, 40)]
+    for k in range(12):
+        c, u = cos(k*pi/6), sin(k*pi/6)
+        f.append(xform(text('XII I II III IV V VI VII VIII IX X XI'.split()[k], .056, BLUE, .010), T3((.211*u, Y-.052, .211*c))))
+    hand = lambda l, w_, t, y: xform(prism([(-w_*.6, -.045), (w_*.6, -.045), (w_, l*.62), (0, l), (-w_, l*.62)], y-.008, y, RED2, .002), R3(t*2*pi, 4, 'Y'))
+    f += [hand(.105, .017, (10+1/6)/12, Y-.056), hand(.165, .013, 1/6, Y-.066), disc(.022, Y-.086, Y-.040, GOLD, .005, 20)]
+    return f
+def gear(r, y0, y1, m, n=12, hub=RED):                      # a cog wheel facing -Y, with teeth, a hub and holes
+    p = [(rr*cos(2*pi*(k+q)/n), rr*sin(2*pi*(k+q)/n)) for k in range(n) for q, rr in ((-.30, r*.84), (-.17, r), (.17, r), (.30, r*.84))]
+    return [prism(p, y0, y1, m, .002), disc(r*.30, y0-.006, y1+.006, hub, .002, 20)]+[xform(disc(r*.13, y0-.002, y1+.002, HOLE, 0, 12), T3((r*.56*cos(pi*k/3), 0, r*.56*sin(pi*k/3)))) for k in range(6)]
 def parcel(x, y, z, w, d, h, m, tie=RED, a=0): return put([box((0, 0, h/2), (w, d, h), m, .006), box((0, 0, h/2), (.014, d+.006, h+.006), tie, .002), box((0, 0, h/2), (w+.006, .014, h+.006), tie, .002)]+[xform(sphere((0, 0, 0), .016, tie, .5, 8), T3((s*.017, 0, h+.008))) for s in (1, -1)], T3((x, y, z)) @ RZ(a))
 def dove(s=1, m=None):                                     # folded paper, looking along -X
     m = m or PAPERW; o = [prism([(-.10, .01), (-.05, .045), (.03, .02), (.11, .055), (.09, .0), (.0, -.035), (-.05, -.01)], -.008, .008, m, .001)]
@@ -107,6 +118,106 @@ if WHO == 'tower':
     for s in (1, -1): g += put(window(.13, .24, None), T3((s*.30, -R3_, 1.93)))
     part('TowerBody', g, root); SHOTS = (('front', (-8.5, -25, 6.5), (0, 0, 8.0)), ('side', (18, -18, 14), (0, 0, 8.2)), ('top', (-8, -13, 17), (0, 0, 11)))
 
+# ================================================ the clock tower: slimmer and taller than the tower, a bay window, four clock faces, a bell over its pit and a grand front door
+if WHO == 'clock':
+    (R1, T1), (RB, TB), (R2, T2), (R3_, T3_), (R4, T4) = (.47, .93), (.415, 1.66), (.36, 2.44), (.46, 3.20), (.33, 3.66)      # hall, second floor, shaft, clock, bell
+    g += [box((0, 0, Z0/2), (2*R1+.18, 2*R1+.18, Z0), GREY, .016)]
+    g += walls(-R1, R1, -R1, R1, Z0, T1, BLUE, 8)+posts(-R1, R1, -R1, R1, Z0, T1, CREAM, .042)+belt(-R1, R1, -R1, R1, Z0+.055)
+    g += walls(-RB, RB, -RB, RB, T1, TB, YEL, 7)+posts(-RB, RB, -RB, RB, T1+.06, TB, CREAM, .040)+belt(-RB, RB, -RB, RB, T1+.215, CREAM, .04)
+    g += [box((0, 0, TB+.012), (2*RB+.15, 2*RB+.15, .050), CREAM, .010), box((0, 0, TB-.022), (2*RB+.10, 2*RB+.10, .022), GOLD, .006), box((0, 0, TB+.045), (2*RB+.05, 2*RB+.05, .022), RED, .006)]
+    g += walls(-R2, R2, -R2, R2, TB, T2, CREAM, 7)+posts(-R2, R2, -R2, R2, TB+.05, T2-.02, RED, .038)
+    PIT, PZ = .215, T3_-2*(T3_-T2)/7; g += walls(-R3_, R3_, -R3_, R3_, T2, PZ, GREEN, 5)      # the top two boards stand round the bell's pit
+    def frame(o_, i_, z0, z1, m, b=.006): return [box((0, s*(o_+i_)/2, (z0+z1)/2), (2*o_, o_-i_, z1-z0), m, b, 'X') for s in (1, -1)]+[box((s*(o_+i_)/2, 0, (z0+z1)/2), (o_-i_, 2*i_, z1-z0), m, b, 'Y') for s in (1, -1)]      # a square with a square hole
+    g += [o for k in (0, 1) for o in frame(R3_, PIT, PZ+k*(T3_-PZ)/2, PZ+(k+1)*(T3_-PZ)/2, GREEN, .011)]+posts(-R3_, R3_, -R3_, R3_, T2, T3_, CREAM, .040)+belt(-R3_, R3_, -R3_, R3_, T2+.01, RED, .05)
+    g += frame(R3_+.08, PIT, T3_-.013, T3_+.037, CREAM, .010)+frame(R3_+.055, PIT, T3_-.033, T3_-.011, GOLD)+frame(R3_+.03, PIT, T3_+.034, T3_+.056, RED)
+    g += frame(PIT+.006, PIT-.012, PZ, T3_+.050, WALNUT, .003)+frame(PIT+.030, PIT-.016, T3_+.050, T3_+.074, GOLD)+[box((0, 0, PZ+.004), (2*PIT, 2*PIT, .008), HOLE, 0)]      # its lining, rim and dark floor
+    g += posts(-R4, R4, -R4, R4, T3_+.05, T4, CREAM, .034)+[box((0, 0, T4), (2*R4+.12, 2*R4+.12, .05), CREAM, .008)]
+    for q in range(4):
+        Q = RZ(q*pi/2); a = radians(40); w = R1+.13; g += slope((-RB+.01, T1-.02+(w-RB+.01)*math.tan(a)), a, (w-RB+.01)/cos(a), 2*RB, 2*w, Q)      # the skirt over the hall
+        g.append(xform(line((-w-.012, -w-.012, T1+.030), (-RB, -RB, T1+.040+(w-RB)*math.tan(a)), .028, CREAM), Q))
+        g += put([xform(box((0, 0, 0), (.044, .20, .036), WALNUT, .006), T3((x, -R2-.045, T2-.085)) @ R3(-.85, 4, 'X')) for x in (-.24, 0, .24)], Q)      # braces under the clock
+        g += put(window(.17, .27, GREEN), Q @ T3((0, -R2, (TB+T2)/2+.02)))
+        if q > 1: g += put(window(.17, .26, RED), Q @ T3((-.20, -R1, .45)))+put(window(.17, .26, RED), Q @ T3((.20, -R1, .45)))
+        g += put(clock_face(-R3_), Q @ T3((0, 0, (T2+T3_)/2+.005)))+put([xform(star(.036, -R3_-.022, -R3_, GOLD), T3((x, 0, z))) for x in (-.335, .335) for z in (T2+.115, T3_-.10)], Q)
+        # the bell's rail and the roof over it
+        g += put([rod((x, -R4, T3_+.10), .010, .09, RED, seg=10, b=.002) for x in (-.21, -.105, 0, .105, .21)]+[box((0, -R4, T3_+.150), (2*R4, .030, .020), GOLD, .005, 'X')], Q)
+        lo, hi = radians(33), radians(63); r0, r1 = .50, .32; z1 = T4+.005+(r0-r1)*math.tan(lo); z2 = z1+r1*math.tan(hi)
+        g += slope((-r1, z1), lo, (r0-r1)/cos(lo), 2*r1, 2*r0, Q)+slope((0, z2), hi, r1/cos(hi), 0, 2*r1, Q, rim=RED2)
+        g += [xform(line((-r0-.010, -r0-.010, T4+.046), (-r1-.014, -r1-.014, z1+.044), .025, CREAM), Q), xform(line((-r1-.014, -r1-.014, z1+.044), (0, 0, z2+.075), .025, CREAM), Q), xform(sphere((-r0-.012, -r0-.012, T4+.028), .030, GOLD, 1, 12), Q)]
+    B = T3_+.150; g += [xform(lathe('bell', [(.150, 0), (.158, .012), (.128, .045), (.100, .100), (.090, .145), (.055, .178), (1e-4, .186), (1e-4, .150), (.080, .100), (.125, .020), (.150, 0)], GOLD, 28), T3((0, 0, B))), sphere((0, 0, B+.012), .034, OAK, 1, 12), box((0, 0, B+.212), (2*R4, .050, .044), WALNUT, .008), *[box((s*R4, 0, B+.212), (.044, 2*R4, .044), WALNUT, .008, 'Y') for s in (1, -1)], rod((0, 0, B+.185), .016, .04, GOLD, seg=12)]
+    g += [sphere((0, 0, z2+.085), .056, GOLD, 1, 14), rod((0, 0, z2+.17), .011, .16, GOLD, seg=12), xform(star(.105, -.014, .014, GOLD), T3((0, 0, z2+.31))), xform(star(.055, -.022, .022, RED), T3((0, 0, z2+.31)))]
+    # the bay window on the side by the road: three sides of an octagon whose middle (0, BC) is inside the wall, under a little roof; one window above it
+    Q, AP, BC, t8 = RZ(pi/2), .41, -(R1-.28), math.tan(pi/8); M8 = lambda k: Q @ T3((0, BC, 0)) @ RZ(k*pi/4)
+    def oct_(ap, z0, z1, m, b=.005): return xform(prism([(ap/cos(pi/8)*cos(pi/8+k*pi/4), ap/cos(pi/8)*sin(pi/8+k*pi/4)) for k in range(8)], -z1, -z0, m, b), Q @ T3((0, BC, 0)) @ R3(-pi/2, 4, 'X'))
+    g += [oct_(AP-.075, .150, .185, WALNUT), oct_(AP-.040, .180, .215, OAK), oct_(AP, .210, .745, BLUE), oct_(AP+.018, .205, .235, CREAM), oct_(AP+.026, .300, .322, CREAM), oct_(AP+.020, .322, .330, GOLD, .002), oct_(AP+.018, .690, .735, CREAM), oct_(AP+.026, .683, .691, GOLD, .002)]
+    a = radians(34); z1 = .748; TOPB = z1+.19*math.tan(a)
+    for k in (-1, 0, 1):
+        g += put(window(.24 if k == 0 else .115, .29, None), M8(k) @ T3((0 if k == 0 else -k*.078, -AP, .505)))
+        w1 = 2*.47*t8; cut = .3*w1 if k else 0; g += slope((-.28, TOPB), a, .19/cos(a), 2*.28*t8-cut, w1-cut, M8(k) @ T3((-k*cut/2, 0, 0)))      # the sides end inside the wall
+    for s in (1, -1):
+        c8 = lambda ap, z: (s*ap*t8, -ap, z); g += [xform(line(c8(AP+.004, .325), c8(AP+.004, .69), .017, CREAM), M8(0)), xform(line(c8(.478, z1+.030), c8(.28, TOPB+.050), .017, CREAM), M8(0)), xform(sphere(c8(.480, z1+.020), .021, GOLD, 1, 10), M8(0))]
+    g += put(window(.21, .30, RED), Q @ T3((0, -RB, 1.40)))
+    # the front door: white columns, an arch of twelve blocks like the hours, a small clock in a sun on top, lamps, two steps
+    F = -R1; AZ = .42; g += door('ClockDoor', root, .28, .52, Z0, F, RED, True)+[box((0, F-.15, .020), (.74, .20, .040), GREY, .012), box((0, F-.27, .010), (.86, .12, .020), GREY, .008)]
+    g += [prism([(rr*cos(t), AZ+rr*sin(t)) for rr, t in ((.186, a0), (.276, a0), (.276, (a0+a1)/2), (.276, a1), (.186, a1), (.186, (a0+a1)/2))], F-.085, F+.01, (CREAM, YEL)[k % 2], .006) for k in range(12) for a0, a1 in ((pi*k/12+.012, pi*(k+1)/12-.012),)]
+    g += [tube([(.284*cos(pi*k/24), F-.070, AZ+.284*sin(pi*k/24)) for k in range(25)], lambda t: .013, GOLD, 10)]
+    for s in (1, -1):
+        X = s*.231; h0, h1 = .110, AZ-.040; g += [box((X, F-.050, .075), (.105, .115, .070), CREAM, .008), box((X, F-.050, .113), (.115, .125, .012), GOLD, .004), rod((X, F-.050, (h0+h1)/2), .038, h1-h0, PAPERW, seg=24), box((X, F-.050, AZ-.024), (.115, .125, .032), GOLD, .008)]
+        g += [box((s*.375, F-.022, .455), (.030, .05, .05), GOLD, .005)]+lamp_(s*.375, F-.085, .385)
+    tiny = lambda l, w_, t, y: xform(prism([(-w_, -.008), (w_, -.008), (0, l)], y-.003, y, RED2, 0), R3(t*2*pi, 4, 'Y'))
+    g += [xform(o, T3((0, 0, AZ+.300))) for o in [xform(prism([(-.014, .078), (.014, .078), (0, .122)], F-.105, F-.085, GOLD, .002), R3(k*pi/6, 4, 'Y')) for k in range(12)]
+        +[disc(.086, F-.112, F-.05, GOLD, .006, 40), ring(.080, .009, F-.112, GOLD, 40), disc(.074, F-.120, F-.09, PAPERW, .003, 40), tiny(.032, .0065, (10+1/6)/12, F-.124), tiny(.050, .005, 1/6, F-.128), disc(.008, F-.134, F-.110, GOLD, .002, 16)]
+        +[xform(box((0, F-.121, .061), (.007 if k % 3 else .010, .006, .012 if k % 3 else .018), BLUE, 0), R3(k*pi/6, 4, 'Y')) for k in range(12)]]
+    part('ClockBody', g, root); SHOTS = (('front', (-9.5, -31, 8), (0, 0, 11.2)), ('side', (24, -19, 12), (0, 0, 11.2)), ('door', (-1.2, -7.6, 2.4), (0, -2.3, 2.0)), ('bay', (12, -5, 5.5), (2, 0, 4.4)), ('top', (-4.2, -6.5, 20.2), (0, 0, 16.7)))
+
+# ================================================ the clock bridge: clockwork. Cogs in the railings, twelve numbered lamp posts, twelve blocks round the arch for the train, and a
+# clock over the road. It runs along X; its shape comes from layout.py (the cobbles are laid by the games, the lamps are the village's own)
+if WHO == 'bridge':
+    import json
+    B_ = json.load(open(OUT+r'\assets\village.json'))['bridge']; U = 1/(K*UP); PR = [((x-B_['x'])*U, y*U) for x, y in B_['prof']]; HX, HW = B_['half']*U, B_['hw']*U; D = max(z for x, z in PR); W0, W1 = HW, HW+.065
+    def hz(x):
+        i = min(len(PR)-2, max(0, int((x-PR[0][0])/(PR[1][0]-PR[0][0])))); (a, p), (b, q) = PR[i:i+2]; return p+(q-p)*(x-a)/(b-a)
+    def strip(x0, x1, lo, hi, y0, y1, m, b=.003):          # a band that follows the road, lo to hi above it
+        xs = [x0]+[x for x, z in PR if x0+.01 < x < x1-.01]+[x1]; return prism([(x, hz(x)+lo) for x in xs]+[(x, hz(x)+hi) for x in xs[::-1]], y0, y1, m, b)
+    AX, AZ, AH = .54, .48, .45; bow = lambda e, u, t: ((AX+e)*cos(t), AZ+(AH+u)*sin(t))      # the opening for the train
+    g.append(prism([(x, z-.004) for x, z in PR]+[(HX, -.01), (AX, -.01)]+[bow(0, 0, pi*k/24) for k in range(25)]+[(-AX, -.01), (-HX, -.01)], -W1, W1, GREY, 0))
+    for s in (1, -1):
+        Y = -W1; M = Matrix() if s == 1 else RZ(pi)
+        for r_ in range(8):                                # toy blocks
+            for c in range(-13, 14):
+                x = c*.28+(.14 if r_ % 2 else 0); z0, z1 = r_*.12, r_*.12+.12
+                if min(hz(max(-HX, x-.14)), hz(min(HX, x+.14))) < z1+.01 or abs(x) > HX-.14 or abs(x)-.14 < AX+.10 and (z0 < AZ or ((abs(x)-.14)/(AX+.10))**2+((z0-AZ)/(AH+.05))**2 < 1): continue
+                g += put([box((x, Y-.006, (z0+z1)/2), (.272, .024, .112), (CREAM, GREY, BLUE)[(c*2+r_) % 3], .008)], M)
+        for k in range(12):                                # twelve blocks round the opening, like the tower's door
+            t0, t1 = pi*k/12+.012, pi*(k+1)/12-.012; tm = (t0+t1)/2; g += put([prism([bow(0, 0, t0), bow(.10, .046, t0), bow(.10, .046, tm), bow(.10, .046, t1), bow(0, 0, t1), bow(0, 0, tm)], Y-.040, Y+.01, (CREAM, YEL)[k % 2], .005)], M)
+        g += put([box((q*(AX+.05), Y-.015, AZ/2), (.10, .05, AZ), CREAM, .008) for q in (1, -1)]+[box((q*(AX+.05), Y-.020, AZ-.012), (.13, .07, .03), GOLD, .006) for q in (1, -1)], M)
+        for x, z, r1, m in ((-1.02, .36, .20, GOLD), (-1.355, .235, .15, RED), (1.02, .36, .20, GOLD), (1.355, .235, .15, RED)): g += put(gear(r1, Y-.050, Y-.012, m, 14, BLUE if m is GOLD else GOLD), M @ T3((x, 0, z)))
+        g += put([strip(-HX, HX, -.005, .030, -W1-.012, -W0, CREAM), strip(-HX, HX, -.030, -.005, -W1-.020, -W1+.01, GOLD, .002)], M)      # the kerb of the road
+        n = 10; st = 2*HX/n
+        for k in range(n+1):                               # posts: every other one carries a lamp and its hour
+            x = -HX+k*st; z = hz(x); lamp = k % 2 == 0; w = .100 if lamp else .070; x = max(-HX+w/2, min(HX-w/2, x)); g += put([box((x, -(W0+W1)/2, z+.105), (w, .075, .212), CREAM if lamp else RED, .006), box((x, -(W0+W1)/2, z+.205), (w+.022, .097, .016), GOLD, .004)], M)
+            if lamp: g += put([box((x, -W0+.008, z+.125), (.082, .010, .070), BLUE, .003)]+[xform(text('I II III IV V VI VII VIII IX X XI XII'.split()[5-k//2+(6 if s == 1 else 0)], .050, PAPERW, .006), T3((x, -W0+.0150, z+.125)) @ RZ(pi))], M)
+            else: g += put([sphere((x, -(W0+W1)/2, z+.240), .032, GOLD, 1, 12)], M)
+        for k in range(n):                                 # between them: a rail, bars and a cog
+            x0, x1 = -HX+k*st+.045, -HX+(k+1)*st-.045; xm = (x0+x1)/2; g += put([strip(x0, x1, .165, .190, -(W0+W1)/2-.020, -(W0+W1)/2+.020, RED)], M)
+            g += put(gear(.070, -(W0+W1)/2-.012, -(W0+W1)/2+.012, GOLD, 12), M @ T3((xm, 0, hz(xm)+.097)))
+            for q in (-.26, -.18, -.10, .10, .18, .26): x = xm+q; g += put([rod((x, -(W0+W1)/2, hz(x)+.097), .0095, .150, CREAM, seg=10, b=.002)], M)
+    # over the road, in the middle: two pillars, an arch of twelve blocks, and a clock house with a face on either side
+    Q = RZ(pi/2); PY, Z1, R0, RO = W1+.035, D+.72, .400, .520
+    for s in (1, -1):
+        g += [box((0, s*PY, D-.10), (.22, .15, .34), CREAM, .010), box((0, s*PY, D+.075), (.20, .16, .030), GOLD, .006), box((0, s*PY, D+.045), (.23, .18, .03), CREAM, .006), rod((0, s*PY, (D+.09+Z1)/2), .058, Z1-D-.09, PAPERW, seg=24), box((0, s*PY, Z1-.015), (.17, .15, .040), GOLD, .008)]
+    ar = []
+    for k in range(12):
+        t0, t1 = pi*k/12+.012, pi*(k+1)/12-.012; tm = (t0+t1)/2; ar.append(prism([(r_*cos(t), Z1+r_*sin(t)) for r_, t in ((R0, t0), (RO, t0), (RO, tm), (RO, t1), (R0, t1), (R0, tm))], -.055, .055, (CREAM, YEL)[k % 2], .006))
+    ar += [tube([((RO+.008)*cos(pi*k/24), y, Z1+(RO+.008)*sin(pi*k/24)) for k in range(25)], lambda t: .014, GOLD, 10) for y in (-.05, .05)]
+    for q in (1, -1): ar += put(gear(.15, -.030, .030, GOLD, 14), T3((q*.40, 0, Z1+.50)))+put(gear(.095, -.026, .026, RED, 11, GOLD), T3((q*.605, 0, Z1+.375)))      # the works, on either shoulder
+    CZ, h_ = Z1+.74, .27; ar += walls(-h_, h_, -.12, .12, CZ-h_-.03, CZ+h_, GREEN, 5)+posts(-h_, h_, -.12, .12, CZ-h_-.03, CZ+h_, CREAM, .026)+[box((0, 0, CZ-h_-.045), (2*h_+.12, .34, .035), RED, .006), box((0, 0, CZ-h_-.068), (2*h_+.09, .31, .018), GOLD, .004)]
+    face = put(clock_face(0), Matrix.Scale(.78, 4)); ar += put(face, T3((0, -.12, CZ))); face = put(clock_face(0), Matrix.Scale(.78, 4)); ar += put(face, RZ(pi) @ T3((0, -.12, CZ)))
+    ar += gable(h_, -.12, .12, CZ+h_, radians(42), .09, Matrix(), GREEN)
+    top = CZ+h_+h_*math.tan(radians(42)); ar += [rod((0, 0, top+.13), .010, .14, GOLD, seg=12), xform(star(.085, -.012, .012, GOLD), T3((0, 0, top+.26))), xform(star(.045, -.019, .019, RED), T3((0, 0, top+.26)))]
+    g += put(ar, Q)
+    part('BridgeBody', g, root); SHOTS = (('side', (-16, -30, 15), (0, 0, 4.6)), ('front', (-15.5, 0, 6.3), (0, 0, 8.4)), ('deck', (-9, .7, 7.0), (0, -.8, 6.4)), ('arch', (-8, -12, 8), (0, 0, 9)))
+
 # ------------------------------------------------ enlarged, saved, and looked at with somebody beside it
 for o in root.children_recursive: o.location *= K*UP; o.data.transform(Matrix.Scale(K*UP, 4))
 bpy.context.view_layer.update(); ALL = [root]+list(root.children_recursive)
@@ -119,7 +230,7 @@ def guest(file, M):                                        # only for the pictur
     before = set(S.objects); bpy.ops.import_scene.gltf(filepath=OUT+r'\assets\models'+'\\'+file); new = [o for o in S.objects if o not in before]
     for o in [o for o in new if o.parent is None]: o.matrix_world = M @ o.matrix_world
     return new
-guest(r'slim\nutcracker_mini_%s.glb' % ('blue' if WHO == 'post' else 'red'), T3((-1.75, -4.9, 0) if WHO == 'post' else (-2.6, -5.2, 0)) @ RZ(-.3) @ Matrix.Scale(7.6, 4)); S.frame_set(1)
+guest(r'slim\nutcracker_mini_%s.glb' % {'post': 'blue', 'tower': 'red', 'clock': 'green', 'bridge': 'red'}[WHO], T3({'post': (-1.75, -4.9, 0), 'tower': (-2.6, -5.2, 0), 'clock': (-2.3, -4.6, 0), 'bridge': (-1.0, 0, 4.98)}[WHO]) @ RZ(-.3) @ Matrix.Scale(7.6, 4)); S.frame_set(1)
 S.world = bpy.data.worlds.new('W'); S.world.use_nodes = True; b_ = S.world.node_tree.nodes['Background'].inputs; b_[0].default_value = (.50, .58, .72, 1); b_[1].default_value = .7
 def aim(o, loc, tgt): o.location = loc; o.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(o); return o
 l = bpy.data.lights.new('Sun', 'SUN'); l.energy = 3; l.angle = .06; l.color = (1, .84, .66); aim(bpy.data.objects.new('Sun', l), (-9, -13, 11), (0, 0, 0)); bpy.ops.mesh.primitive_plane_add(size=160); bpy.context.object.data.materials.append(mat('Lawn', (.16, .30, .10), 0, .9))

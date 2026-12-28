@@ -118,12 +118,12 @@ func _physics_process(_delta: float) -> void:
 	var x := at.x
 	if Wild.Map.on_second(at):
 		_been_south = true
-	elif _been_south and (x < 62.0 or x > 100.0):
+	elif _been_south and (x < 62.0 or x > 200.0):
 		_stock(true)                      # far enough from the station, or indoors
 	var on_path: bool = x > Wild.Map.data.end and x < Wild.Map.data.east[0] + 5.0
 	if on_path:
 		_been_out = true
-	elif _been_out and (x < 14.0 or x > 100.0):
+	elif _been_out and (x < 14.0 or x > 200.0):
 		_stock(false)
 
 
