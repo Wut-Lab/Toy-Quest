@@ -10,6 +10,7 @@ var open_button: Button
 var panel: HBoxContainer               ## the list, and beside it who you are playing with
 var items: Array[Button] = []            ## every button in the list, from top to bottom
 var _side: VBoxContainer
+var _save: Button
 
 
 func _ready() -> void:
@@ -35,10 +36,14 @@ func _ready() -> void:
 	board.add_child(list)
 	for e in ENTRIES:
 		_add(list, Kit.toy_button(e[0], e[3], e[4], e[1], 22), func() -> void: get_node("../" + e[2]).toggle())
+	_save = Kit.toy_button("Save", "save", Kit.BLUE, "", 22)
+	_add(list, _save, func() -> void:
+		get_parent().save_here()
+		_save.text = "Saved!")
 	_add(list, Kit.toy_button("Options", "options", Kit.ORANGE, "", 22), func() -> void: get_node("../Title").options_only())
 	_add(list, Kit.toy_button("Main menu", "home", Kit.WOOD, "", 22), func() -> void:
 		close()
-		Game.save_game()
+		get_parent().save_here()
 		preload("res://title.gd").seen = false
 		preload("res://title.gd").again = true
 		get_tree().reload_current_scene())
@@ -126,6 +131,7 @@ func toggle() -> void:
 	panel.visible = not panel.visible
 	if panel.visible:                     # one thing open at a time
 		_show_side()
+		_save.text = "Save"
 		panel.reset_size()
 		for e in ENTRIES:
 			get_node("../" + e[2]).panel.visible = false

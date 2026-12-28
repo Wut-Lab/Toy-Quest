@@ -5,10 +5,11 @@ extends Node
 
 const SETTINGS := "user://sound.cfg"
 const SONGS: Array[String] = ["town", "station", "path", "battle"]
-const FX: Array[String] = ["step", "jump", "land", "swing", "bonk", "talk", "click", "gold", "buy", "item", "level", "upgrade", "build", "door", "start",
+const FX: Array[String] = ["step", "step2", "jump", "land", "swing", "bonk", "talk", "click", "gold", "buy", "item", "level", "upgrade", "build", "door", "start",
 		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon"]
 const MUSIC_LEVEL := 0.5
 const STEP := 0.47                    ## metres walked between two footsteps
+const STEP_GAP := 0.27                ## and at least this many seconds: running, only some of them are heard, or it rattles
 
 var music_on := true
 var sounds_on := true
@@ -26,6 +27,7 @@ var _voice := 0
 var _me: Node3D
 var _was := Vector3.ZERO
 var _walked := 0.0
+var _left := false                    # which foot is next: each has a tone of its own
 var _air := 0.0
 var _whistle := 0.0
 
@@ -184,9 +186,10 @@ func _feet(p: Node3D, delta: float) -> void:
 		_air = 0.0
 		if p.is_moving():
 			_walked += step
-			if _walked > STEP:
+			if _walked > maxf(STEP, Vector2(p.velocity.x, p.velocity.z).length() * STEP_GAP):
 				_walked = 0.0
-				play("step")
+				_left = not _left
+				play("step2" if _left else "step")
 		else:
 			_walked = STEP * 0.6          # the first step is heard soon after setting off
 	else:

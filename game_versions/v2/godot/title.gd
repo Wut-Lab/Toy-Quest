@@ -100,6 +100,7 @@ func go(to: String) -> void:
 
 func play() -> void:
 	seen = true
+	get_parent().resume()
 	page = ""
 	Sound.menu = false
 	for l in _hidden:

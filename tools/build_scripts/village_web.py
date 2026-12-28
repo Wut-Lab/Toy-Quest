@@ -966,9 +966,9 @@ r("B.my[i]?.hp > 0, B.my[i] ? typeName", "B.my[i]?.hp > 0 && !B.my[i].down, B.my
 # ---- the Menu in the painted-toy look (Godot: ui_kit.gd toy_board/toy_button and menu.gd; both use the pictures in godot\\icons)
 import base64 as _b64, glob as _gl, os as _os
 _IC = r'C:\BlenderAndAI\game_versions\v2\godot\icons'+'\\'
-_ic = {b: open(_IC+f+'.svg', encoding='utf8').read().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').replace('width="48" height="48"', 'width="26" height="26"').replace('#fff5dc', 'currentColor') for b, f in {'bag': 'bag', 'toysB': 'toys', 'benchB': 'bench', 'optB': 'options', 'mainB': 'home'}.items()}
+_ic = {b: open(_IC+f+'.svg', encoding='utf8').read().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').replace('width="48" height="48"', 'width="26" height="26"').replace('#fff5dc', 'currentColor') for b, f in {'bag': 'bag', 'toysB': 'toys', 'benchB': 'bench', 'saveB': 'save', 'optB': 'options', 'mainB': 'home'}.items()}
 _pics = {_os.path.basename(f)[4:-5]: 'data:image/webp;base64,'+_b64.b64encode(open(f, 'rb').read()).decode() for f in sorted(_gl.glob(_IC+'pic_*.webp'))}
-r("$('menuL').append(list, side);", "$('menuL').append(list, side); for (const [id, svg] of Object.entries("+_j.dumps(_ic).replace('</', '<\\/')+")) (document.getElementById(id) || [o, b].find(e => e.id === id)).querySelector('svg').outerHTML = svg;")
+r("$('menuL').append(list, side);", "$('menuL').append(list, side); for (const [id, svg] of Object.entries("+_j.dumps(_ic).replace('</', '<\\/')+")) (document.getElementById(id) || [sv, o, b].find(e => e.id === id)).querySelector('svg').outerHTML = svg;")
 r('Toys<kbd>T</kbd>', 'Toy Box<kbd>T</kbd>'); r('Craft<kbd>C</kbd>', 'Workbench<kbd>C</kbd>'); r('then build it with Craft.', 'then build it at the Workbench.')
 # no name in the corner any more: the Menu shows who you are playing with
 r('<button id="who" title="Switch nutcracker (Tab)"><i></i><span id="whoName">Goldfinch</span><small>switch</small></button>', '')
@@ -1278,7 +1278,7 @@ r("  mark = letter; mark.visible = false;", "  mark = new THREE.Group(); mark.vi
 r("function makeMark(letter){", "function makeMark(letter, parcel){"); r("makeMark(kit.scene.getObjectByName('rat_letter').clone());", "{ const p = kit.scene.getObjectByName('parcel'); makeMark(kit.scene.getObjectByName('rat_letter').clone(), p.clone()); parcel = p.clone(); parcel.rotation.y = Math.PI + .35; { const o = VIL.orders; parcel.position.set(o.ends[2][0] + o.parcel.at[0], 0, o.ends[2][1] + o.parcel.at[1]); } scene.add(parcel); }")
 r('<section id="lessons"', '<section id="reward" role="dialog" aria-modal="true" aria-labelledby="rewardH" aria-describedby="rewardT"><div class="board"><h2 id="rewardH"></h2><p id="rewardT"></p><small>Yours for good, for all three nutcrackers</small><button id="rewardB">Hooray!</button></div></section>\n<section id="lessons"')
 # the skates hang on his legs, already in place, and lift him by the height of their wheels (HEIGHT in skates.py)
-r("const EXIT = {", "const SKATES = {url: LOCAL ? 'roller_skates.glb' : '/_blob/03b745a8545d28a2e7b385bdd8521df2', lift:.014*4.7};\nconst EXIT = {")
+r("const EXIT = {", "const SKATES = {url: LOCAL ? 'roller_skates.glb' : '/_blob/7f60071eae5d06b2901517e288d8e048', lift:.014*4.7};\nconst EXIT = {")
 r("STK, KEEPS, POST, WAITING, HOME]", "STK, KEEPS, POST, WAITING, HOME, SKATES]"); r(" + 7 + CREATURES.length), loadSave()])", " + 7 + CREATURES.length), load(SKATES, CHARS.length + PICKUPS.length + MINIS.length + 8 + CREATURES.length), loadSave()])")
 r("post, wait_, home_]) => {", "post, wait_, home_, skates]) => {"); r("plainAll(keeps.scene);", "plainAll(keeps.scene); plainAll(skates.scene); SKATES.pair = ['SkateL', 'SkateR'].map(n => skates.scene.getObjectByName(n));")
 r("  for (const c of chars) c.wear(G_.worn);", "  for (const c of chars){ c.wear(G_.worn); c.skate(G_.upgrades.includes('Roller Skates')); }")
@@ -1386,7 +1386,7 @@ r("c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))]
 r("for (const o of [a, b, c]){", "for (const o of [a, b, c, d_]){")
 r("  if (duel){ duel.t -= dt; if (duel.t <= 0)", "  const past = p.x < INDOORS && p.z > o.line2; if (past) p.z = o.line2;\n  if (duel){ duel.t -= dt; if (duel.t <= 0)")
 r("!bar.length && quiet && guards[2]", "!bar.length && quiet && (past || guards[2]"); r("distanceTo(p) < 3.2){ warned = 12;", "distanceTo(p) < 3.2)){ warned = 12;")
-for _k, _id in {'postin':'29b05b27feb118c31506270331d5b91c', 'tower1':'74762e6084cfb4e19f3c580100cb7d47', 'tower2':'5d767227f086bd1a3b000de0249d65b1', 'tower3':'ef5d746b3162aec6c8084f1179230bde'}.items(): r('@'+_k+'@', _id)
+for _k, _id in {'postin':'16a82c8be31c2ebd5c1d330f05750a04', 'tower1':'74762e6084cfb4e19f3c580100cb7d47', 'tower2':'c021e37b5994525f2a15e2db1aec2b9a', 'tower3':'ef5d746b3162aec6c8084f1179230bde'}.items(): r('@'+_k+'@', _id)
 # ---- the clock bridge, east of the square: its road climbs over the railway (VIL.bridge: prof = the height along x, reg = where you can walk)
 r("const INDOORS = 100;", "const INDOORS = 200;"); r("p.z > VIL.town.z0;", "p.z > VIL.town.z0 || onBridge(p);"); r("const onSecond = p =>", "const onBridge = p => { const b = VIL.bridge.reg; return p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]; };\nconst onSecond = p =>")
 r("Math.max(w.z0+r, Math.min(w.z1-r, z))];", "Math.max(w.z0+r, Math.min(w.z1-r, z))], v = VIL.bridge.reg, e_ = [Math.max(v[0]+r, Math.min(v[1]-r, x)), Math.max(v[2]+r, Math.min(v[3]-r, z))];"); r("for (const o of [a, b, c, d_]){", "for (const o of [a, b, c, d_, e_]){")
@@ -1399,6 +1399,47 @@ r("function buildArenas(gltf){", """function layBridge(mat){                    
   geo.setIndex(ix); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(m);
 }
 function buildArenas(gltf){""")
+# ---- where the three are belongs to the save file (Godot: note_places, save_here and resume in character_switcher.gd), and the Menu has a Save button (title.js)
+r("#menu #optB{--e:var(--orange)}", "#menu #saveB{--e:var(--blue)}#menu #optB{--e:var(--orange)}")
+r("soldiers:G_.soldiers, pals:G_.pals,\n", "soldiers:G_.soldiers, pals:G_.pals, where:G_.where,\n"); r("function applySave(d){\n", "function applySave(d){\n  G_.where = Array.isArray(d.where?.at) ? d.where : null;\n")
+r("Object.assign(G_, {upgrades:[],", "Object.assign(G_, {where:null, upgrades:[],"); r("  atStart(); placeBag(); updateWho(); setGuards();", "  atStart(); resumeHere(); placeBag(); updateWho(); setGuards();")
+r("function openFile(n, anew){", """const SAVE_EVERY = 20;                                     // seconds between two saves while you walk about
+let noted = 0, unsaved = 0; const savedAt = new THREE.Vector3(Infinity, 0, 0);
+function notePlaces(){                                       // unless somebody is on his way through a door, up in the air or in a battle
+  if (Title.on || G_.inBattle || doorRun || seatRun || !player.onFloor && !player.seat) return;
+  const n = v => Math.round(v*100)/100; G_.where = {active, at: chars.map(c => { const p = c.root.position; return [n(p.x), n(p.y), n(p.z), n(c.heading), !!c.seat]; })};
+}
+function saveHere(){ if (Title.on) return; notePlaces(); unsaved = 0; savedAt.copy(player.root.position); saveGame(); }
+function autoSave(dt){ unsaved += dt; if (Title.on || (noted += dt) < .25) return; noted = 0; notePlaces(); if (unsaved > SAVE_EVERY && !G_.inBattle && player.root.position.distanceTo(savedAt) > 1) saveHere(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden && window.__game) saveHere(); }); addEventListener('pagehide', () => { if (window.__game) saveHere(); });
+function resumeHere(){                                       // back to where everybody was in this save file
+  const w = G_.where; if (!w || w.at.length !== chars.length) return;
+  const room = x => x > INDOORS ? VIL.rooms.find(q => Math.abs(x - q.x) < q.hx) : true;
+  if (!w.at.every(([x, y, z, h, seat]) => [x, y, z, h].every(Number.isFinite) && room(x) && (seat || BOXES.every(b => Math.abs(x-b.x) > b.hx+.15 || Math.abs(z-b.z) > b.hz+.15 || y > b.top-.1)))){ G_.where = null; return; }      // the village has changed since: begin at the house
+  chars.forEach(hopOff); w.at.forEach(([x, y, z, h, seat], i) => {
+    const c = chars[i], s = seat && SEATS.find(s => seatSpot(s, -.05, .07).distanceTo(new THREE.Vector3(x, y, z)) < .3 && !chars.some(o => o.seat === s));
+    if (s) seatAt(c, s); else { c.root.position.set(x, y, z); Object.assign(c, {heading: h, vy: 0, kx: 0, kz: 0, onFloor: true}); } c.model.rotation.y = c.heading;
+  });
+  active = chars[w.active] ? w.active : 1; player = chars[active]; cam.yaw = 0; cam.peek = null; cam.y = null; cam.now = undefined; updateWho();
+  const home = room(player.root.position.x).home; if (HOMES[home] && !HOMES[home].in){      // its room may still be on its way
+    $('fade').style.opacity = 1; doorRun = true; homeOf(home).catch(() => { G_.where = null; atStart(); updateWho(); }).then(() => { doorRun = false; fade(0); });
+  }
+}
+function openFile(n, anew){""")
+r("homeLoader.loadAsync(HOMES[k].url).then(g => { plainAll(g.scene); placeInside(g, VIL.rooms.find(q => q.home === k)); }", "homeLoader.loadAsync(HOMES[k].url).then(g => { plainAll(g.scene); placeInside(g, VIL.rooms.find(q => q.home === k)); HOMES[k].in = true; }")
+r("  stillFor = 0; watchSpeed(took);\n", "  stillFor = 0; watchSpeed(took); autoSave(real);\n")
+r("  await wait(.1); await fade(0); if (!stairs) swingDoor(out, 0, .5);\n  doorRun = false;\n", "  await wait(.1); await fade(0); if (!stairs) swingDoor(out, 0, .5);\n  doorRun = false; saveHere();\n")
+r("  $('menuS').replaceChildren(menuLine(", "  $('saveB').lastElementChild.textContent = 'Save';\n  $('menuS').replaceChildren(menuLine(")
+# ---- the board in the post office: who today's letter is for and how far it has come (Godot: _fill_board in orders.gd). Every name and note is a part of its own in the room (town_rooms.py)
+r("function watchParcel(){\n", """let onBoard = '';
+function fillBoard(room){
+  const to = VIL.orders.rounds.to, who = G_.mail || to[today() % to.length][0], note = G_.mail ? 'carried' : G_.mailDay === today() ? 'delivered' : 'waiting';
+  if (onBoard === who + note) return; onBoard = who + note;
+  room.traverse(o => { if (o.name.startsWith('Mail_')) o.visible = o.name === 'Mail_' + who || o.name === 'Mail_' + note; });
+}
+function watchParcel(){
+  if (here?.home === 'PostOffice' && here.node) fillBoard(here.node);
+""")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re

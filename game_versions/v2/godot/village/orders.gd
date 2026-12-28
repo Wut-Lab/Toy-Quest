@@ -25,6 +25,7 @@ var _fighting: Node3D                 # the soldier you are fighting, and his st
 var _foe: Node3D
 var _beaten: Node3D                   # just lost; has yet to say something and run
 var _leaving := false                 # all three are running into the trees
+var _on_board := ""                    # what the board in the post office shows
 var _at_office := false               # you were in the post office a moment ago
 var _speaker: Node3D                  # who is telling you something in several lines, and the seconds left for this one (E = go on)
 var _lines: Array = []
@@ -182,6 +183,8 @@ func _watch_parcel() -> void:
 		Sound.play("item")
 		_room().get_node("Inventory").show_toast(Map.data.orders.parcel.got, 4.0)
 	var doors: Node = _room().get_node("Doors")
+	if doors.home() == "PostOffice":
+		_fill_board(doors)
 	if doors.busy:
 		return
 	var at_office: bool = doors.home() == "PostOffice"      # the label says Post, but he works at the station
@@ -221,6 +224,19 @@ func _round(post: Node3D) -> String:
 	Sound.play("item")
 	_room().get_node("Inventory").show_toast(o.got.format([to[0]], "{}"), 3.0)
 	return _tell(post, [o.ask[0].format([to[0]], "{}"), to[1], o.ask[1]])
+
+
+## The board in the post office: who today's letter is for, and how far it has come. A letter you still carry stays up there.
+## Every name and note is a part of its own in the room (town_rooms.py).
+func _fill_board(doors: Node) -> void:
+	var to: Array = Map.data.orders.rounds.to
+	var who: String = Game.mail if Game.mail else to[Game.today() % to.size()][0]
+	var note := "carried" if Game.mail else "delivered" if Game.mail_day == Game.today() else "waiting"
+	if _on_board == who + note:
+		return
+	_on_board = who + note
+	for part: Node3D in doors.room_of("PostOffice").find_children("Mail_*", "Node3D", true, false):
+		part.visible = part.name in ["Mail_" + who, "Mail_" + note]
 
 
 func _deliver(who: Node3D) -> String:

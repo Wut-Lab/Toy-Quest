@@ -288,6 +288,7 @@ while k_ < 330 and t < 6000:                                                    
 for i in range(12): z = min(Z0+1.7+i*4.0, ez-.6); patches.append(['dirt', round(lane2(z), 2), round(z, 2), 2.2, 3.1, .010+.003*(i % 3), 0])      # worn earth; the pieces overlap
 patches += [['dirt', round(ex, 2), round(ez, 2), 3.4, 3.2, .019, 0], ['turf', 29.0, 86.0, 81.0, 34.0, 0, 2.3]]                                   # a clearing at its end; more ground, as the big piece stops at z = 52
 # their story, the same in both games: they bar the way until they get the letter that Post has for them
+PINE = 'Pine Block Village'
 ORDERS = {'line': 9.9, 'rats': [[80.35, 10.75], [82.05, 10.75]], 'names': ['Rat Soldier', 'Rat Soldier'], 'from': 'Post', 'clear': 14.0,
   'halt': ["Halt! Nobody passes until our new orders come. Post might have them. He works on the train platform.", "Our orders are days late. Go and ask Post! He works up on the train platform."],
   'letter': "A paper dove dropped this letter in my box. It's for the two rat soldiers. Would you take it to them?", 'got': 'You have a letter for the rat soldiers',
@@ -305,21 +306,21 @@ ORDERS = {'line': 9.9, 'rats': [[80.35, 10.75], [82.05, 10.75]], 'names': ['Rat 
     'here': "Wait... is that a parcel you've got there?",
     'gift': ["My missing parcel! So the rat soldiers had it all along.", "Let's open it up and see... Roller skates! I ordered these for my rounds.", "But you've done more delivering than I have lately. Take them. You've earned them!"],
     'bye': ["Look at you go! And now the mail can get through again.", "You know, I could really use your help. There's more mail than I can carry on foot.", "I'll have one letter a day for you to take to the village, and I'll pay you for each one.", "Talk to me whenever you're ready for the first!"]},
-  # Post's rounds, once you have the skates: one letter a day (the real day), each time for somebody else. to = [who, where they are, what they say when they get it]; {} = who, or the gold
+  # Post's rounds, once you have the skates: one letter a day (the real day), each time for somebody else. to = [who, where they are, what they say when they get it, their town (on the board in the post office: run homes.py -- kit post after a change)]; {} = who, or the gold
   'rounds': {'gold': 10, 'got': 'You have a letter for {}', 'gave': 'You delivered the letter and got {} gold', 'ask': ["Good timing! Today's letter is for {}.", "On those skates you'll be there in no time."],
     'still': "That letter is for {}.", 'done': "That's all the mail for today. Come back tomorrow for the next letter!",
-    'to': [['Hazel', "You'll find Hazel by the crossing in the middle of the village.", "For me? Oh, it's from my sister. She wants to come and see the village!"],
-      ['Figgy', "Figgy lives on the first road in the village, as you come from the station.", "A photo of a roof. That's not real pine. I can always tell."],
-      ['Rusk', "Rusk lives by the apple trees, on the far side of the village.", "It's from the geese. It just says \"Honk.\""],
-      ['Barnaby', "Barnaby is on the road past the market stall.", "The stall's new price list! I read these like storybooks."],
-      ['Tock', "Tock lives at the far end of the road across from the market stall.", "Rats have been seen past the pines, it says. I knew it!"],
-      ['Maple', "Maple is on the first road in the village, as you come from the station.", "My new gears are on the way! Best letter all year."],
-      ['Marzi', "Marzi is out on the far side of the village.", "An invitation to go for a stroll. Don't mind if I do!"],
-      ['Clove', "Clove is by the crossing, close to the market stall.", "A recipe for apple pie! Now those apples just need to hurry up."],
-      ['Bramble', "Bramble is on the road across from the market stall.", "An ad for a new broom! How did they know?"],
-      ['Pip', "Pip lives just past the village gate, near the crossing.", "A birthday card! My birthday was in spring, but still."],
-      ['Juniper', "Juniper lives on the road past the market stall.", "First prize for my bushes! I'm going to frame this."],
-      ['Alder', "Alder is out on the far side of the village.", "Somebody found my toy train! Oh. It's a different toy train."]]},
+    'to': [['Hazel', "You'll find Hazel by the crossing in the middle of the village.", "For me? Oh, it's from my sister. She wants to come and see the village!", PINE],
+      ['Figgy', "Figgy lives on the first road in the village, as you come from the station.", "A photo of a roof. That's not real pine. I can always tell.", PINE],
+      ['Rusk', "Rusk lives by the apple trees, on the far side of the village.", "It's from the geese. It just says \"Honk.\"", PINE],
+      ['Barnaby', "Barnaby is on the road past the market stall.", "The stall's new price list! I read these like storybooks.", PINE],
+      ['Tock', "Tock lives at the far end of the road across from the market stall.", "Rats have been seen past the pines, it says. I knew it!", PINE],
+      ['Maple', "Maple is on the first road in the village, as you come from the station.", "My new gears are on the way! Best letter all year.", PINE],
+      ['Marzi', "Marzi is out on the far side of the village.", "An invitation to go for a stroll. Don't mind if I do!", PINE],
+      ['Clove', "Clove is by the crossing, close to the market stall.", "A recipe for apple pie! Now those apples just need to hurry up.", PINE],
+      ['Bramble', "Bramble is on the road across from the market stall.", "An ad for a new broom! How did they know?", PINE],
+      ['Pip', "Pip lives just past the village gate, near the crossing.", "A birthday card! My birthday was in spring, but still.", PINE],
+      ['Juniper', "Juniper lives on the road past the market stall.", "First prize for my bushes! I'm going to frame this.", PINE],
+      ['Alder', "Alder is out on the far side of the village.", "Somebody found my toy train! Oh. It's a different toy train.", PINE]]},
   # the goal line is switched off for now (user); to bring it back: 'goals': ['Find Post up on the platform', 'To: Rat Soldiers']
   # what the line on the screen says until then, from which x on, and the middle of the platform's steps
   'goals': [], 'near': 70, 'steps': [89.5, 4.3]}
@@ -498,7 +499,7 @@ TOWNROOMS = [
   room(1, 'Tower', 'tower1_inside', 3.6, 3.4, [(.135, -2.875, 1.885, .56, 3.5), (2.85, -2.8, .6, .45, .8), (2.72, -2.2, .28, .25, .45), (3.24, 1.85, .28, .37, 2.8), (1.55, 1.15, .3, .3, 1.1), (1.35, 3.0, .2, .2, .9)],      # stairs, barrels, crate, clock, guest book, umbrellas
     [(0, 2.6, .55)], (-3.10, .55, 90, 1), {'Front': 'Tower'}, [flight(-1.75, -2.875, 270, 1, 1.0, 'Hall stairs', 'Library')]),
   room(2, 'Library', 'tower2_inside', 3.5, 3.2, [(.68, -2.675, 1.24, .58, 1.1), (-1.75, -3.03, .82, .2, 2.6), (3.3, -.75, .2, .97, 2.6), (3.3, 1.75, .2, .97, 2.6), (0, 3.0, .75, .2, 2.6), (2.62, -.75, .35, .22, 2.3),      # the way down, four bookcases, ladder
-    (.35, .55, .92, .52, .8), (-.10, 1.40, .22, .22, .9), (.80, 1.40, .22, .22, .9), (-1.55, 2.35, .2, .16, .35), (-2.97, -.135, .56, 1.885, 3.5)], [(.35, 2.5, .55)], None, {},      # table, chairs, books, stairs
+    (.35, .55, .92, .52, .8), (-.10, 1.40, .22, .22, .9), (.80, 1.40, .22, .22, .9), (-1.05, 2.95, .30, .18, .35), (-2.97, -.135, .56, 1.885, 3.5)], [(.35, 2.5, .55)], None, {},      # table, chairs, books, stairs
     [flight(1.85, -2.675, 90, -1, .75, 'Hall stairs', 'Tower'), flight(-2.975, 1.75, 0, 1, .75, 'Library stairs', 'Lookout')]),
   room(3, 'Lookout', 'tower3_inside', 3.3, 3.0, [(-2.78, -.58, .58, 1.2, 1.1), (-.55, -2.55, .66, .37, .9), (-.55, -1.85, .21, .21, .5), (1.75, -1.35, .42, .42, 1.4), (1.35, 2.72, .2, .2, 1.2)],      # the way down, chart table, stool, telescope, flags
     [(-.9, 2.7, .9), (1.6, 2.7, -.3)], (3.0, -1.75, 270, 0), {'Front': ''}, [flight(-2.775, -1.75, 180, -1, .65, 'Library stairs', 'Library')])]      # its door, to the walk outside, is locked for now

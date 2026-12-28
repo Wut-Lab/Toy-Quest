@@ -30,7 +30,9 @@ const Title = {
     const b = document.createElement('button'); b.id = 'mainB'; b.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Main menu</span>';
     b.addEventListener('click', () => this.open());
     const o = document.createElement('button'); o.id = 'optB'; o.innerHTML = '<svg></svg><span>Options</span>'; o.addEventListener('click', () => this.options());
-    const list = mk('div', 'board'), side = mk('div', 'board'); side.id = 'menuS'; list.append(...$('menuL').children, o, b); $('menuL').append(list, side);
+    const sv = document.createElement('button'); sv.id = 'saveB'; sv.innerHTML = '<svg></svg><span>Save</span>';
+    sv.addEventListener('click', async () => { saveHere(); const t = sv.lastElementChild; t.textContent = 'Saving…'; await Save.run; t.textContent = Save.ok && !Save.bad ? 'Saved!' : "Couldn't save"; });
+    const list = mk('div', 'board'), side = mk('div', 'board'); side.id = 'menuS'; list.append(...$('menuL').children, sv, o, b); $('menuL').append(list, side);
     addEventListener('resize', () => { this.drawn = 0; }); document.body.classList.add('titled'); this.go('start');
   },
   levels(){ const now = [2, 1, 1, 0][Q.level]; for (const b of $('tLooks').children) b.setAttribute('aria-pressed', +b.value === now);
@@ -50,7 +52,7 @@ const Title = {
     this.go('files');
   },
   ask(n, text){ $('tSureH').textContent = `Erase File ${n+1} and start over?`; $('tSureT').textContent = text; $('tErase').onclick = () => this.begin(n, true); this.go('sure'); },
-  begin(n, anew){ if (anew || n !== Save.file) openFile(n, anew); this.play(); },
+  begin(n, anew){ if (anew || n !== Save.file) openFile(n, anew); else resumeHere(); this.play(); },
   async quit(){                                          // most browsers only let a page close itself when it opened itself
     this.go('quit'); $('tQuitT').textContent = 'Saving…'; await Promise.race([Save.run, new Promise(ok => setTimeout(ok, 4000))]);
     const lost = !Save.ok || Save.bad || Save.run; $('tQuitT').textContent = lost ? "Your last changes couldn't be saved. Check your connection before you close this page." : 'Your game is saved. You can close this page now.';
@@ -61,7 +63,7 @@ const Title = {
   },
   play(){ if (!this.loaded) return; this.on = false; document.body.classList.remove('titled'); keys.clear(); cam.y = null; cam.now = undefined; setLens(); cv.focus({preventScroll:true}); },
   open(){                                                // from the game's menu: everybody back to where a game begins
-    if (G_.inBattle || doorRun || seatRun) return; toggleMenu(false); saveGame();
+    if (G_.inBattle || doorRun || seatRun) return; toggleMenu(false); saveHere();
     atStart(); updateWho();
     this.on = true; this.drawn = 0; document.body.classList.add('titled'); this.go('menu');
   },

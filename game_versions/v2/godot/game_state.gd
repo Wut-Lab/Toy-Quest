@@ -192,6 +192,7 @@ var sheets := {}                      # species -> how many instruction sheets
 var beaten: Array[String] = []        # species beaten at least once
 var orbs_taken: Array[int] = []       # which of the market stall's XP orbs are gone
 var in_battle := false
+var where := {}                       # who you play as and where all three are (see note_places in character_switcher.gd); empty = where a game begins
 
 
 var file := 0                         # the save file being played, counted from 0
@@ -659,10 +660,11 @@ func save_game() -> void:
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"level": level, "xp": xp, "toys": toys, "party": party, "bag": bag,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals}, "\t"))
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where}, "\t"))
 
 
 func load_game() -> void:
+	where = {}
 	level = 1; xp = 0; bag = []; gold = 0; worn = ""; orders = 0
 	keepsakes.clear()
 	upgrades.clear()
@@ -717,6 +719,7 @@ func load_game() -> void:
 				if int(i) >= 0 and int(i) < toys.size() and party.size() < PARTY_MAX and not int(i) in party:
 					party.append(int(i))
 			bag = d.get("bag", [])
+			where = d.where if d.get("where") is Dictionary else {}
 			for i in d.get("orbs_taken", []):
 				orbs_taken.append(int(i))
 			for m in d.get("scrap", {}):

@@ -185,6 +185,16 @@ func home() -> String:
 	return _rooms[_here].size.get("home", "") if _here >= 0 else ""
 
 
+## The room that belongs to somebody, by the name home() gives it.
+func room_of(owner_name: String) -> Node3D:
+	return _rooms[_rooms.find_custom(func(q: Dictionary) -> bool: return q.size.get("home", "") == owner_name)].node
+
+
+## Is this in the village, or within the walls of one of the rooms?
+func exists(p: Vector3) -> bool:
+	return p.x < INDOORS or _rooms.any(func(q: Dictionary) -> bool: return absf(p.x - q.size.x) < q.size.hx and absf(p.z - q.size.z) < q.size.hz)
+
+
 func _words(d: Dictionary) -> String:
 	if d.has("climb"):
 		return "Go upstairs   E" if d.climb > 0.0 else "Go downstairs   E"
@@ -296,6 +306,7 @@ func _go(d: Dictionary) -> void:
 	room.set_process_unhandled_input(true)
 	me.controlled = true
 	busy = false
+	room.save_here()
 
 
 ## Not on top of another nutcracker.

@@ -46,7 +46,7 @@ function synth(ctx){                                     // plays into any audio
   return {fx, song};
 }
 const Snd = {
-  music:true, sounds:true, musicV:1, soundsV:1, now:'', hush:false, at:{}, step:0, air:0, x:0, z:0, me:null, whistle:0, played:[],
+  music:true, sounds:true, musicV:1, soundsV:1, now:'', hush:false, at:{}, step:0, air:0, x:0, z:0, me:null, left:false, whistle:0, played:[],
   init(){
     try { const d = JSON.parse(localStorage.getItem('nutcracker-sound') || '{}'); this.music = d.music !== false; this.sounds = d.sounds !== false; this.musicV = d.musicV || 1; this.soundsV = d.soundsV || 1; } catch {}
     const wake = () => {                                  // browsers only allow sound after the first tap or key
@@ -88,7 +88,7 @@ const Snd = {
     if (c !== this.me || G_.inBattle || c.guided || d > .5){ this.me = c; this.air = 0; return; }
     if (c.onFloor){
       if (this.air > .2){ this.play('land'); this.step = 0; } this.air = 0;
-      if (!c.moving) this.step = .28; else if ((this.step += d) > .47){ this.step = 0; this.play('step'); }
+      if (!c.moving) this.step = .28; else if ((this.step += d) > Math.max(.47, d/dt*.27)){ this.step = 0; this.left = !this.left; this.play(this.left ? 'step2' : 'step'); }      // running, only some of them are heard, or it rattles; each foot has its own tone
     } else { if (!this.air && c.vy > 3) this.play('jump'); this.air += dt; }
   }
 };

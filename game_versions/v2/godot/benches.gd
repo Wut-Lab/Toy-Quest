@@ -44,6 +44,16 @@ func put(me: CharacterBody3D, bench: int, side: int) -> void:
 	me.reset_physics_interpolation()
 
 
+## He sat here when the game was saved. Returns false when there is no free place on a bench any more.
+func put_near(me: CharacterBody3D, at: Vector3) -> bool:
+	var taken := get_tree().get_nodes_in_group(&"nutcrackers").map(func(n: Node) -> Dictionary: return n.seat)
+	for i in seats.size():
+		if _spot(seats[i], SEAT).distance_to(at) < 0.3 and seats[i] not in taken:
+			put(me, i >> 1, i & 1)
+			return true
+	return false
+
+
 ## Sit down or get up. Returns false when there is no bench here.
 func talk() -> bool:
 	if busy or Game.in_battle or player == null:

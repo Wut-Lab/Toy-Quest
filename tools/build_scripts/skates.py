@@ -1,4 +1,4 @@
-# Roller Skates, a permanent upgrade: a painted plate on four wooden wheels under each boot, with a toe strap and a winding key at the heel.
+# Roller Skates, a permanent upgrade: a painted plate on four wooden wheels under each boot, with a toe strap.
 # Modelled on the nutcracker, in the space of his leg bones: the games hang SkateL on Leg_L and SkateR on Leg_R and lift him by HEIGHT (LIFT in the games).
 # blender -b --factory-startup --python skates.py -- [final]   picture: skates.png; final writes assets\models\roller_skates.glb
 import sys, os
@@ -28,11 +28,7 @@ def over(y, a):                                     # his boot seen from above, 
 y = Y0+.0095; P = [over(y, a) for a in [pi*(j/20-.5)*.98 for j in range(21)]]; P = [p+(p-Vector((MX, y, .003))).normalized()*.0009 for p in P if p]
 parts.append(strip(P, lambda i: Vector((0, 1, 0)), lambda t: .0090, .0008, STRAP))
 top = max(P, key=lambda p: p.z); parts.append(box((top.x, y, top.z+.0010), (.0075, .0066, .0018), BRASS, .0007))
-z = .0075; back = hit(Vector((MX, .2, z)), (0, -1, 0))[0]; B = T3(back) @ R3(-pi/2, 4, 'X')      # the key, which you see from behind
-k = [lathe('collar', [(1e-4, -.001), (.0042, -.001), (.0046, .0012), (.0020, .0024)], BRASS, 18), lathe('shaft', [(.0015, 0), (.0015, .0085)], BRASS, 10)]
-for s in (1, -1): k.append(tube([Vector((s*.0056+.0044*cos(t), .0040*sin(t), .0100)) for t in [2*pi*j/20 for j in range(21)]], lambda t: .0013, BRASS, 8))
-for o in k: xform(o, B)
-left = finish('SkateL', parts+k, HIP)
+left = finish('SkateL', parts, HIP)
 right = left.copy(); right.data = left.data.copy(); right.name = 'SkateR'; S.collection.objects.link(right); right.location = where('Leg_R')      # the two are alike
 print('SKATES tris', sum(len(p.vertices)-2 for p in left.data.polygons), 'paints', len(left.data.materials), 'lowest', round(min(v.co.z for v in left.data.vertices)+HIP.z, 4), 'sideways', [round(f(v.co.x for v in left.data.vertices), 4) for f in (min, max)])
 if 'final' in sys.argv:

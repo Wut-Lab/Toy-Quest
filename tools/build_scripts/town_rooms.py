@@ -95,8 +95,15 @@ if WHO == 'post':
     # Post's hook by the door: his bag, and the horn he blows when the mail is in
     on('Front', 1.42, 1.95, hooks(0, 0, 3, .90)+[turned([(.20, -.02), (.22, 0), (.20, .02), (.18, 0), (.20, -.02)], BRASS, (-.30, -.10, -.26), 'Y', 20), turned([(.02, 0), (.03, .10), (.11, .24), (.095, .24), (.02, .10)], BRASS, (-.18, -.12, -.44), 'X', 14), bx((.18, -.12, -.52), (.44, .16, .34), WALNUT, .02), bx((.18, -.205, -.44), (.45, .02, .20), OAK, .01), bx((.18, -.22, -.52), (.06, .02, .07), BRASS), pipe([(-.02, -.10, -.38), (.0, -.10, -.04), (.36, -.10, -.04), (.38, -.10, -.38)], .014, WALNUT, 6)])
     # his rounds, one letter a day
-    b_ = [bx((0, -.03, 0), (1.10, .06, 1.24), OAK, .01), bx((0, -.065, 0), (.98, .02, 1.12), PAPER), xform(text("Today's Letter", .135, RED, .01), T3((0, -.08, .42))), xform(text('one a day,', .10, INK, .008, 'georgiai.ttf'), T3((0, -.08, -.32))), xform(text('rain or shine', .10, INK, .008, 'georgiai.ttf'), T3((0, -.08, -.45)))]+put(letter(Matrix(), .56, .36, CREAM), T3((0, -.075, .07)) @ R3(pi/2, 4, 'X'))+[bx(None, (.33, .008, .010), OAK, 0, 0, T3((s*.14, -.088, .15)) @ R3(s*-.55, 4, 'Y')) for s in (1, -1)]
-    on('Front', -1.52, 2.0, b_)
+    b_ = [bx((0, -.03, 0), (1.24, .06, 1.30), OAK, .01), bx((0, -.065, 0), (1.12, .02, 1.18), PAPER), bx((0, -.080, .06), (1.0, .012, .60), CREAM, .004)]+[bx((x, -.088, z), (w_, .006, h_), RED) for x, z, w_, h_ in ((0, .345, .96, .014), (0, -.225, .96, .014), (.473, .06, .014, .57), (-.473, .06, .014, .57))]
+    b_ += [bx((.35, -.089, .24), (.15, .008, .17), BLUE), bx((.35, -.094, .24), (.12, .006, .14), GILT)]+[pipe([(.22+r*cos(2*pi*k/20), -.092, .23+r*sin(2*pi*k/20)) for k in range(21)], .0035, INK, 4) for r in (.075, .048)]      # an envelope with a stamp
+    put_ = lambda words, size, z, m=INK, font=None: xform(text(words, size, m, .008, *([font] if font else [])), T3((0, -.089, z)))
+    b_ += [put_("Today's Letter", .150, .455, RED), put_('one a day, rain or shine', .075, -.36, INK, 'georgiai.ttf')]
+    # who it is for, and how far it has come: a part of its own for each, and the games show the right ones (orders.gd, village_web.py)
+    ROUNDS = json.load(open(OUT+r'\assets\village.json', encoding='utf8'))['orders']['rounds']['to']
+    for n_, _, _, town in ROUNDS: EXTRA['Mail_'+n_] = ('Front', -1.50, 2.0, [put_(n_, .190, .045), put_(town, .090, -.135)])
+    for n_, words, m in (('waiting', 'waiting at the station', INK), ('carried', 'on its way', BLUE), ('delivered', 'delivered!', PINEG2)): EXTRA['Mail_'+n_] = ('Front', -1.50, 2.0, [put_(words, .095, -.495, m)])
+    on('Front', -1.50, 2.0, b_)
     # the doves come in through the roof
     c += lid(PLASTER, None, (-3.2, -1.1, 1.1, 3.2), OAK)+hanging(-2.0, -.9, 2.80, RED)+hanging(2.0, -.9, 2.80, RED)
     F += put([cyl((0, 0, 2.75), .030, 1.9, OAK, 'X', 8)]+[cyl((x, 0, 3.20), .010, .90, BRASS, 'Z', 5) for x in (-.88, .88)]+paper_dove(T3((-.52, 0, 2.86)) @ RZ(.3), 1.2)+paper_dove(T3((.02, 0, 2.86)) @ RZ(2.6), 1.2)+paper_dove(T3((.58, 0, 2.86)) @ RZ(.6), 1.2), T3((-3.35, 2.35, 0)) @ RZ(.35))
@@ -135,14 +142,17 @@ if WHO == 'tower2':                                        # the library
     for w_, x in (('Front', 1.35), ('Front', -1.35), ('Right', -2.35), ('Back', .55)): on(w_, x, 1.42, window_(.95, 1.35))
     # books, books, books
     on('Right', 1.75, 0, shelf_(Matrix(), 1.9, 5, 2.55, rr)); on('Right', -.75, 0, shelf_(Matrix(), 1.9, 5, 2.55, rr)); on('Front', 0, 0, shelf_(Matrix(), 1.45, 5, 2.55, rr)); on('Back', -1.75, 0, shelf_(Matrix(), 1.60, 5, 2.55, rr))
-    F += put([xform(p, R3(-.20, 4, 'X')) for p in [cyl((s*.20, 0, 1.18), .026, 2.36, PINE, 'Z', 8) for s in (1, -1)]+[cyl((0, 0, .25+.27*k), .020, .40, OAK, 'X', 6) for k in range(8)]], T3((2.56, .75, 0)) @ RZ(-pi/2))      # leans on the shelf
+    # the ladder: its sides rest against the gold edge on top of the bookcase, and two brass hooks reach over it
+    LEAN = .22; EDGE = Vector((W-.38, .75, 2.5875)); foot = EDGE.x-.026/cos(LEAN)-EDGE.z*sin(LEAN)/cos(LEAN)
+    F += put([xform(p, R3(-LEAN, 4, 'X')) for p in [cyl((s*.20, 0, 1.40), .026, 2.78, PINE, 'Z', 8) for s in (1, -1)]+[cyl((0, 0, .25+.27*k), .020, .40, OAK, 'X', 6) for k in range(10)]]
+        +[pipe([(s*.20, EDGE.x-foot-.03, EDGE.z+.022), (s*.20, EDGE.x-foot+.10, EDGE.z+.022), (s*.20, EDGE.x-foot+.10, EDGE.z+.004)], .014, BRASS, 8) for s in (1, -1)], T3((foot, EDGE.y, .006)) @ RZ(-pi/2))
     # the reading table: an open book, a map, a globe
     TX, TY = .35, -.55; t_ = [bx((0, 0, .76), (1.80, 1.0, .07), OAK, .015), bx((0, 0, .69), (1.60, .82, .08), WALNUT)]+[turned([(.05, 0), (.075, .08), (.045, .18), (.045, .45), (.08, .56), (.07, .66)], WALNUT, (s*.74, q*.36, 0), 'Z', 12) for s in (1, -1) for q in (1, -1)]
     t_ += [bx(None, (.24, .34, .03), PAPER, 0, 0, T3((-.45+s*.12, -.12, .825)) @ R3(-s*.10, 4, 'Y')) for s in (1, -1)]+[bx((-.45, -.12, .805), (.54, .38, .018), RED)]+[bx(None, (.17, .010, .004), INK, 0, 0, T3((-.45+s*.12, -.0-.05*k, .846)) @ R3(-s*.10, 4, 'Y')) for s in (1, -1) for k in range(5)]
     t_ += [bx(None, (.70, .46, .008), CC, 0, 0, T3((.38, -.16, .80)) @ RZ(-.12)), bx(None, (.58, .05, .004), CB, 0, 0, T3((.38, -.16, .806)) @ RZ(.35)), bx(None, (.05, .40, .004), KRAFTP, 0, 0, T3((.42, -.16, .807)) @ RZ(-.3)), cyl((.24, -.06, .82), .03, .02, RED, 'Z', 8), cyl((.56, -.25, .82), .03, .02, GREEN, 'Z', 8)]
     t_ += [cyl((.52, .28, .815), .13, .04, WALNUT, 'Z', 16), cyl((.52, .28, .88), .02, .12, BRASS, 'Z', 8), sphere((.52, .28, 1.12), .19, BLUE, 1, 14), xform(turned([(.205, -.012), (.222, 0), (.205, .012), (.205, -.012)], BRASS, (0, 0, 0), 'Y', 24), T3((.52, .28, 1.12)))]+[xform(sphere((0, 0, 0), .07, m, .5, 8), T3((.52, .28, 1.12)) @ R3(a, 4, 'Z') @ R3(e, 4, 'Y') @ T3((0, 0, .165))) for a, e, m in ((-1.5, 1.2, GREEN), (-2.3, .8, YEL), (-.6, 1.4, PINEG2), (.6, .9, GREEN), (2.2, 1.3, YEL))]+candle(-.05, .30, .795)+books(-.75, -.40, .30, .795, rr, .26)
     F += put(t_, T3((TX, TY, 0)))+chair(TX-.45, TY-.85, 0, RED)+chair(TX+.45, TY-.85, 0, BLUE)
-    F += [bx((-1.62+.02*k, -2.35, .05+.075*k), (.36-.02*k, .28, .07), m) for k, m in enumerate((RED, BLUE, YEL, GREEN))]+books(-1.0, -.86, -2.6, 0, rr)      # some never made it back
+    F += [bx((-1.16+.02*k, -2.93, .05+.075*k), (.36-.02*k, .28, .07), m) for k, m in enumerate((RED, BLUE, YEL, GREEN))]+books(-.92, -.78, -2.97, 0, rr)      # some never made it back: against the wall by the bookcase, out of the way
     on('Back', .55, 3.02, sign_('Quiet, please', 1.35, .28, .18, GREEN))
     f += boards_((WALNUT, OAK, WALNUT), 16, gap)+rug_star(TX, TY-.1, 3.0, 2.4, CN, CR)+[dia(TX+x, TY-.1+s*1.09, .10, .07, CG, .024) for x in (-1.2, -.8, -.4, 0, .4, .8, 1.2) for s in (1, -1)]+[star_(TX+x, TY-1.05, .15, .5, 8, CG, .030) for x in (-1.0, 0, 1.0)]
     c += lid(CREAM, up, (-1.9, 0, 1.9), WALNUT)+hanging(TX, TY, 2.60, GREEN); LIGHTS = ((TX, TY, 2.3), (-2.8, 1.3, 3.8), (1.0, 1.9, 2.4)); CAMS = (('desk', (2.3, -2.3, 2.3), (-1.9, 2.0, .9)), ('door', (-1.6, .2, 2.3), (2.6, -.4, 1.1)))

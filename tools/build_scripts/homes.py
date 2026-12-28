@@ -17,7 +17,7 @@ W, D, H = {'pip': (3.7, 3.7, 3.5), 'maple': (4.3, 3.3, 3.5), 'figgy': (3.9, 3.1,
 WALL = {'Back': T3((0, D, 0)), 'Front': T3((0, -D, 0)) @ RZ(pi), 'Right': T3((W, 0, 0)) @ RZ(-pi/2), 'Left': T3((-W, 0, 0)) @ RZ(pi/2)}      # each is built facing -Y
 if WHO == 'pip':                                           # eight sides: the four corners are walls as well
     for n, x, y, a in (('BackRight', 1, 1, -pi/4), ('BackLeft', -1, 1, pi/4), ('FrontRight', 1, -1, -3*pi/4), ('FrontLeft', -1, -1, 3*pi/4)): WALL[n] = T3((x*W/2**.5, y*W/2**.5, 0)) @ RZ(a)
-G = {k: [] for k in WALL}; F = []; f = []; c = []          # what hangs on each wall (and anything tall against it: it hides along with the wall), furniture on the floor, the floor, the ceiling
+G = {k: [] for k in WALL}; F = []; f = []; c = []; EXTRA = {}          # what hangs on each wall (and anything tall against it: it hides along with the wall), furniture on the floor, the floor, the ceiling
 rnd = random.Random(7); GLASS = mat('LampGlass', (.42, .55, .60), 0, .25); BLUEP = mat('Blueprint', (.035, .13, .36), 0, .85); CHALK = mat('Chalk', (.72, .80, .88), 0, .9)
 
 # ------------------------------------------------ things more than one home has
@@ -262,6 +262,8 @@ if WHO == 'post' or WHO.startswith('tower'): exec(open(BS+'town_rooms.py', encod
 # ------------------------------------------------ put together, saved, and looked at
 root = empty(WHO+'_inside')
 for k, g in G.items(): part('Wall'+k, g, root)
+bpy.context.view_layer.update()
+for n, (w_, x, z, os_) in EXTRA.items(): part(n, put(os_, WALL[w_] @ T3((x, 0, z))), next(o for o in root.children if o.name == 'Wall'+w_))      # parts the games show or hide; they go when their wall does
 part('Ceiling', c, root); part('Floor', f, root); part('Furniture', F, root)
 for r in WAYS: r.parent = root
 if WHO == 'pip':                                           # the floor ends where the eight walls do

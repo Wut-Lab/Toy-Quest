@@ -110,7 +110,8 @@ for name, t in T.items():
 f = lambda n: round(440*2**((midi(n)-69)/12), 1)
 def run(w, notes, step, long, v, t0=0): return [[w, f(n), f(n), round(t0+i*step, 3), step*.95 if i < len(notes)-1 else long, v] for i, n in enumerate(notes)]
 FX = {
- 'step': [['t', 0, .16]], 'jump': [['p25', 260, 540, 0, .14, .13]], 'land': [['tri', 150, 70, 0, .08, .30], ['t', 0, .16]], 'swing': [['w', 0, .22]],
+ 'step': [['tri', 175, 92, 0, .045, .15]], 'step2': [['tri', 150, 80, 0, .045, .15]],      # one for each foot: short and low, as you hear them all the time
+ 'jump': [['p25', 260, 540, 0, .14, .13]], 'land': [['tri', 150, 70, 0, .08, .30], ['t', 0, .16]], 'swing': [['w', 0, .22]],
  'bonk': [['tri', 420, 90, 0, .13, .55], ['p50', 210, 90, 0, .07, .14]], 'talk': run('p25', ['C5', 'E5', 'D5'], .065, .06, .09), 'click': [['p50', 900, 900, 0, .03, .07]],
  'gold': run('p25', ['B5', 'E6'], .08, .28, .13), 'buy': run('p25', ['E5', 'G5', 'C6'], .07, .2, .12), 'item': run('p25', ['G4', 'B4', 'D5', 'G5'], .09, .4, .14)+run('p50', ['D4', 'G4', 'B4', 'D5'], .09, .4, .07),
  'level': run('p25', ['C5', 'E5', 'G5', 'C6', 'G5', 'C6'], .09, .5, .14)+run('p50', ['G4', 'C5', 'E5', 'G5', 'E5', 'G5'], .09, .5, .07),
