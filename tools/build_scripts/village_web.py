@@ -1438,7 +1438,27 @@ r("""  if (G_.inBattle || doorRun || seatRun || !nearby) return;
   updateWho(); updateCard();
 """, "  if (nearby){ become(chars.indexOf(nearby)); updateCard(); }\n")
 # nothing is written twice
-r("  Save.files[Save.file] = JSON.stringify({level:", "  const json = JSON.stringify({level:"); r("i.holder ? chars.indexOf(i.holder) : -1}))});\n  Save.todo", "i.holder ? chars.indexOf(i.holder) : -1}))});\n  if (json === Save.files[Save.file] && !Save.bad) return; Save.files[Save.file] = json;\n  Save.todo")
+r("  Save.files[Save.file] = JSON.stringify({level:", "  const json = JSON.stringify({level:"); r("i.holder ? chars.indexOf(i.holder) : -1}))});\n  Save.todo", "i.name), weapon:G_.weapon});\n  if (json === Save.files[Save.file] && !Save.bad) return; Save.files[Save.file] = json;\n  Save.todo")
+# all equipment belongs to the save file: the weapon in use is in the hand of whoever you play as
+r("bag:items.map(i => ({name:i.name, holder:i.name)", "bag:items.map(i => i.name)")
+r("const item = {name: def.name, model, holder: null, def, t: 0};", "const item = {name: def.name, model, def, t: 0};")
+r("  const mine = items.find(i => i.holder === player);\n", "")
+r("function showItems(){\n", "function showItems(){\n  const mine = items.find(i => i.name === G_.weapon) || null; for (const c of chars){ const it = c === player ? mine : null; if ((c.held || null) !== (it && it.model)) c.hold(it); }\n")
+r("it.holder && it !== mine ? it.holder.def.name + ' has it' : '', () => useItem(it)", "() => useItem(it)")
+r("const row = (name, note, on, verbs, who, use, i) => {", "const row = (name, note, on, verbs, use, i) => {"); r(" if (who) s.append(mk('small', '', who));\n", "\n")
+r("false, ['Use'], '', () => {", "false, ['Use'], () => {"); r("['Wear', 'Take off'], '', () =>", "['Wear', 'Take off'], () =>")
+cut("function useItem(it){", "let toastT;", "function useItem(it){ G_.weapon = G_.weapon === it.name ? '' : it.name; showItems(); saveGame(); }      // take it in hand, or put it away\n")
+r("const has = [items.find(i => i.holder === player)?.name, G_.worn]", "const has = [G_.weapon, G_.worn]")
+r("  const holding = items.find(i => i.holder === player); B.weapon = holding ? WEAPONS[holding.name] : {};", "  B.weapon = WEAPONS[G_.weapon] || {};")
+r("function placeBag(){                                           // what was in the bag, and in whose hand\n  for (const b of G_.bag){\n    const it = pickups.find(p => p.name === b.name);", "function placeBag(){                                           // what was in the bag\n  for (const n of G_.bag){\n    const it = pickups.find(p => p.name === n);")
+r("    const who = chars[b.holder]; if (who && !items.some(o => o.holder === who)){ it.holder = who; who.hold(it); }\n", "")
+r("  for (const it of items){ it.holder?.hold(null); it.holder = null; it.model.removeFromParent();", "  chars.forEach(c => c.hold(null)); for (const it of items){ it.model.removeFromParent();")
+r("G_.bag = Array.isArray(d.bag) ? d.bag : [];", """const bag = Array.isArray(d.bag) ? d.bag : [], held = bag.filter(b => b?.holder >= 0);
+  G_.bag = bag.map(b => b?.name ?? b); G_.weapon = d.weapon || (held.find(b => b.holder === G_.where?.[0]) || held[0])?.name || ''; if (!G_.bag.includes(G_.weapon)) G_.weapon = '';      // each nutcracker used to hold his own: keep the one you had in hand, or else any
+ """)
+r("party:[], bag:[], scrap:{}", "party:[], bag:[], weapon:'', scrap:{}", 2)
+r("Your nutcrackers can wear one", "You can wear one"); r("patient('Your nutcrackers',", "patient('You',"); r("<small>Yours for good, for all three nutcrackers</small>", "<small>Yours for good</small>")
+r("Your nutcrackers are now level", "You are now level", 2)
 # ---- the board in the post office: who today's letter is for and how far it has come (Godot: _fill_board in orders.gd). Every name and note is a part of its own in the room (town_rooms.py)
 r("function watchParcel(){\n", """let onBoard = '';
 function fillBoard(room){

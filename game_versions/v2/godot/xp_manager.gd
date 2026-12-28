@@ -31,7 +31,7 @@ func _update_counter(bump: bool) -> void:
 
 func _on_level_up(lv: int) -> void:
 	if not Game.in_battle:
-		get_node("../Inventory").show_toast("Level up! Your nutcrackers are now level %d" % lv)
+		get_node("../Inventory").show_toast("Level up! You are now level %d" % lv)
 
 
 var _next := 0.0

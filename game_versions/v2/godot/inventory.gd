@@ -1,8 +1,8 @@
 extends CanvasLayer
-## The bag, shared by the three nutcrackers. On the left stands the one you're controlling, with his health, weapon and keepsake.
+## The bag. Everything in it, in use or not, belongs to you (the save file), whichever nutcracker you play as: they are only costumes.
+## On the left stands the one you're controlling, with your health, weapon and keepsake.
 ## On the right are the sections (SECTIONS). "I" (or Bag in the menu) opens and closes it; Esc also closes it.
-## Equipping a weapon puts it in the hand of the nutcracker you're controlling, in place of the birdhouse; unequipping brings the birdhouse back.
-## Keepsakes (see game_state.gd) are worn by all three together, as they share their level and health.
+## An equipped weapon is in the hand of the nutcracker you're controlling, in place of the birdhouse, and moves along when you switch.
 ## Consumables are used up: you pick one, then who gets it.
 ## Blueprints and materials are only shown here; the Workbench builds and trades with them.
 
@@ -10,7 +10,7 @@ const Kit := preload("res://ui_kit.gd")
 const INK := Color(0.04, 0.15, 0.2)
 const LINE := Color(0.31, 0.84, 1.0)
 
-var items: Array[Dictionary] = []     # {name, scene, holder}: holder = the nutcracker using it, or null
+var items: Array[Dictionary] = []     # the weapons you own: {name, scene}; Game.weapon is the one in use
 var player: Node3D                    # the nutcracker you're controlling
 var panel: PanelContainer
 var list: VBoxContainer
@@ -107,27 +107,22 @@ func toggle() -> void:
 		_refresh()
 
 
-## Put back what was in the bag (and in whose hand) when the game was last saved.
+## Put back what was in the bag when the game was last saved.
 func _restore() -> void:
-	for saved in Game.bag:
+	for saved: String in Game.bag:
 		for p in get_tree().get_nodes_in_group(&"pickups"):
-			if p.item_name == saved.name and not p.is_queued_for_deletion():
-				var item := {"name": p.item_name, "scene": p.item_scene, "holder": null}
-				var who := get_parent().get_node_or_null(NodePath(str(saved.holder))) if saved.holder else null
-				if who:
-					item.holder = who
-					who.equip(p.item_scene)
-				items.append(item)
+			if p.item_name == saved and not p.is_queued_for_deletion():
+				items.append({"name": p.item_name, "scene": p.item_scene})
 				p.queue_free()
 
 
 func _save() -> void:
-	Game.bag = items.map(func(i): return {"name": i.name, "holder": String(i.holder.name) if i.holder else ""})
+	Game.bag = items.map(func(i: Dictionary) -> String: return i.name)
 	Game.save_game()
 
 
 func add_item(item_name: String, scene: PackedScene) -> bool:
-	items.append({"name": item_name, "scene": scene, "holder": null})
+	items.append({"name": item_name, "scene": scene})
 	_refresh()
 	_save()
 	show_toast("%s added to your bag" % item_name)
@@ -144,20 +139,27 @@ func show_toast(text: String, time := 2.0) -> void:
 	_toast_tween.tween_property(toast, "modulate:a", 0.0, 0.4)
 
 
+## Take a weapon in hand, or put it away if it is there already.
 func use_item(item: Dictionary) -> void:
-	if item.holder == player:             # already in his hand: put it away
-		player.unequip()
-		item.holder = null
-	else:
-		if item.holder:                   # another nutcracker has it: take it from him
-			item.holder.unequip()
-		for other in items:               # one hand, one item
-			if other.holder == player:
-				other.holder = null
-		item.holder = player
-		player.equip(item.scene)
+	Game.weapon = "" if Game.weapon == item.name else item.name
 	_refresh()
 	_save()
+
+
+## The weapon in use is in the hand of the nutcracker you play as; the others hold their birdhouses.
+func _arm() -> void:
+	var mine: PackedScene = null
+	for item in items:
+		if item.name == Game.weapon:
+			mine = item.scene
+	for who in get_tree().get_nodes_in_group(&"nutcrackers"):
+		var now: String = who.held.scene_file_path if who.held else ""
+		var want: String = mine.resource_path if mine and who == player else ""
+		if now != want:
+			if want:
+				who.equip(mine)
+			else:
+				who.unequip()
 
 
 const ME := 1 << 9                    ## the render layer only the shown nutcracker is on
@@ -227,6 +229,7 @@ func _mark() -> void:
 
 
 func _refresh() -> void:
+	_arm()
 	for who in get_tree().get_nodes_in_group(&"nutcrackers"):
 		who.show_keepsake()               # before _mark, so the portrait sees it
 	_mark()
@@ -236,10 +239,6 @@ func _refresh() -> void:
 		for c in box.get_children():
 			box.remove_child(c)
 			c.queue_free()
-	var held := ""
-	for item in items:
-		if item.holder and item.holder == player:
-			held = item.name
 	if player:
 		var most: float = Game.my_stats().hp
 		who_is.add_child(_label(player.display_name, 20))
@@ -247,7 +246,7 @@ func _refresh() -> void:
 		who_is.add_child(Kit.toy_bar(Game.hp, most))
 		var s: Dictionary = Game.my_stats()
 		who_is.add_child(_label("Attack %d    Defense %d\nSpeed %d    Luck %d" % [roundi(s.atk), roundi(s.def), roundi(s.spd), roundi(s.luck)], 15))
-		who_is.add_child(_label("Weapon:  %s" % (held if held else "None"), 16))
+		who_is.add_child(_label("Weapon:  %s" % (Game.weapon if Game.weapon else "None"), 16))
 		who_is.add_child(_label("Keepsake:  %s" % (Game.worn if Game.worn else "None"), 16))
 		if Game.mail:
 			who_is.add_child(_label("Letter for:  %s" % Game.mail, 16))
@@ -260,10 +259,7 @@ func _refresh() -> void:
 	match tab:
 		0:
 			for item in items:
-				var note: String = Game.WEAPONS[item.name].note
-				if item.holder and item.holder != player:
-					note += "  - %s has it" % item.holder.display_name
-				_row(item.name, note, "Unequip" if item.holder and item.holder == player else "Equip", use_item.bind(item))
+				_row(item.name, Game.WEAPONS[item.name].note, "Unequip" if item.name == Game.weapon else "Equip", use_item.bind(item))
 		1:
 			for n in Game.keepsakes:
 				_row(n, Game.KEEPSAKES[n].note, "Take off" if n == Game.worn else "Wear", Game.wear.bind(n))
@@ -340,7 +336,7 @@ func _consumables() -> void:
 	back.pressed.connect(_pick.bind(""))
 	head.add_child(back)
 	list.add_child(head)
-	_patient("Your nutcrackers", player.display_name.to_lower().replace(" ", ""), Game.hp, Game.my_stats().hp, {})
+	_patient("You", player.display_name.to_lower().replace(" ", ""), Game.hp, Game.my_stats().hp, {})
 	for t in Game.party_toys():
 		_patient(Game.SPECIES[t.species].name, t.species, t.hp, Game.toy_stats(t).hp, t)
 

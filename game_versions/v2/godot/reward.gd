@@ -37,7 +37,7 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 8)
 	board.add_child(list)
 	var note: String = Game.UPGRADES[upgrade].note
-	for line in [[upgrade + "!", 30], [note[0].to_upper() + note.substr(1), 20], ["Yours for good, for all three nutcrackers", 16]]:
+	for line in [[upgrade + "!", 30], [note[0].to_upper() + note.substr(1), 20], ["Yours for good", 16]]:
 		var l := Kit.label(line[0], line[1])
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		list.add_child(l)

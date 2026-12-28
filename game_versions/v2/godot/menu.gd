@@ -79,11 +79,7 @@ func _show_side() -> void:
 		_side.remove_child(c)
 		c.queue_free()
 	var me: Node3D = get_parent().get_node(get_parent().players[get_parent().active])
-	var held := ""
-	for item in get_node("../Inventory").items:
-		if item.holder == me:
-			held = item.name
-	var has := [held, Game.worn].filter(func(n: String) -> bool: return n != "")
+	var has := [Game.weapon, Game.worn].filter(func(n: String) -> bool: return n != "")
 	_line(me.display_name.to_lower().replace(" ", ""), 96, me.display_name, "Lv %d   Nutcracker" % Game.level, Game.hp, Game.my_stats().hp, ", ".join(has) if has else "Nothing equipped")
 	_side.add_child(Kit.rule())
 	_side.add_child(Kit.label("Your party   %d / %d" % [Game.party.size(), Game.PARTY_MAX], 18))

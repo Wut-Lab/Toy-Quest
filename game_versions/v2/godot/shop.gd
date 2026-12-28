@@ -221,7 +221,7 @@ func _keepsakes() -> void:
 			_row(n, k.note, "In your bag", false, buy_keepsake.bind(n))
 		else:
 			_offer(n, k.note, k.price, buy_keepsake.bind(n))
-	list.add_child(Kit.label("Your nutcrackers can wear one keepsake at a time.", 15))
+	list.add_child(Kit.label("You can wear one keepsake at a time.", 15))
 	panel.reset_size()
 
 

@@ -174,7 +174,8 @@ var xp := 0
 var hp := 30.0
 var toys: Array[Dictionary] = []      # {species, level, xp, hp}
 var party: Array[int] = []            # up to three indexes into toys: the ones that fight beside you
-var bag: Array = []                   # [{name, holder}] - filled in by inventory.gd
+var bag: Array = []                   # the names of the weapons in the bag - filled in by inventory.gd
+var weapon := ""                      # the one in use; it goes to whichever nutcracker you play as
 var keepsakes: Array[String] = []     # the ones you own
 var upgrades: Array[String] = []      # the permanent ones you own
 var parcel := false                   # you carry the parcel that the rat soldiers left behind (see village/orders.gd)
@@ -659,7 +660,7 @@ func add_toy(species: String, lv: int) -> void:
 
 func save_game() -> void:
 	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp})      # they rest up between games
-	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag,
+	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
 			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
 	if text == _written:
 		return
@@ -672,7 +673,7 @@ func save_game() -> void:
 func load_game() -> void:
 	where = []
 	_written = ""
-	level = 1; xp = 0; bag = []; gold = 0; worn = ""; orders = 0
+	level = 1; xp = 0; bag = []; weapon = ""; gold = 0; worn = ""; orders = 0
 	keepsakes.clear()
 	upgrades.clear()
 	parcel = false
@@ -725,11 +726,20 @@ func load_game() -> void:
 			for i in d.get("party", [d.get("partner", -1)]):      # older saves had a single partner
 				if int(i) >= 0 and int(i) < toys.size() and party.size() < PARTY_MAX and not int(i) in party:
 					party.append(int(i))
-			bag = d.get("bag", [])
 			if d.get("where") is Array:
 				where = d.where
 			elif d.get("where") is Dictionary and d.where.has("at"):      # for a day it held all three
 				where = [d.where.active] + d.where.at[int(d.where.active)]
+			weapon = str(d.get("weapon", ""))
+			for i in d.get("bag", []):
+				if i is Dictionary:           # each nutcracker used to hold his own: keep the one you had in hand, or else any
+					if i.holder and (weapon == "" or (where and i.holder == ["Player", "RedPlayer", "BluePlayer"][int(where[0])])):
+						weapon = i.name
+					bag.append(i.name)
+				else:
+					bag.append(str(i))
+			if not weapon in bag:
+				weapon = ""
 			for i in d.get("orbs_taken", []):
 				orbs_taken.append(int(i))
 			for m in d.get("scrap", {}):

@@ -180,10 +180,7 @@ func _set_stage() -> void:
 		for c in box.get_children():
 			box.remove_child(c)
 			c.queue_free()
-	weapon = {}
-	for item in room.get_node("Inventory").items:
-		if item.holder == player:
-			weapon = Game.WEAPONS.get(item.name, {})
+	weapon = Game.WEAPONS.get(Game.weapon, {})
 	me = _fighter(true, "nutcracker", Game.level, player, null, LEADER_AT)
 	me.stats = Game.my_stats()
 	me.hp = ceilf(Game.hp)
@@ -618,7 +615,7 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 				message.text = "You found a blueprint: %s! Build it at the workbench (C)." % Game.SPECIES[s].name
 				await _pause(1.9)
 			if Game.level > before:
-				ups.push_front("Level up! Your nutcrackers are now level %d." % Game.level)
+				ups.push_front("Level up! You are now level %d." % Game.level)
 			for line in ups:
 				Sound.play("level")
 				message.text = line
