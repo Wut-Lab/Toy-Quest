@@ -2,19 +2,22 @@ extends Node3D
 ## The doors of the houses. Come up to one and the action key (E) opens it: he steps out of its way, it swings open and he walks in.
 ## The station's two doors, on the square and on the platform, lead into its waiting room (station_inside.glb) and out again; the
 ## log house on the square has a room of its own too (house_inside.glb), and so do the players' own house and the three homes on the
-## village's east road (homes.py). Every other house is locked. All rooms stand far away in the same world. Light and sky follow
+## village's east road (homes.py), and the post office and the tower on the town square (town_rooms.py). The tower's floors are rooms of
+## their own, joined by stairs: those work like a door without a leaf. Every other house is locked. All rooms stand far away in the same world. Light and sky follow
 ## whoever you are controlling.
 
 const Map := preload("res://village/village_map.gd")
 const Insides := {"station_inside": preload("res://station_inside.glb"), "house_inside": preload("res://house_inside.glb"),
 		"pip_inside": preload("res://pip_inside.glb"), "maple_inside": preload("res://maple_inside.glb"), "figgy_inside": preload("res://figgy_inside.glb"),
-		"ours_inside": preload("res://ours_inside.glb")}
+		"ours_inside": preload("res://ours_inside.glb"), "post_inside": preload("res://post_inside.glb"),
+		"tower1_inside": preload("res://tower1_inside.glb"), "tower2_inside": preload("res://tower2_inside.glb"), "tower3_inside": preload("res://tower3_inside.glb")}
 const Switcher := preload("res://character_switcher.gd")
 
 const INDOORS := 100.0                ## from this x on you are in one of the rooms
 const REACH := 1.4                    ## how near the doorstep you must be
 const OPEN := 1.5                     ## radians the door swings
 const ASIDE := Vector2(0.45, 1.35)    ## where he waits while it swings: to the right, metres from the door
+const STEEP := 0.94                   ## metres the stairs climb for every metre forward
 const PACE := 1.5                     ## m/s while he is guided through
 
 var doors: Array[Dictionary] = []     # {leaf, at, rot, wall, stand, front, top, in, out}: in = the door of the room this one leads to, out = the way back; neither: locked
@@ -70,7 +73,7 @@ func _house_door(d: Dictionary, kit: Node) -> void:
 	house.rotation.y = deg_to_rad(d.rot)
 	add_child(house)
 	var leaf := kit.find_child(d.house, true, false).find_children(d.get("leaf", "*Door"), "Node3D", true, false)[0].duplicate() as Node3D
-	if d.has("leaf"):                     # a door at the back: turned round, it is like any other
+	if d.has("behind"):                   # a door at the back: turned round, it is like any other
 		leaf.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * leaf.transform
 	house.add_child(leaf)
 	doors.append({"leaf": leaf, "at": house.position, "rot": house.rotation.y, "wall": d.wall, "stand": d.stand, "front": d.front,
@@ -142,6 +145,9 @@ func _build_inside(size: Dictionary) -> void:
 		var z: float = size.hz if n == "Front" else -size.hz
 		doors.append({"leaf": _station.find_child(n + "Door", true, false), "at": _station.position + Vector3(0, 0, z), "rot": PI if n == "Front" else 0.0,
 				"wall": 0.12, "stand": 0.95, "front": 0.0, "top": 0.0, "in": "", "out": size.ways[n]})
+	for s: Dictionary in size.get("stairs", []):
+		doors.append({"leaf": null, "at": _station.position + Vector3(s.at[0], 0, s.at[1]), "rot": deg_to_rad(s.rot), "wall": 0.0, "stand": 0.55,
+				"front": 0.0, "top": 0.0, "climb": STEEP * s.up, "off": s.off, "in": s.in, "out": s.out})
 
 
 # ---------- opening ----------
@@ -174,11 +180,24 @@ func _rattle(d: Dictionary) -> void:
 		tw.tween_property(d.leaf, "rotation:y", -to, 0.06)
 
 
+## Whose room you are in; "" outside and in rooms that belong to nobody.
+func home() -> String:
+	return _rooms[_here].size.get("home", "") if _here >= 0 else ""
+
+
+func _words(d: Dictionary) -> String:
+	if d.has("climb"):
+		return "Go upstairs   E" if d.climb > 0.0 else "Go downstairs   E"
+	return "Locked" if locked(d) else "Open door   E"
+
+
 ## A point given from the door's own view: x to its right-hand side, z out of the house.
 func _spot(d: Dictionary, x: float, z: float) -> Vector3:
 	var up := 0.0
 	if d.top > 0.0:
 		up = d.top * clampf((d.front + 0.2 - z) / 0.4, 0.0, 1.0)
+	if d.has("climb"):
+		up = d.climb * maxf(0.0, -z)
 	return d.at + Vector3(x, up, z).rotated(Vector3.UP, d.rot)
 
 
@@ -201,7 +220,7 @@ func _process(_delta: float) -> void:
 		var at := _spot(offer, 0, offer.wall) + Vector3(0, 1.95, 0)
 		if not cam.is_position_behind(at):
 			card.visible = true
-			card.text = "Locked" if locked(offer) else "Open door   E"
+			card.text = _words(offer)
 			card.reset_size()
 			card.position = (cam.unproject_position(at) - Vector2(card.size.x * 0.5, card.size.y)) \
 					.clamp(Vector2(8, 8), get_viewport().get_visible_rect().size - card.size - Vector2(8, 8))
@@ -233,7 +252,9 @@ func _surroundings(indoors: bool) -> void:
 
 func _go(d: Dictionary) -> void:
 	busy = true
-	Sound.play("door")
+	var stairs := d.has("climb")
+	if not stairs:
+		Sound.play("door")
 	var me := player
 	var room := get_parent()
 	me.controlled = false
@@ -242,17 +263,23 @@ func _go(d: Dictionary) -> void:
 	room.set_process_unhandled_input(false)
 	room.card.visible = false
 	var hinge := _spot(d, -0.65, d.wall)
-	if Vector2(me.global_position.x - hinge.x, me.global_position.z - hinge.z).length() < 1.65:
+	if not stairs and Vector2(me.global_position.x - hinge.x, me.global_position.z - hinge.z).length() < 1.65:
 		await _walk(me, d, ASIDE.x, d.wall + ASIDE.y)
 	me.heading = _facing(me, _spot(d, 0, d.wall))
-	await _swing(d, OPEN, 0.55)
-	_fade(1.0, 0.3, 0.55)
-	await _walk(me, d, 0, d.wall - 0.1)
+	if stairs:                            # a few steps, and the next floor fades in
+		_fade(1.0, 0.3, 0.75)
+		await _walk(me, d, 0, -1.2)
+	else:
+		await _swing(d, OPEN, 0.55)
+		_fade(1.0, 0.3, 0.55)
+		await _walk(me, d, 0, d.wall - 0.1)
 	await get_tree().create_timer(0.1).timeout
-	d.leaf.rotation.y = 0.0
+	if not stairs:
+		d.leaf.rotation.y = 0.0
 	var out: Dictionary = doors[doors.find_custom(func(o: Dictionary) -> bool: return o.in == d.out and o.out == d.in)]      # the door he comes out of
-	out.leaf.rotation.y = -OPEN
-	me.global_position = _clear_spot(me, _spot(out, 0.2, out.wall + 1.5), Vector3(sin(out.rot), 0, cos(out.rot)))
+	if not stairs:
+		out.leaf.rotation.y = -OPEN
+	me.global_position = _clear_spot(me, _spot(out, 0.0, out.off) if stairs else _spot(out, 0.2, out.wall + 1.5), Vector3(sin(out.rot), 0, cos(out.rot)))
 	me.heading = out.rot
 	me.global_position.y += 0.03
 	me.velocity = Vector3.ZERO
@@ -263,7 +290,8 @@ func _go(d: Dictionary) -> void:
 	rig.arrive()
 	await get_tree().create_timer(0.1).timeout
 	await _fade(0.0, 0.35, 0.0)
-	_swing(out, 0.0, 0.5)
+	if not stairs:
+		_swing(out, 0.0, 0.5)
 	room.set_process(true)
 	room.set_process_unhandled_input(true)
 	me.controlled = true
@@ -287,7 +315,7 @@ func _facing(me: Node3D, to: Vector3) -> float:
 func _walk(me: CharacterBody3D, d: Dictionary, x: float, z: float) -> void:
 	var a: Vector3 = (me.global_position - d.at).rotated(Vector3.UP, -d.rot)
 	var h0: float = me.heading
-	var h1 := _facing(me, _spot(d, 0, d.wall - 0.3))      # he keeps his eyes on the door
+	var h1 := _facing(me, _spot(d, 0, minf(z, d.wall) - 0.3))      # he keeps his eyes on the door
 	me.puppet_walk = true
 	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tw.tween_method(func(k: float) -> void:

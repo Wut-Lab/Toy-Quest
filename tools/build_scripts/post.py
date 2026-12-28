@@ -66,7 +66,7 @@ KRAFT = mat('ParcelPaper', (.50, .27, .10), 0, .42, 0, .3); w, d, h = .50, .36, 
 k += [box((0, 0, h/2), (.030, d+.016, h+.016), REDP, .006), box((0, 0, h/2), (w+.016, .030, h+.016), REDP, .006)]
 for s in (1, -1): k += [xform(lathe('bow', [(.040, -.013), (.052, -.013), (.052, .013), (.040, .013), (.040, -.013)], REDP, 18), T3((s*.058, 0, h+.040)) @ R3(s*.35, 4, 'Y') @ R3(pi/2, 4, 'X')), xform(box((0, 0, 0), (.095, .024, .008), REDP, .002), T3((s*.060, -.040, h+.012)) @ R3(-s*.6, 4, 'Z'))]
 k += [xform(lathe('knot', ball(.022, 0, 8), REDP, 12), T3((0, 0, h+.022))), box((0, -d/2-.012, h*.48), (.36, .012, .17), FLAP, .004)]
-k += [xform(text(s_, z_, DARK, .004), T3((0, -d/2-.0195, h*.48+q_))) for s_, z_, q_ in (('To:', .050, .042), ('Post Office', .060, -.026))]
+k += [xform(text(s_, z_, DARK, .004), T3((0, -d/2-.0195, h*.48+q_))) for s_, z_, q_ in (('To:', .050, .046), ('Post', .085, -.030))]
 parcel = join('ParcelMesh', k)
 
 # ---- a game of marbles on the ground (for Marbles, friend.py): a chalk ring, six glass marbles and a big shooter

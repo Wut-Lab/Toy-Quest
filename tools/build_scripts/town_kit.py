@@ -1,0 +1,18 @@
+# Puts the post office and the tower (town_houses.py) into home_kit.glb, next to the players' own house, so that both games fetch one file and paints are shared.
+# blender -b --factory-startup --python town_kit.py          (run it after player_house.py or town_houses.py)
+import bpy, os, re
+M = r'C:\BlenderAndAI\assets\models'+'\\'
+for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+def fetch(file, keep):                                     # only that house and what hangs on it
+    had = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=M+file); new = set(bpy.data.objects)-had
+    root = next(o for o in new if o.name.split('.')[0] == keep); mine = {root, *root.children_recursive}
+    for o in new-mine: bpy.data.objects.remove(o)
+for f_, k in (('home_kit.glb', 'house_player'), ('post_office.glb', 'house_post'), ('tower.glb', 'house_tower')): fetch(f_, k)
+base = lambda n: re.sub(r'\.\d{3}$', '', n)
+for o in bpy.data.objects:                                 # the same paint only once
+    for s in o.material_slots: s.material = bpy.data.materials.get(base(s.material.name)) or s.material
+for i in list(bpy.data.images): b = bpy.data.images.get(base(i.name)); b and b is not i and i.user_remap(b)
+bpy.ops.outliner.orphans_purge(do_recursive=True)
+for o in bpy.context.scene.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=M+'home_kit.glb', use_selection=True, export_format='GLB', export_animations=False, export_image_format='AUTO')
+print('GLB', os.path.getsize(M+'home_kit.glb')//1024, 'KB', [o.name for o in bpy.context.scene.objects], len(bpy.data.materials), 'paints', [i.name for i in bpy.data.images])

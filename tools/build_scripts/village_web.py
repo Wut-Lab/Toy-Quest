@@ -689,7 +689,7 @@ class Guard {
 }
 Guard.prototype.turnTo = Mini.prototype.turnTo;
 const RAT = 'Rat Soldier: ', lost = i => G_.soldiers.includes(i), front = () => guards.filter(g => g.i < 2 && !lost(g.i));      // front = the ones who still bar the way
-function dismiss(){ for (const g of guards) g.body.free(); minis = minis.filter(m => !guards.includes(m)); if (guards.includes(sayer)) sayer = null; if (guards.includes(talkTo)) talkTo = null; guards = []; }
+function dismiss(who = guards){ for (const g of who) g.body.free(); minis = minis.filter(m => !who.includes(m)); if (who.includes(sayer)) sayer = null; if (who.includes(talkTo)) talkTo = null; guards = guards.filter(g => !who.includes(g)); }
 function setGuards(){ dismiss(); duel = beatenG = null; leaving = false; const o = VIL.orders; if (!lost(2)){ guards = [0, 1, 2].map(i => new Guard(i === 2 || lost(i) ? o.ends[i] : o.rats[i], i)); minis.push(...guards); } }
 const halt = () => RAT + VIL.orders.halt[halts++ % 2];
 function challenge(g){ duel = {g, t: 1.6}; return RAT + (g.i === 2 ? VIL.orders.last : VIL.orders.duel[G_.soldiers.length]); }      // he says so first; the battle starts a moment later
@@ -706,7 +706,7 @@ function answer(who){                                    // what somebody says w
 function watchGuards(dt){
   warned -= dt; if (!guards.length || G_.inBattle) return; const p = player.root.position, o = VIL.orders;
   if (beatenG) runAway();
-  if (leaving){ if (guards.every(g => !g.path.length)) dismiss(); return; }
+  if (leaving){ const gone = guards.filter(g => !g.path.length); if (gone.length) dismiss(gone); return; }
   const bar = front(), over = bar.length && p.z > o.line && p.x >= VIL.south.x0 && p.x <= 90; if (over) p.z = o.line;      // (the platform reaches a little further than the fence)
   if (duel){ duel.t -= dt; if (duel.t <= 0){ if (duel.g.root.position.distanceTo(p) < 4) fight(); else duel = null; } return; }
   const quiet = warned <= 0 && guards.every(g => !g.talkLeft);
@@ -724,7 +724,7 @@ function duelOver(res, wild){                            // while the screen is 
 }
 function runAway(){
   const o = VIL.orders, g = beatenG; beatenG = null;
-  if (g.i === 2){ guardSays(g, RAT + o.end, 1.8); toast(o.gone); for (const k of guards) k.path = [[k.root.position.x, k.root.position.z + 8.5]]; leaving = true; return; }
+  if (g.i === 2){ guardSays(g, RAT + o.end, 1.8); toast(o.gone); for (const k of guards) k.path = [...k.path.slice(0, -1), VIL.orders.flee[k.i]]; leaving = true; return; }
   guardSays(g, RAT + o.lost[G_.soldiers.length - 1], 2); if (!front().length) toast(o.open); const to = o.ends[g.i], z = g.root.position.z;
   g.path = [...VIL.trail2.filter((q, i) => i % 4 === 0 && q[1] > z + .5 && q[1] < to[1] - 2.5).map(q => [q[0] + (g.i ? .8 : -.8), q[1]]), to];
 }
@@ -737,7 +737,7 @@ r("$('say').textContent = talkTo.def.line; updateTalk();", "{ const said = talkT
 r("showItems(); restock(true); setGate(); showXP(false);", "showItems(); restock(true); setGate(); setGuards(); showXP(false);")
 r("toggleShop, toggleInv, meStats,", "toggleShop, toggleInv, onSecond, answer, stockPath, get guards(){ return guards; }, talkNow(m){ talkTo = m; talk(); return $('say').textContent; }, meStats,")
 # ---- Post's box and the envelope on his hat (post.py)
-r("const EXIT = {", "const POST = {url: LOCAL ? 'post_kit.glb' : '/_blob/f6f00c624ac4ee7f88c69f5bebd6c225'};\nconst EXIT = {")
+r("const EXIT = {", "const POST = {url: LOCAL ? 'post_kit.glb' : '/_blob/d838375431465c316672288465622e02'};\nconst EXIT = {")
 r("KIT, EXIT, STK, KEEPS]", "KIT, EXIT, STK, KEEPS, POST]"); r("+ 4 + CREATURES.length), loadSave()])", "+ 4 + CREATURES.length), load(POST, CHARS.length + PICKUPS.length + MINIS.length + 5 + CREATURES.length), loadSave()])"); r("exit, stk, keeps])", "exit, stk, keeps, post])")
 r("plainAll(keeps.scene);", "plainAll(keeps.scene); plainAll(post.scene);"); r("for (const c of [...stk.scene.children])", "for (const c of [...stk.scene.children, ...post.scene.children])")
 r("    chars = list; found", "    for (const m of minis) if (m.def.hat) m.model.getObjectByName('Head').add(kit.scene.getObjectByName(m.def.hat).clone());      // already in place, so it only has to hang on his head\n    chars = list; found")
@@ -1234,11 +1234,12 @@ function keepTalking(dt){
 }
 function personSays(m, text, time){ m.talk(player); Snd.play('talk'); m.talkLeft = time; m.wait = time + .4; sayer = m; $('say').textContent = text; }
 // The third soldier has a parcel that belongs to Post. It stays behind when they run (G_.parcel = you carry it). Post opens it and gives you what is in it.
-let parcel = null;
+let parcel = null, atOffice = false;                     // atOffice = you were in the post office a moment ago
 const liesThere = () => !G_.parcel && !G_.upgrades.includes(VIL.orders.parcel.upgrade), aboutParcel = before => lost(2) ? VIL.orders.parcel.left : before;      // Post knows more once the soldiers have run
 function watchParcel(){
   parcel.visible = liesThere();
-  if (parcel.visible && lost(2) && !guards.length && player.root.position.distanceTo(parcel.position) < 1.4){ G_.parcel = true; saveGame(); Snd.play('item'); toast(VIL.orders.parcel.got, 4); }
+  if (parcel.visible && lost(2) && !guards.some(g => g.i === 2) && player.root.position.distanceTo(parcel.position) < 1.4){ G_.parcel = true; saveGame(); Snd.play('item'); toast(VIL.orders.parcel.got, 4); }
+  if (doorRun) return; const office = here?.home === 'PostOffice'; if (office && !atOffice && G_.parcel) toast(VIL.orders.parcel.nobody, 4); atOffice = office;      // the label says Post, but he works at the station
 }
 function openParcel(){ const o = VIL.orders, post = minis.find(m => m.def.name === o.from); Reward.show(o.parcel.upgrade, () => { const text = tell(post, o.parcel.bye); personSays(post, text, lineLeft + .3); }); }
 // The big moment when you earn a permanent upgrade: the game stands still, the thing turns in front of the camera and a card tells what it does. It is yours once you close the card.
@@ -1374,11 +1375,18 @@ r("const EXIT = {url: LOCAL ? 'exit_door.glb' : '/_blob/1fa6e64ad1a419469dec130a
 r("CREATURES, KIT, EXIT, STK, KEEPS, POST, WAITING, HOME, SKATES]", "CREATURES, KIT, HOUSE, STK, KEEPS, POST, WAITING, HOME, SKATES]"); r("load(EXIT, ", "load(HOUSE, "); r("kit, exit, stk, keeps, post, wait_, home_, skates])", "kit, house, stk, keeps, post, wait_, home_, skates])")
 r("[...stk.scene.children, ...post.scene.children]", "[...stk.scene.children, ...post.scene.children, ...house.scene.children]"); r("plainAll(home_.scene);", "plainAll(home_.scene); plainAll(house.scene);")
 r("placeExit(exit); placeInside(wait_, VIL.rooms[0]); placeInside(home_, VIL.rooms[1]);", "for (const [g, m] of [[wait_, 'station'], [home_, 'house']]) placeInside(g, VIL.rooms.find(q => q.model === m + '_inside'));")
-r("TALK.label = 'Open door';", "TALK.label = locked(doorTo) ? 'Locked' : 'Open door';"); r("doorTo ? 'Open' : player.seat", "doorTo ? locked(doorTo) ? 'Locked' : 'Open' : player.seat"); r("Open:'Open the door', ", "Open:'Open the door', Locked:'This door is locked', ")
+r("TALK.label = 'Open door';", "TALK.label = doorWords(doorTo);"); r("doorTo ? 'Open' : player.seat", "doorTo ? doorTo.climb ? 'Stairs' : locked(doorTo) ? 'Locked' : 'Open' : player.seat"); r("Open:'Open the door', ", "Open:'Open the door', Stairs:'Take the stairs', Locked:'This door is locked', ")
 r("z:c.root.position.z, h:c.heading}))}));", "z:c.root.position.z, h:c.heading, seat:SEATS.indexOf(c.seat)}))}));")
 r("if (chars[i] && c){ chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } });", "if (chars[i] && c){ hopOff(chars[i]); if (SEATS[c.seat]) seatAt(chars[i], SEATS[c.seat]); else { chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } } });")
 r("active = s && chars[s.active] ? s.active : 0;", "if (s && chars[s.active]) active = s.active;")
-for _k, _id in {'ours':'be24f33dba0b3a3e11bfc4538a04e027', 'house':'cba881a957ea4f3a752a1541aecf8ec1'}.items(): r('@'+_k+'@', _id)
+for _k, _id in {'ours':'be24f33dba0b3a3e11bfc4538a04e027', 'house':'151f88c0b1992aac9620f70b448521fc'}.items(): r('@'+_k+'@', _id)
+# ---- the town square at the end of Station Lane South: a region of its own, wider than the path; the third rat soldier guards the road into it
+r("p.x < VIL.south.x1 && p.z > VIL.south.z0;", "p.x < VIL.south.x1 && p.z > VIL.south.z0 || p.x > VIL.town.x0 && p.x < VIL.town.x1 && p.z > VIL.town.z0;")
+r("c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))];", "c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))], w = VIL.town, d_ = [Math.max(w.x0+r, Math.min(w.x1-r, x)), Math.max(w.z0+r, Math.min(w.z1-r, z))];")
+r("for (const o of [a, b, c]){", "for (const o of [a, b, c, d_]){")
+r("  if (duel){ duel.t -= dt; if (duel.t <= 0)", "  const past = p.x < INDOORS && p.z > o.line2; if (past) p.z = o.line2;\n  if (duel){ duel.t -= dt; if (duel.t <= 0)")
+r("!bar.length && quiet && guards[2]", "!bar.length && quiet && (past || guards[2]"); r("distanceTo(p) < 3.2){ warned = 12;", "distanceTo(p) < 3.2)){ warned = 12;")
+for _k, _id in {'postin':'29b05b27feb118c31506270331d5b91c', 'tower1':'74762e6084cfb4e19f3c580100cb7d47', 'tower2':'5d767227f086bd1a3b000de0249d65b1', 'tower3':'ef5d746b3162aec6c8084f1179230bde'}.items(): r('@'+_k+'@', _id)
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re
@@ -1394,7 +1402,7 @@ _s.copy(r'C:\BlenderAndAI\assets\models\paper_dove.glb', V2+r'\paper_dove.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\tin_cannon.glb', V2+r'\tin_cannon.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\station_inside.glb', V2+r'\station_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\house_inside.glb', V2+r'\house_inside.glb')
-for _k in ('pip', 'maple', 'figgy', 'ours'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
+for _k in ('pip', 'maple', 'figgy', 'ours', 'post', 'tower1', 'tower2', 'tower3'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\block_golem.glb', V2+r'\block_golem.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\friend.glb', V2+r'\friend.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\post_kit.glb', V2+r'\post_kit.glb')

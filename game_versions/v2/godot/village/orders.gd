@@ -25,6 +25,7 @@ var _fighting: Node3D                 # the soldier you are fighting, and his st
 var _foe: Node3D
 var _beaten: Node3D                   # just lost; has yet to say something and run
 var _leaving := false                 # all three are running into the trees
+var _at_office := false               # you were in the post office a moment ago
 var _speaker: Node3D                  # who is telling you something in several lines, and the seconds left for this one (E = go on)
 var _lines: Array = []
 var _line_left := 0.0
@@ -175,11 +176,18 @@ func _about_parcel(before: String) -> String:
 func _watch_parcel() -> void:
 	parcel.visible = _lies_there()
 	var p: Node3D = _room().get_node(_room().players[_room().active])
-	if parcel.visible and 2 in Game.soldiers and guards.is_empty() and p.global_position.distance_to(parcel.global_position) < REACH:
+	if parcel.visible and 2 in Game.soldiers and not guards.any(func(g): return g.index == 2) and p.global_position.distance_to(parcel.global_position) < REACH:
 		Game.parcel = true
 		Game.save_game()
 		Sound.play("item")
 		_room().get_node("Inventory").show_toast(Map.data.orders.parcel.got, 4.0)
+	var doors: Node = _room().get_node("Doors")
+	if doors.busy:
+		return
+	var at_office: bool = doors.home() == "PostOffice"      # the label says Post, but he works at the station
+	if at_office and not _at_office and Game.parcel:
+		_room().get_node("Inventory").show_toast(Map.data.orders.parcel.nobody, 4.0)
+	_at_office = at_office
 
 
 ## Post has opened it: the big moment, and then he asks for your help with his rounds.
@@ -246,8 +254,8 @@ func _physics_process(delta: float) -> void:
 	if _beaten:
 		_run_away()
 	if _leaving:
-		if guards.all(func(g): return g.way.is_empty()):
-			dismiss()
+		for g in guards.filter(func(k): return k.way.is_empty()):
+			_dismiss(g)
 		return
 	var p: Node3D = _room().get_node(_room().players[_room().active])
 	var o: Dictionary = Map.data.orders
@@ -256,6 +264,9 @@ func _physics_process(delta: float) -> void:
 	var over: bool = bar and p.global_position.z > o.line and p.global_position.x >= s.x0 and p.global_position.x <= 90.0      # (the platform reaches a little further than the fence)
 	if over:
 		p.global_position.z = o.line
+	var past: bool = p.global_position.x < 100.0 and p.global_position.z > o.line2      # the third one guards the road into the town
+	if past:
+		p.global_position.z = o.line2
 	if _next:
 		_until -= delta
 		if _until <= 0.0:
@@ -271,7 +282,7 @@ func _physics_process(delta: float) -> void:
 		if _quiet() and near.global_position.distance_to(p.global_position) < 3.0:
 			_warned = 5.0
 			_say(near, _halt() if Game.orders == 0 else SAYS + ("Is that a letter?" if Game.orders == 1 else _challenge(near)))
-	elif bar.is_empty() and _quiet() and guards[2].global_position.distance_to(p.global_position) < 3.2:
+	elif bar.is_empty() and _quiet() and (past or guards[2].global_position.distance_to(p.global_position) < 3.2):
 		_warned = 12.0
 		_say(guards[2], SAYS + o.stop)
 
@@ -328,7 +339,9 @@ func _run_away() -> void:
 		_say(g, SAYS + o.end, 2.6)
 		toast.show_toast(o.gone, 4.0)
 		for k in guards:
-			k.run([k.global_position + Vector3(0, 0, 8.5)] as Array[Vector3])
+			var rest: Array[Vector3] = k.way.slice(0, -1)      # whoever is still on his way here stays on the path first
+			rest.append(Vector3(o.flee[k.index][0], 0, o.flee[k.index][1]))
+			k.run(rest)
 		_leaving = true
 		return
 	_say(g, SAYS + o.lost[Game.soldiers.size() - 1], 2.0)
@@ -344,8 +357,7 @@ func _run_away() -> void:
 	g.run(way)
 
 
-func dismiss() -> void:
-	for g in guards:
-		_room().get_node("Talk").forget(g)
-		g.queue_free()
-	guards.clear()
+func _dismiss(g: Node3D) -> void:
+	_room().get_node("Talk").forget(g)
+	guards.erase(g)
+	g.queue_free()

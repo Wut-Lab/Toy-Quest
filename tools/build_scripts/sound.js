@@ -66,6 +66,7 @@ const Snd = {
   place(p){                                              // the borders have some give, so it doesn't flip back and forth; every room has one of its own
     const w = roomAt(p.x); if (w) return w.tune;
     const give = this.now === 'path' ? 1.5 : -1.5, st = VIL.arenas.at(-1).from;
+    if (p.z > VIL.town.z0 + 3 + give) return 'town';
     if (p.x > VIL.end - give && p.x < st + give || p.x > st && p.z > VIL.south.z0 - give) return 'path';
     return p.x < st - 10 ? 'town' : 'station';
   },

@@ -78,10 +78,16 @@ static func clear(a: Vector3, b: Vector3, gap: float) -> bool:
 	return true
 
 
-## Is this on the second path, the one that leaves the station's square?
+## Is this on the second path, the one that leaves the station's square, or in the town it leads to?
 static func on_second(p: Vector3) -> bool:
 	var s: Dictionary = data.south
-	return p.x > s.x0 and p.x < s.x1 and p.z > s.z0
+	return p.x > s.x0 and p.x < s.x1 and p.z > s.z0 or in_town(p)
+
+
+## Is this the town square at the end of it?
+static func in_town(p: Vector3) -> bool:
+	var t: Dictionary = data.town
+	return p.x > t.x0 and p.x < t.x1 and p.z > t.z0
 
 
 ## How far is this from the middle of the nearest path?

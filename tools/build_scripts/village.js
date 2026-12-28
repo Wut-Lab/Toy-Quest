@@ -29,7 +29,7 @@ function buildVillage(gltf){
     for (const p of places) (cells[Math.floor(p[0]/size)+','+Math.floor(p[1]/size)] ??= []).push(p);
     const leaves = kit.getObjectByName(kind).children.filter(o => /Door$/.test(o.name)), leaf = leaves[0], isLeaf = o => { for (; o; o = o.parent) if (leaves.includes(o)) return true; return false; };
     for (const d of DOORS) if (d.house === kind){           // the doors swing, so they are not part of the batches; one at the back is turned round, so that it is like any other
-      const g = new THREE.Group(); g.position.set(d.x, 0, d.z); g.rotation.y = d.rot; const name = d.leaf; d.leaf = (name ? leaves.find(o => o.name === name) : leaf).clone(true); if (name){ d.leaf.position.x *= -1; d.leaf.position.z *= -1; d.leaf.rotation.set(0, 0, 0); } d.leaf.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; finish(o.material); } }); g.add(d.leaf); scene.add(g);
+      const g = new THREE.Group(); g.position.set(d.x, 0, d.z); g.rotation.y = d.rot; const name = d.leaf; d.leaf = (name ? leaves.find(o => o.name === name) : leaf).clone(true); if (d.behind){ d.leaf.position.x *= -1; d.leaf.position.z *= -1; d.leaf.rotation.set(0, 0, 0); } d.leaf.traverse(o => { if (o.isMesh){ o.castShadow = o.receiveShadow = true; finish(o.material); } }); g.add(d.leaf); scene.add(g);
     }
     kit.getObjectByName(kind).traverse(o => {
       if (!o.isMesh || leaf && isLeaf(o)) return; finish(o.material); const glow = /Flame|Glass/.test(o.name + o.parent.name);

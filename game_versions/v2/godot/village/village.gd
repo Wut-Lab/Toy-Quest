@@ -211,8 +211,13 @@ func _solids() -> void:
 	for e in [[h - 1.0, south.x0], [south.x1, far + 1.0]]:
 		_box(body, (e[0] + e[1]) / 2, lane + 0.5, (e[1] - e[0]) / 2, 0.5, -1.0, 9.0)
 	for x in [south.x0 - 0.5, south.x1 + 0.5]:
-		_box(body, x, (lane + south.z1) / 2, 0.5, (south.z1 - lane) / 2 + 1, -1.0, 9.0)
-	_box(body, (south.x0 + south.x1) / 2, south.z1 + 0.5, (south.x1 - south.x0) / 2 + 1, 0.5, -1.0, 9.0)
+		_box(body, x, (lane + Map.data.town.z0) / 2, 0.5, (Map.data.town.z0 - lane) / 2, -1.0, 9.0)
+	var town: Dictionary = Map.data.town        # and it ends in the town square, which is wider
+	for e in [[town.x0, south.x0], [south.x1, town.x1]]:
+		_box(body, (e[0] + e[1]) / 2, town.z0 - 0.5, (e[1] - e[0]) / 2, 0.5, -1.0, 9.0)
+	for x in [town.x0 - 0.5, town.x1 + 0.5]:
+		_box(body, x, (town.z0 + town.z1) / 2, 0.5, (town.z1 - town.z0) / 2 + 1, -1.0, 9.0)
+	_box(body, (town.x0 + town.x1) / 2, town.z1 + 0.5, (town.x1 - town.x0) / 2 + 1, 0.5, -1.0, 9.0)
 	for s in [-1, 1]:
 		_box(body, 0, s * (h + 0.5), h + 1, 0.5, -1.0, 9.0)
 		_box(body, h + 0.5, s * (lane + h + 1) / 2, 0.5, (h + 1 - lane) / 2, -1.0, 9.0)

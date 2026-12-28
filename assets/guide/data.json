@@ -965,7 +965,7 @@
    "Retreat! Wait for me!"
   ],
   "open": "The path is open!",
-  "stop": "Halt! Nobody gets into these trees. And hands off that parcel!",
+  "stop": "Halt! Nobody gets past me. And hands off that parcel!",
   "last": "So you got past my two pals. Well, this parcel stays with us! En garde!",
   "brings": [
    [
@@ -987,11 +987,12 @@
     0.85,
     0.1
    ],
-   "got": "You picked up a parcel. The label says \"To: Post Office\".",
+   "got": "You picked up a parcel. The label says \"To: Post\".",
+   "nobody": "Nobody is here. Post works on the station platform.",
    "upgrade": "Roller Skates",
    "lost": "One more thing. A parcel of mine never got here. It was coming up Station Lane South. Keep an eye out for it!",
    "ask": "Any sign of my parcel? It got lost somewhere on Station Lane South.",
-   "left": "The rat soldiers ran off? Then my parcel must still be at the tree line!",
+   "left": "The rat soldiers ran off? Then my parcel must still be lying there, at the end of Station Lane South!",
    "here": "Wait... is that a parcel you've got there?",
    "gift": [
     "My missing parcel! So the rat soldiers had it all along.",
@@ -1083,6 +1084,21 @@
   "steps": [
    89.5,
    4.3
+  ],
+  "line2": 50.25,
+  "flee": [
+   [
+    69.43,
+    54.5
+   ],
+   [
+    69.43,
+    55.4
+   ],
+   [
+    69.43,
+    56.3
+   ]
   ],
   "ends": [
    [
