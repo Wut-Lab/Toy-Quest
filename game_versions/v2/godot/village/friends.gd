@@ -41,7 +41,7 @@ func _start() -> void:
 		_who = null
 		return
 	_foe = b._wild(_who.duel.species)
-	_foe.second = true
+	_foe.path = 1
 	_foe.brings = _who.duel.brings
 	_foe.picks = _who.duel.picks
 	_foe.position = _who.global_position

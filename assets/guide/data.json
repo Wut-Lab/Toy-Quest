@@ -593,16 +593,23 @@
   "charm": "Charm"
  },
  "strong": 1.25,
- "first": [
-  "windup_rat",
-  "train",
-  "bear",
-  "fairy"
- ],
- "second": [
-  "dove",
-  "goose",
-  "fairy"
+ "paths": [
+  [
+   "windup_rat",
+   "train",
+   "bear",
+   "fairy"
+  ],
+  [
+   "dove",
+   "goose",
+   "fairy"
+  ],
+  [
+   "dove",
+   "goose",
+   "fairy"
+  ]
  ],
  "tickets": {
   "Common": 6,
@@ -1033,6 +1040,33 @@
     324.2,
     2.1
    ]
+  },
+  {
+   "name": "Cotton",
+   "color": "red",
+   "size": 1.0,
+   "face": 90.0,
+   "loop": 1.0,
+   "route": [
+    [
+     66.73,
+     71.0
+    ],
+    [
+     84.93,
+     71.0
+    ],
+    [
+     84.93,
+     83.0
+    ],
+    [
+     66.73,
+     83.0
+    ]
+   ],
+   "line": "Notice anything? It's my hair! Real cotton. One hundred strokes with the brush, every single morning.",
+   "home": "station"
   },
   {
    "name": "Rook",

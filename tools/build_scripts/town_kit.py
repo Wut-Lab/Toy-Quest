@@ -9,6 +9,15 @@ def fetch(file, keep):                                     # only that house and
     for o in new-mine: bpy.data.objects.remove(o)
     bpy.ops.outliner.orphans_purge(do_recursive=True)      # the old kit also holds older pictures of the pieces that are fetched anew
 for f_, k in (('home_kit.glb', 'house_player'), ('post_office.glb', 'house_post'), ('tower.glb', 'house_tower'), ('clock_tower.glb', 'house_clock'), ('clock_bridge.glb', 'house_bridge'), ('shop.glb', 'house_shop'), ('castle_tower.glb', 'house_castle'), ('pass_bar.glb', 'house_bar'), ('pair_house_1.glb', 'house_pair1'), ('pair_house_2.glb', 'house_pair2'), ('pair_house_3.glb', 'house_pair3'), ('pair_house_4.glb', 'house_pair4'), ('tall_house.glb', 'house_tall'), ('house_numbers.glb', 'house_numbers'), ('market.glb', 'house_market'), ('clock_shop.glb', 'house_mender'), ('mountains.glb', 'rock_round'), ('mountains.glb', 'rock_tall'), ('mountains.glb', 'mountain'), ('mountains.glb', 'rock_snow'), ('mountains.glb', 'tree_snow'), ('mountains.glb', 'snow')): fetch(f_, k)
+# the lamps of the clock bridge: the village's own, without its round foot, as they are built into the posts (LC in layout.py = where it is cut)
+import bmesh
+from mathutils import Vector
+fetch(r'..\..\game_versions\v2\godot\village\village_kit.glb', 'streetlight'); lamp_ = next(o for o in bpy.data.objects if o.name.split('.')[0] == 'streetlight'); lamp_.name = 'bridge_lamp'; LC = .62
+for o in lamp_.children_recursive:
+    if o.type != 'MESH': continue
+    b_ = bmesh.new(); b_.from_mesh(o.data); inv = o.matrix_world.inverted(); at = inv @ Vector((0, 0, LC)); up = (o.matrix_world.to_3x3().transposed() @ Vector((0, 0, 1))).normalized()
+    if 'Post' in o.name: bmesh.ops.bisect_plane(b_, geom=b_.verts[:]+b_.edges[:]+b_.faces[:], plane_co=at, plane_no=up, clear_inner=True)
+    b_.to_mesh(o.data); b_.free(); o.location.z -= LC
 base = lambda n: re.sub(r'\.\d{3}$', '', n)
 for o in bpy.data.objects:                                 # the same paint only once
     for s in o.material_slots: s.material = bpy.data.materials.get(base(s.material.name)) or s.material

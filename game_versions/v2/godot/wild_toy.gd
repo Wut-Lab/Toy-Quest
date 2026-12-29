@@ -18,7 +18,7 @@ var calm := 2.0                       # seconds before it will chase or start a 
 var partner: Node3D                   # the soldier across the path; they turn round together
 var turns := 0                        # how often it has reached an end of its patrol
 var _chasing := false
-var second := false                   # it lives on the second path
+var path := 0                         # which path it lives on, see Game.PATHS
 var _asleep := false                  # too far from the camera to matter
 var frozen := false                   # the battle is moving it
 
@@ -161,6 +161,6 @@ func _pick_target() -> void:
 		var a := randf_range(-PI, PI)
 		var d := randf_range(1.0, 5.0)
 		target = here + Vector3(sin(a) * d, 0.0, cos(a) * d)
-		if target.x > 28.0 and (target.x < 70.0 or target.z > Map.data.orders.clear) and Map.off_path(target.x, target.z) < most and _clear(here, target):
+		if Map.for_toys(target.x, target.z) and Map.off_path(target.x, target.z) < most and _clear(here, target):
 			return
 	target = here

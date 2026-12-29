@@ -16,8 +16,7 @@ const STAGE := preload("res://village/village.gd").STAGE      ## where battles a
 const LEADER_AT := Vector3(1.4, 0, 0)
 const TOYS_AT: Array[Vector3] = [Vector3(1.0, 0, 0.8), Vector3(1.0, 0, -0.85), Vector3(2.35, 0, 0.6)]  ## mirrored for your side
 const PARTY_ALL := 4                  ## the most fighters on one side: a leader and three toys
-const WILD_TOYS := 6                  ## how many toys roam the path at a time
-const SECOND_TOYS := 5                ## and the second path
+const WILD_TOYS: Array[int] = [6, 5, 6]      ## how many toys roam each path at a time (see Game.PATHS)
 const BOX_KEEP := 0.7
 
 ## A fighter is a Dictionary: {mine, leader, species, name, level, stats, hp, node, body, toy, at, top, card}
@@ -43,8 +42,7 @@ var fade: ColorRect
 var arena: Node3D                     # the battle screen in use
 var _hidden: Array[Node] = []
 var _waiting := false
-var _been_out := false                # someone has been out on the path since it was last filled
-var _been_south := false              # and on the second path
+var _been: Array[bool] = [false, false, false]      # someone has been out on that path since it was last filled
 
 
 func _ready() -> void:
@@ -70,23 +68,20 @@ func current_player() -> Node3D:
 
 # ---------- wild toys ----------
 
-## Fill both paths with new toys, drawn by rarity.
+## Fill all paths with new toys, drawn by rarity.
 func load_path() -> void:
-	_stock(false)
-	_stock(true)
+	for i in WILD_TOYS.size():
+		_stock(i)
 
 
-func _stock(second: bool) -> void:
-	if second:
-		_been_south = false
-	else:
-		_been_out = false
+func _stock(path: int) -> void:
+	_been[path] = false
 	for w in get_tree().get_nodes_in_group(&"wild"):
-		if w.second == second:
+		if w.path == path:
 			w.remove_from_group(&"wild")
 			w.queue_free()
-	for i in (SECOND_TOYS if second else WILD_TOYS):
-		_spawn(Game.roll_wild(second), second)
+	for i in WILD_TOYS[path]:
+		_spawn(Game.roll_wild(path), path)
 
 
 func _wild(species: String) -> Node3D:
@@ -95,12 +90,12 @@ func _wild(species: String) -> Node3D:
 	return w
 
 
-func _spawn(species: String, second := false) -> void:
+func _spawn(species: String, path := 0) -> void:
 	var w := _wild(species)
-	w.second = second
+	w.path = path
 	var p := Vector3.ZERO
 	for i in 300:
-		p = Wild.Map.path_spot(BOX_KEEP, second)
+		p = Wild.Map.path_spot(BOX_KEEP, path)
 		var ok := true
 		for n in get_tree().get_nodes_in_group(&"nutcrackers") + get_tree().get_nodes_in_group(&"wild") + get_tree().get_nodes_in_group(&"minis"):
 			var gap := 6.0 if n == current_player() else 2.5
@@ -117,15 +112,19 @@ func _physics_process(_delta: float) -> void:
 		return
 	var at := current_player().global_position
 	var x := at.x
+	if Wild.Map.on_ridge_road(at):
+		_been[2] = true
+	elif _been[2] and x > 75.0:
+		_stock(2)                         # across the square, or indoors
 	if Wild.Map.on_second(at):
-		_been_south = true
-	elif _been_south and (x < 62.0 or x > 200.0):
-		_stock(true)                      # far enough from the station, or indoors
+		_been[1] = true
+	elif _been[1] and (x < 62.0 or x > 200.0):
+		_stock(1)                         # far enough from the station, or indoors
 	var on_path: bool = x > Wild.Map.data.end and x < Wild.Map.data.east[0] + 5.0
 	if on_path:
-		_been_out = true
-	elif _been_out and (x < 14.0 or x > 200.0):
-		_stock(false)
+		_been[0] = true
+	elif _been[0] and (x < 14.0 or x > 200.0):
+		_stock(0)
 
 
 # ---------- the battle ----------

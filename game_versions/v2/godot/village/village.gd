@@ -9,7 +9,7 @@ const Pointer := preload("res://village/pointer.gd")
 const Map := preload("res://village/village_map.gd")
 const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
 const SCENERY := 4                    ## render layer of whatever casts shadows by lamplight
-const FLAT := ["track", "kerb", "platform", "marble_ring", "mountain", "snow"]    ## too low, or too far away, to need shadows of their own
+const FLAT := ["track", "kerb", "platform", "marble_ring", "mountain", "snow", "ridge"]    ## too low, or too far away, to need shadows of their own
 const CELL := 24.0                    ## batches cover this many metres, so unseen parts can be skipped
 const MINI_SCALE := 7.6               ## denizens stand about 1.5 m tall
 const MINIS := {
@@ -229,7 +229,7 @@ func _solids() -> void:
 	add_child(body)
 	add_child(tall)
 	for b in Map.data.boxes:
-		_box(tall if b[4] == 6 else body, b[0], b[1], b[2], b[3], 0.0, b[4])
+		_box(tall if b[4] >= 6 else body, b[0], b[1], b[2], b[3], 0.0, b[4])
 	var h: float = Map.data.half
 	var far: float = Map.data.east[0]     # the path runs on to here, in a lane this wide to each side
 	var lane: float = Map.data.east[1]
@@ -246,7 +246,13 @@ func _solids() -> void:
 	var town: Dictionary = Map.data.town        # and it ends in the town square, which is wider
 	for e in [[town.x0, south.x0], [south.x1, town.x1]]:
 		_box(body, (e[0] + e[1]) / 2, town.z0 - 0.5, (e[1] - e[0]) / 2, 0.5, -1.0, 9.0)
-	_box(body, town.x0 - 0.5, (town.z0 + town.z1) / 2, 0.5, (town.z1 - town.z0) / 2 + 1, -1.0, 9.0)
+	var lanes: Array = Map.data.lanes.values()  # two more paths lead out of its west side, one north of the other: each is [x0, x1, z0, z1]
+	for w: Array in lanes:
+		for z in [w[2] - 0.5, w[3] + 0.5]:
+			_box(body, (w[0] + town.x0) / 2, z, (town.x0 - w[0]) / 2, 0.5, -1.0, 9.0)
+		_box(body, w[0] - 0.5, (w[2] + w[3]) / 2, 0.5, (w[3] - w[2]) / 2 + 1, -1.0, 9.0)
+	var south_of: float = lanes[-1][3]
+	_box(body, town.x0 - 0.5, (south_of + town.z1) / 2, 0.5, (town.z1 - south_of) / 2 + 1, -1.0, 9.0)
 	var b: Dictionary = Map.data.bridge          # on the east side the clock bridge leads out: reg = [x0, x1, z0, z1]
 	for e in [[town.z0 - 1, b.reg[2]], [b.reg[3], town.z1 + 1]]:
 		_box(body, town.x1 + 0.5, (e[0] + e[1]) / 2, 0.5, (e[1] - e[0]) / 2, -1.0, 9.0)
@@ -311,6 +317,7 @@ func _denizen(n: Dictionary, kit: Node) -> void:
 	m.walk_speed = 0.3 * k
 	for p in n.route:
 		m.route.append(Vector3(p[0], 0, p[1]))
+	m.loop = n.has("loop")
 	m.face = deg_to_rad(n.face)
 	m.pinned = n.has("pin")
 	m.position = m.route[0] + Vector3(0, (0.0 if m.pinned else 0.08) + n.get("y", 0.0), 0)

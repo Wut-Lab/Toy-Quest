@@ -317,7 +317,7 @@ func _say(g: Node3D, text: String, time := 3.0) -> void:
 func _fight(g: Node3D) -> void:
 	var b: Node = _room().get_node("Battle")
 	_foe = b._wild("rat")
-	_foe.second = true
+	_foe.path = 1
 	_foe.brings = Map.data.orders.brings[g.index]
 	_foe.picks = Map.data.orders.picks[g.index]
 	_foe.position = g.global_position

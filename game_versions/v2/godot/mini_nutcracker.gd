@@ -17,6 +17,7 @@ var block := {}                       # somebody who bars the way until he is he
 var lessons: Array = []               # somebody with lessons to give opens a menu instead (see lessons.gd)
 var card_up := 0.0                    # how much higher its cards sit (for a tall hat)
 var route: Array[Vector3] = []        # its path, walked to and fro; a single point = it stands there
+var loop := false                     # walks round and round instead
 var roam: Array = []                  # wanders freely inside these borders: x and z from, x and z to
 var pinned := false                   # never leaves its place, not even to fall (it stands behind a counter)
 var face := 0.0                       # which way it looks while standing at its house
@@ -113,6 +114,9 @@ func _physics_process(delta: float) -> void:
 	_stuck = _stuck + delta if speed > 0.0 and before.distance_to(global_position) < speed * delta * 0.4 else 0.0
 	if _stuck > 0.4:
 		_stuck = 0.0
+		if loop:                          # somebody is in the way: back to the last corner, and round the other way
+			_way = -_way
+			_leg = posmod(_leg + _way, route.size())
 		_pick_target()
 	model.rotation.y = heading
 	if anim.current_animation != "Chomp":
@@ -136,6 +140,11 @@ func _pick_target() -> void:
 			wait = 3.0                    # at its place; otherwise it walks there
 		return
 	if route:
+		if loop:                          # after a chat it goes on to the same corner
+			if Vector2(route[_leg].x - here.x, route[_leg].z - here.z).length() < 0.2:
+				_leg = posmod(_leg + _way, route.size())
+			target = route[_leg]
+			return
 		if _leg + _way < 0 or _leg + _way >= route.size():
 			_way = -_way
 		_leg += _way

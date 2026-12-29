@@ -722,13 +722,12 @@ func toggle_party(i: int) -> void:
 
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
-## Who lives on the first path and on the second.
-const FIRST_PATH: Array[String] = ["windup_rat", "train", "bear", "fairy"]
-const SECOND_PATH: Array[String] = ["dove", "goose", "fairy"]
+## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road.
+const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"]]
 
-func roll_wild(second := false) -> String:
+func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []
-	for s in (SECOND_PATH if second else FIRST_PATH):
+	for s: String in PATHS[path]:
 		for i in TICKETS.get(SPECIES[s].get("rarity", ""), 0):
 			draw.append(s)
 	return draw.pick_random()

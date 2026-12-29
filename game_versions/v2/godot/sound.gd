@@ -150,6 +150,8 @@ func _place(at: Vector3) -> String:
 			return room.tune
 	var give := 1.5 if now == "path" else -1.5
 	var station: float = map.arenas[-1].from
+	if at.z > map.lanes.woods[2] - 1.0 and at.x < (47.0 if at.z < map.lanes.woods[3] else 36.0) + give:
+		return "path"                     # the two paths that lead out of the town
 	if at.z > map.town.z0 + 3.0 + give:
 		return "town"
 	if (at.x > map.end - give and at.x < station + give) or (at.x > station and at.z > map.south.z0 - give):

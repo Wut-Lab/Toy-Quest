@@ -32,7 +32,7 @@ static func camera_room(from: Vector3, way: Vector3, most: float) -> float:
 	for b in boxes:
 		var hx: float = b[2] + 0.25
 		var hz: float = b[3] + 0.25
-		if absf(end.x - b[0]) < hx and absf(end.z - b[1]) < hz and end.y < b[4] + 0.15 and b[4] != 6:
+		if absf(end.x - b[0]) < hx and absf(end.z - b[1]) < hz and end.y < b[4] + 0.15 and b[4] < 6:
 			var into := 0.0
 			if absf(way.x) > 0.0001:
 				into = maxf(into, (b[0] - signf(way.x) * hx - from.x) / way.x)
@@ -84,27 +84,40 @@ static func on_second(p: Vector3) -> bool:
 	return p.x > s.x0 and p.x < s.x1 and p.z > s.z0 or in_town(p)
 
 
-## Is this in Minute City, the town at the end of it (or on its bridge, or on the road beyond)?
+## Is this in Minute City, the town at the end of it (or on its bridge, the road beyond, or one of the paths that lead out of it)?
 static func in_town(p: Vector3) -> bool:
 	var t: Dictionary = data.town
-	return p.x > t.x0 and p.x < t.x1 and p.z > t.z0 or [data.bridge.reg, data.bridge.pass].any(func(b: Array) -> bool:
+	return p.x > t.x0 and p.x < t.x1 and p.z > t.z0 or [data.bridge.reg, data.bridge.pass, data.lanes.woods, data.lanes.yard].any(func(b: Array) -> bool:
 		return p.x > b[0] and p.x < b[1] and p.z > b[2] and p.z < b[3])
 
 
 ## How far is this from the middle of the nearest path?
 static func off_path(x: float, z: float) -> float:
 	var best := INF
-	for p in data.trail + data.trail2:
+	for p in data.trail + data.trail2 + data.trail3:
 		best = minf(best, Vector2(p[0] - x, p[1] - z).length())
 	return best
 
 
-## A random free spot on or beside the first or the second path, clear of the village and the station.
-static func path_spot(gap: float, second := false) -> Vector3:
+## Is this on the part of Ridge Line Road where wild toys live?
+static func on_ridge_road(p: Vector3) -> bool:
+	var w: Array = data.lanes.woods
+	return p.x > w[0] and p.x < w[1] and p.z > w[2] and p.z < w[3]
+
+
+## May wild toys come here? Not into the village, the station's square or the town, nor past the rat soldiers.
+static func for_toys(x: float, z: float) -> bool:
+	return x < data.lanes.woods[1] if z > data.lanes.woods[2] and x < 60.0 else x > 28.0 and (x < 70.0 or z > data.orders.clear)
+
+
+## A random free spot on or beside one of the paths where wild toys live, clear of the village and the station.
+static func path_spot(gap: float, path := 0) -> Vector3:
+	var way: Array = [data.trail, data.trail2, data.trail3][path]
+	var wide := Vector2(2.6, 1.0) if path == 1 else Vector2(1.0, 2.6)      # the second path runs south, the others along x
 	for i in 300:
-		var p: Array = (data.trail2 if second else data.trail).pick_random()
-		var x: float = p[0] + (randf_range(-2.6, 2.6) if second else randf_range(-1.0, 1.0))
-		var z: float = p[1] + (randf_range(-1.0, 1.0) if second else randf_range(-2.6, 2.6))
-		if x > 29.0 and (not second or z > data.orders.clear + 1.0) and is_free(x, z, gap):
+		var p: Array = way.pick_random()
+		var x: float = p[0] + randf_range(-wide.x, wide.x)
+		var z: float = p[1] + randf_range(-wide.y, wide.y)
+		if (path == 2 or x > 29.0) and (path != 1 or z > data.orders.clear + 1.0) and is_free(x, z, gap):
 			return Vector3(x, 0.02, z)
-	return Vector3(data.trail2[45][0], 0.02, data.trail2[45][1]) if second else Vector3(40, 0.02, 0)
+	return Vector3(way[45][0], 0.02, way[45][1]) if path else Vector3(40, 0.02, 0)

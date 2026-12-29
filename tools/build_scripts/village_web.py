@@ -74,6 +74,11 @@ r("  pick(){                                  // a random spot nearby with a cle
     const p = this.root.position, way = this.def?.route;
     if (way){
       if (way.length === 1){ this.tx = p.x; this.tz = p.z; this.wait = 3; return; }
+      if (this.def.loop){                    // round and round: after a chat on to the same corner; with somebody in the way it turns back
+        if (blocked) this.way = -this.way;
+        if (blocked || Math.hypot(way[this.leg][0]-p.x, way[this.leg][1]-p.z) < .2) this.leg = (this.leg + this.way + way.length) % way.length;
+        [this.tx, this.tz] = way[this.leg]; return;
+      }
       if (!way[this.leg + this.way]) this.way = -this.way;
       this.leg += this.way; [this.tx, this.tz] = way[this.leg]; return;
     }
@@ -556,7 +561,7 @@ r("function look(o){\n", "function look(o){\n  if (!o.calm_){ o.calm_ = true; co
 r("new THREE.PerspectiveCamera(55, 1, 0.08, 170)", "new THREE.PerspectiveCamera(55, 1, 0.08, coarse ? 56 : 170)"); r(", .0085);", ", coarse ? .025 : .0085);      // phones see less far, behind a thicker evening haze"); r("d < (coarse ? 30 : 50)", "d < (coarse ? 26 : 50)")
 r("detail(o, d < 13);", "detail(o, d < (coarse && o !== player ? 8 : 13), d < (coarse ? 9 : 13));"); r("function detail(o, near){", "function detail(o, near, dark = near){"); r("if (o.near_ === near) return; o.near_ = near;", "if (o.near_ === near && o.dark_ === dark) return; o.near_ = near; o.dark_ = dark;"); r("  if (B) return; lightLamps();", "  if (B) return; farShapes(); lightLamps();")
 r("scene.add(im); if (isGrass) grass.push(im);", "scene.add(im); if (isGrass) grass.push(im); else { simplerFar(im, kind, T.copy(o.matrixWorld).getMaxScaleOnAxis()); trifle(im); }")
-r("    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf", "    const casts = !isGrass && !bare && !/^(track|kerb|platform|mountain|snow)$/.test(kind), solid = [];\n    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf")
+r("    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf", "    const casts = !isGrass && !bare && !/^(track|kerb|platform|mountain|snow|ridge)$/.test(kind), solid = [];\n    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf")
 r("im.castShadow = !isGrass && !glow && !bare && !/^(track|kerb|platform)$/.test(kind); im.receiveShadow", "im.receiveShadow")
 r("simplerFar(im, kind, T.copy(o.matrixWorld).getMaxScaleOnAxis()); trifle(im); }\n      }\n    });\n", """simplerFar(im, kind, T.copy(o.matrixWorld).getMaxScaleOnAxis()); trifle(im); }
       }
@@ -660,25 +665,28 @@ r("(this.roll ? 5 : walk ? 1.6 : .7)", "(this.roll ? 5 : (this.info.pace || 1)*(
 r("{key:'goose', url: LOCAL", "{key:'dove', url: LOCAL ? 'paper_dove.glb' : '/_blob/c8b9e059f11509093db835bfb232d237'}, {key:'goose', url: LOCAL")
 r("worn:'', inBattle:false}", "worn:'', orders:0, soldiers:[], inBattle:false}"); r("keepsakes:[], worn:''}); showItems();", "keepsakes:[], worn:'', orders:0, soldiers:[]}); setGuards(); showItems();")
 r("  G_.toys = (Array.isArray(d.toys)", "  G_.orders = Math.max(0, Math.min(2, d.orders|0)); G_.soldiers = [0, 1, 2].filter(i => G_.orders === 2 && Array.isArray(d.soldiers) && d.soldiers.includes(i));\n  G_.toys = (Array.isArray(d.toys)"); r("keepsakes:G_.keepsakes, worn:G_.worn,", "keepsakes:G_.keepsakes, worn:G_.worn, orders:G_.orders, soldiers:G_.soldiers,")
-r("const offPath = (x, z) => Math.min(...VIL.trail.map(([a, b]) => Math.hypot(a-x, b-z)));", "const TRAILS = [...VIL.trail, ...VIL.trail2], offPath = (x, z) => { let d = Infinity; for (const [a, b] of TRAILS) d = Math.min(d, (a-x)**2 + (b-z)**2); return Math.sqrt(d); };")
-r("if (x > 28 && offPath(x, z) < most", "if (x > 28 && (x < 70 || z > VIL.orders.clear) && offPath(x, z) < most")
+r("const offPath = (x, z) => Math.min(...VIL.trail.map(([a, b]) => Math.hypot(a-x, b-z)));", "const TRAILS = [...VIL.trail, ...VIL.trail2, ...VIL.trail3], offPath = (x, z) => { let d = Infinity; for (const [a, b] of TRAILS) d = Math.min(d, (a-x)**2 + (b-z)**2); return Math.sqrt(d); };")
+r("if (x > 28 && offPath(x, z) < most", "if (forToys(x, z) && offPath(x, z) < most")
 r("this.calm = Math.max(0, this.calm - dt); let v = 0;", "if (d > 55) return;                                   // nobody can see it: it stands still and costs nothing\n    this.calm = Math.max(0, this.calm - dt); let v = 0;")
-cut("function rollWild(){", "// Howard stands in the middle", """const FIRST = ['windup_rat', 'train', 'bear', 'fairy'], SECOND = ['dove', 'goose', 'fairy'], SECOND_TOYS = 5;      // who lives on the first path and on the second; how many on the second at a time
-function rollWild(second){ const draw = (second ? SECOND : FIRST).flatMap(s => Array(TICKETS[SPECIES[s].rarity] || 0).fill(s)); return draw[Math.floor(Math.random()*draw.length)]; }
-function spawnWild(species, level = wildLevel(), party, second = false){
-  const way = second ? VIL.trail2 : VIL.trail; let [x, z] = second ? way[45] : [40, 0];
+cut("function rollWild(){", "// Howard stands in the middle", """// who lives on each path (Station Lane East, Station Lane South, Ridge Line Road), and how many at a time
+const PATHS = [{way: VIL.trail, who: ['windup_rat', 'train', 'bear', 'fairy'], n: WILD_TOYS}, {way: VIL.trail2, who: ['dove', 'goose', 'fairy'], n: 5}, {way: VIL.trail3, who: ['dove', 'goose', 'fairy'], n: 6}], RIDGE = VIL.lanes.woods;
+const onRidgeRoad = p => p.x > RIDGE[0] && p.x < RIDGE[1] && p.z > RIDGE[2] && p.z < RIDGE[3];
+const forToys = (x, z) => z > RIDGE[2] && x < 60 ? x < RIDGE[1] : x > 28 && (x < 70 || z > VIL.orders.clear);      // not into the village, the station's square or the town, nor past the rat soldiers
+function rollWild(path = 0){ const draw = PATHS[path].who.flatMap(s => Array(TICKETS[SPECIES[s].rarity] || 0).fill(s)); return draw[Math.floor(Math.random()*draw.length)]; }
+function spawnWild(species, level = wildLevel(), party, path = 0){
+  const way = PATHS[path].way, wide = path === 1 ? [2.6, 1] : [1, 2.6]; let [x, z] = path ? way[45] : [40, 0];      // the second path runs south, the others along x
   for (let i = 0; i < 300; i++){
-    const t = way[Math.floor(Math.random()*way.length)]; x = t[0] + rnd(-1, 1)*(second ? 2.6 : 1); z = t[1] + rnd(-1, 1)*(second ? 1 : 2.6);
-    if (x > 29 && (!second || z > VIL.orders.clear + 1) && isFree(x, z, .7) && [...chars, ...wilds, ...minis].every(o => Math.hypot(o.root.position.x-x, o.root.position.z-z) > (o === player ? 6 : 2.5))) break;
+    const t = way[Math.floor(Math.random()*way.length)]; x = t[0] + rnd(-1, 1)*wide[0]; z = t[1] + rnd(-1, 1)*wide[1];
+    if ((path === 2 || x > 29) && (path !== 1 || z > VIL.orders.clear + 1) && isFree(x, z, .7) && [...chars, ...wilds, ...minis].every(o => Math.hypot(o.root.position.x-x, o.root.position.z-z) > (o === player ? 6 : 2.5))) break;
   }
-  const w = new Wild(species, level, x, z, party); w.second = second; wilds.push(w); return w;
+  const w = new Wild(species, level, x, z, party); w.path = path; wilds.push(w); return w;
 }
-let beenOut = false, beenSouth = false;                 // someone has been out on that path since it was last filled
-function loadPath(){ stockPath(false); stockPath(true); }
-function stockPath(second){                              // new toys, drawn by rarity
-  if (second) beenSouth = false; else beenOut = false;
-  for (const w of [...wilds]) if (!!w.second === second) w.free();
-  for (let i = 0; i < (second ? SECOND_TOYS : WILD_TOYS); i++) spawnWild(rollWild(second), undefined, undefined, second);
+const been = PATHS.map(() => false);                     // someone has been out on that path since it was last filled
+function loadPath(){ PATHS.forEach((_, i) => stockPath(i)); }
+function stockPath(path){                                // new toys, drawn by rarity
+  been[path] = false;
+  for (const w of [...wilds]) if (w.path === path) w.free();
+  for (let i = 0; i < PATHS[path].n; i++) spawnWild(rollWild(path), undefined, undefined, path);
 }
 // The rat soldiers' story. Two of them stand in front of the second path and let nobody by until they get their new orders: a letter
 // that Post has for them on the platform. It is from the third one, at the end of the path: nobody passes without a duel, one at a time.
@@ -730,7 +738,7 @@ function watchGuards(dt){
   } else if (!bar.length && quiet && guards[2].root.position.distanceTo(p) < 3.2){ warned = 12; guardSays(guards[2], RAT + o.stop); }
 }
 function fight(){                                        // a wild rat soldier takes his place for the battle
-  const g = duel.g, w = duel.wild = new Wild('rat', wildLevel(), g.root.position.x, g.root.position.z); w.second = true; w.heading = w.root.rotation.y = g.heading; w.lineUp(); wilds.push(w);
+  const g = duel.g, w = duel.wild = new Wild('rat', wildLevel(), g.root.position.x, g.root.position.z); w.path = 1; w.heading = w.root.rotation.y = g.heading; w.lineUp(); wilds.push(w);
   startBattle(w, false); if (G_.inBattle) g.talkLeft = 0; else { w.free(); duel = null; }      // not if you sat down, or went through a door
 }
 function duelOver(res, wild){                            // while the screen is still dark
@@ -744,8 +752,8 @@ function runAway(){
 }
 """)
 r("B = null; G_.inBattle = false; document.body", "duelOver(res, wild); B = null; G_.inBattle = false; document.body")
-r("const x = player.root.position.x;\n", "const x = player.root.position.x;\n  if (onSecond(player.root.position)) beenSouth = true; else if (beenSouth && (x < 62 || x > INDOORS)) stockPath(true);      // far enough from the station, or indoors\n")
-r("(x < 14 || x > INDOORS)) loadPath();", "(x < 14 || x > INDOORS)) stockPath(false);")
+r("const x = player.root.position.x;\n", "const x = player.root.position.x;\n  if (onRidgeRoad(player.root.position)) been[2] = true; else if (been[2] && x > 75) stockPath(2);      // across the square, or indoors\n  if (onSecond(player.root.position)) been[1] = true; else if (been[1] && (x < 62 || x > INDOORS)) stockPath(1);      // far enough from the station, or indoors\n")
+r("beenOut = true; else if (beenOut && (x < 14 || x > INDOORS)) loadPath();", "been[0] = true; else if (been[0] && (x < 14 || x > INDOORS)) stockPath(0);")
 r("watchGate(h); for", "watchGate(h); watchGuards(h); for")
 r("$('say').textContent = talkTo.def.line; updateTalk();", "{ const said = talkTo.def.lessons ? talkTo.def.line : answer(talkTo); $('say').textContent = said; if (said !== talkTo.def.line){ talkTo.talkLeft = 5; talkTo.wait = 5.4; } } updateTalk();")
 r("showItems(); restock(true); setGate(); showXP(false);", "showItems(); restock(true); setGate(); setGuards(); showXP(false);")
@@ -902,6 +910,7 @@ r("(SPECIES[s].drops || Object.keys(SPECIES[s].cost)).forEach(", "Object.keys(SP
 r("const loot = takeLoot(B.foes.map(f => f.species)), paid = goldFor(foe.species, foe.level, B.foes.length-1);", "const paid = goldFor(foe.species, foe.level, B.foes.length-1), loot = paid ? {scrap:{}, sheets:[]} : takeLoot(B.foes.map(f => f.species));      // toy owners only leave gold\n   ")
 r("    say(`They left some scrap: ${scrapText(loot.scrap)}.`); await wait(1.5);", "    if (!paid){ say(`They left some scrap: ${scrapText(loot.scrap)}.`); await wait(1.5); }")
 r("filter(s => SPECIES[s].cost).map((s, i) => {", "filter(s => SPECIES[s].cost && (FIRST.includes(s) || SECOND.includes(s) || sheetsOf(s))).map((s, i) => {")
+r("if (this.stuck > 0.4){ this.stuck = 0; this.pick(); }", "if (this.stuck > 0.4){ this.stuck = 0; this.pick(true); }"); r("  pick(){                                  // next point", "  pick(blocked){                           // next point")
 # ---- the station's waiting room and the log house's room (station_inside.py, house_inside.py)
 r("const EXIT = {", "const WAITING = {url: LOCAL ? 'station_inside.glb' : '/_blob/1c8e74a546bc59cb8f40f3bd91d4f6de'}, HOME = {url: LOCAL ? 'house_inside.glb' : '/_blob/6a13d24b00ac78733c4e4d1088607a85'};\nconst EXIT = {")
 r("KIT, EXIT, STK, KEEPS, POST]", "KIT, EXIT, STK, KEEPS, POST, WAITING, HOME]"); r("+ 5 + CREATURES.length), loadSave()])", "+ 5 + CREATURES.length), load(WAITING, CHARS.length + PICKUPS.length + MINIS.length + 6 + CREATURES.length), load(HOME, CHARS.length + PICKUPS.length + MINIS.length + 7 + CREATURES.length), loadSave()])"); r("exit, stk, keeps, post])", "exit, stk, keeps, post, wait_, home_])")
@@ -940,7 +949,7 @@ function watchPlay(dt){
   if (!play || G_.inBattle) return; const g = play.g, d = g.def.duel;
   if (play.after){ friendSays(g, play.after, 5); play = null; return; }
   if ((play.t -= dt) > 0) return; if (g.root.position.distanceTo(player.root.position) > 4){ play = null; return; }      // you walked off
-  const lv = wildLevel(), w = play.wild = new Wild(d.species, lv, g.root.position.x, g.root.position.z, d.brings.map(species => ({species, level:lv}))); w.second = true; w.heading = w.root.rotation.y = g.heading; w.lineUp(); wilds.push(w);
+  const lv = wildLevel(), w = play.wild = new Wild(d.species, lv, g.root.position.x, g.root.position.z, d.brings.map(species => ({species, level:lv}))); w.path = 1; w.heading = w.root.rotation.y = g.heading; w.lineUp(); wilds.push(w);
   startBattle(w, false); if (G_.inBattle) g.talkLeft = 0; else { w.free(); play = null; }      // not if you sat down, or went through a door
 }
 function playOver(res, wild){                            // while the screen is still dark
@@ -1393,7 +1402,7 @@ r("TALK.label = 'Open door';", "TALK.label = doorWords(doorTo);"); r("doorTo ? '
 r("z:c.root.position.z, h:c.heading}))}));", "z:c.root.position.z, h:c.heading, seat:SEATS.indexOf(c.seat)}))}));")
 r("if (chars[i] && c){ chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } });", "if (chars[i] && c){ hopOff(chars[i]); if (SEATS[c.seat]) seatAt(chars[i], SEATS[c.seat]); else { chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } } });")
 r("active = s && chars[s.active] ? s.active : 0;", "if (s && chars[s.active]) active = s.active;")
-for _k, _id in {'ours':'be24f33dba0b3a3e11bfc4538a04e027', 'house':'d67c4f87839c4dc9a2f523297cc2fccb'}.items(): r('@'+_k+'@', _id)
+for _k, _id in {'ours':'be24f33dba0b3a3e11bfc4538a04e027', 'house':'ef8ca4ab06ecfc50894b048b4fa01f68'}.items(): r('@'+_k+'@', _id)
 # ---- the town square at the end of Station Lane South: a region of its own, wider than the path; the third rat soldier guards the road into it
 r("p.x < VIL.south.x1 && p.z > VIL.south.z0;", "p.x < VIL.south.x1 && p.z > VIL.south.z0 || p.x > VIL.town.x0 && p.x < VIL.town.x1 && p.z > VIL.town.z0;")
 r("c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))];", "c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))], w = VIL.town, d_ = [Math.max(w.x0+r, Math.min(w.x1-r, x)), Math.max(w.z0+r, Math.min(w.z1-r, z))];")
@@ -1402,8 +1411,8 @@ r("  if (duel){ duel.t -= dt; if (duel.t <= 0)", "  const past = p.x < INDOORS &
 r("!bar.length && quiet && guards[2]", "!bar.length && quiet && (past || guards[2]"); r("distanceTo(p) < 3.2){ warned = 12;", "distanceTo(p) < 3.2)){ warned = 12;")
 for _k, _id in {'postin':'16a82c8be31c2ebd5c1d330f05750a04', 'tower1':'74762e6084cfb4e19f3c580100cb7d47', 'tower2':'c021e37b5994525f2a15e2db1aec2b9a', 'tower3':'ef5d746b3162aec6c8084f1179230bde', 'shopin':'6a817da91e2d468f119bc23460f41354', 'clockin':'87c72aa040699dbede205397fe3b2176'}.items(): r('@'+_k+'@', _id)
 # ---- the clock bridge, east of the square: its road climbs over the railway (VIL.bridge: prof = the height along x, reg = where you can walk)
-r("const INDOORS = 100;", "const INDOORS = 200;"); r("p.z > VIL.town.z0;", "p.z > VIL.town.z0 || onBridge(p);"); r("const onSecond = p =>", "const onBridge = p => [VIL.bridge.reg, VIL.bridge.pass].some(b => p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]);      // or on the road beyond it, to the mountain pass\nconst onSecond = p =>")
-r("Math.max(w.z0+r, Math.min(w.z1-r, z))];", "Math.max(w.z0+r, Math.min(w.z1-r, z))], [e_, f_] = [VIL.bridge.reg, VIL.bridge.pass].map(v => [Math.max(v[0]+r, Math.min(v[1]-r, x)), Math.max(v[2]+r, Math.min(v[3]-r, z))]);"); r("for (const o of [a, b, c, d_]){", "for (const o of [a, b, c, d_, e_, f_]){")
+r("const INDOORS = 100;", "const INDOORS = 200;"); r("p.z > VIL.town.z0;", "p.z > VIL.town.z0 || onBridge(p);"); r("const onSecond = p =>", "const onBridge = p => [VIL.bridge.reg, VIL.bridge.pass, VIL.lanes.woods, VIL.lanes.yard].some(b => p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]);      // or on the road beyond it, to the mountain pass, or on one of the other two paths out of the town\nconst onSecond = p =>")
+r("Math.max(w.z0+r, Math.min(w.z1-r, z))];", "Math.max(w.z0+r, Math.min(w.z1-r, z))], [e_, f_, ...g_] = [VIL.bridge.reg, VIL.bridge.pass, VIL.lanes.woods, VIL.lanes.yard].map(v => [Math.max(v[0]+r, Math.min(v[1]-r, x)), Math.max(v[2]+r, Math.min(v[3]-r, z))]);"); r("for (const o of [a, b, c, d_]){", "for (const o of [a, b, c, d_, e_, f_, ...g_]){")
 r("  for (const q of VIL.raised) if (x < q.x1", "  const br = VIL.bridge; if (Math.abs(x - br.x) < br.half && Math.abs(z - br.z) < br.hw + .3){ const t = (x - br.prof[0][0])/.7, i = Math.min(br.prof.length - 2, Math.floor(t)); return br.prof[i][1] + (br.prof[i+1][1] - br.prof[i][1])*(t - i); }\n  for (const q of VIL.raised) if (x < q.x1")
 r("  layFloor(VIL.patches, mats, scene);\n", "  layFloor(VIL.patches, mats, scene); layBridge(mats.cobble);\n")
 r("function buildArenas(gltf){", """function layBridge(mat){                                  // the cobbles that climb over the bridge
@@ -1483,10 +1492,22 @@ function fillBoard(room){
 function watchParcel(){
   if (here?.home === 'PostOffice' && here.node) fillBoard(here.node);
 """)
+# ---- the dark forest behind Clock Repair and on the ledge above Ridge Line Road: no doors, you just walk in and come out somewhere else; for now by way of the old test room (testroom.py), which has cool light
+r("ClockShop: {url: LOCAL ? 'clockshop_inside.glb'", "TestRoom: {url: LOCAL ? 'testroom_inside.glb' : '/_blob/298d648c0910df009802379c85df27ca'}, ClockShop: {url: LOCAL ? 'clockshop_inside.glb'")
+r("return new THREE.Vector3(d.x + x*c + z*s, d.climb ?", "return new THREE.Vector3(d.x + x*c + z*s, d.y ? d.y : d.climb ?"); r("g.position.set(d.x, 0, d.z); g.rotation.y = d.rot;", "g.position.set(d.x, d.y || 0, d.z); g.rotation.y = d.rot;")
+r("if (b.top === 6){", "if (b.top >= 6){"); r("if (b.top !== 6 && ey", "if (b.top < 6 && ey")
+r("scene.background = now ? srgb(.2,.13,.09) : o.sky;", "const cool = w?.light === 'cool'; scene.background = cool ? srgb(.8,.83,.86) : now ? srgb(.2,.13,.09) : o.sky;")
+r("sun.color.copy(now ? srgb(1,.86,.68) : o.sun);", "sun.color.copy(cool ? srgb(.96,.98,1) : now ? srgb(1,.86,.68) : o.sun);"); r("hemi.color.copy(now ? srgb(1,.88,.72) : o.up); hemi.groundColor.copy(now ? srgb(.62,.48,.36) : o.down);", "hemi.color.copy(cool ? srgb(.92,.96,1) : now ? srgb(1,.88,.72) : o.up); hemi.groundColor.copy(cool ? srgb(.7,.74,.78) : now ? srgb(.62,.48,.36) : o.down);")
+r("  for (const s of inRoom.stairs ?? []) DOORS.push(", "  for (const n in inRoom.gates ?? {}) DOORS.push({gate: 1, x: inRoom.x, z: inRoom.z + (n === 'Front' ? inRoom.hz : -inRoom.hz), rot: n === 'Front' ? Math.PI : 0, wall: 0, stand: 0, front: 0, top: 0, hw: 0, trip: .65, off: 1.7, out: inRoom.gates[n]});\n  for (const s of inRoom.stairs ?? []) DOORS.push(")
+r("  for (const d of DOORS){ const s = doorSpot(d, 0, d.stand), far", """  for (const d of DOORS) if (d.gate){                      // the dark forest takes him in as he walks into it
+    const dx = p.x-d.x, dz = p.z-d.z, c = Math.cos(d.rot), s = Math.sin(d.rot), out = dx*s + dz*c; if (Math.abs(dx*c - dz*s) < 1.6 && out < d.trip && out > -1 && Math.abs(p.y - (d.y || 0)) < .6 && player.moving && Math.cos(player.heading - d.rot) < -.3){ goThrough(d); return; }
+  }
+  for (const d of DOORS) if (!d.gate){ const s = doorSpot(d, 0, d.stand), far""")
+r("doorRun = true; doorTo = null; Snd.play('door');\n  const room = d.to ?? d.in, stairs = !!d.climb;", "doorRun = true; doorTo = null; if (!d.gate) Snd.play('door');\n  const room = d.to ?? d.in, stairs = !!d.climb || !!d.gate;      // nothing to open there")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re
-for _f, _id in {'green':'78250dbd0b56268853f5b86601faa155', 'red':'c09c43f6fe03ad7281062ba46802f1c8', 'blue':'c5242ab70650853ae7e2f110b5896c35', 'mini_green':'8b19f5f7f43b21654f8cab764b251408', 'mini_red':'ad63a8fe97de5ef19f0c05b7adf26e31', 'mini_blue':'d5ac9307c071cb728d2e8030f57f9fdf', 'mini_guide':'bae2d0a46181555640cd967be8b2480e', 'rat_soldier':'d5757a9601b5a24bb6763a87bae7c87c', 'teddy_drummer':'b51de0ec3bd34fa02c79837456c39c13', 'toy_train':'3fd3e49a29ebc29cc2968166a497b512', 'glass_goose':'57ac3a8f79df9eaab7e3b1c2b2696942', 'windup_fairy':'89803eddd48f5163987ef00e931dd3a3', 'village_kit':'5355c3664ee53f0752c6c33831338198', 'station_kit':'c445dfa25d2bec98888a2e0907e6583b'}.items():
+for _f, _id in {'green':'78250dbd0b56268853f5b86601faa155', 'red':'c09c43f6fe03ad7281062ba46802f1c8', 'blue':'c5242ab70650853ae7e2f110b5896c35', 'mini_green':'8b19f5f7f43b21654f8cab764b251408', 'mini_red':'ad63a8fe97de5ef19f0c05b7adf26e31', 'mini_blue':'d5ac9307c071cb728d2e8030f57f9fdf', 'mini_guide':'bae2d0a46181555640cd967be8b2480e', 'rat_soldier':'d5757a9601b5a24bb6763a87bae7c87c', 'teddy_drummer':'b51de0ec3bd34fa02c79837456c39c13', 'toy_train':'3fd3e49a29ebc29cc2968166a497b512', 'glass_goose':'57ac3a8f79df9eaab7e3b1c2b2696942', 'windup_fairy':'89803eddd48f5163987ef00e931dd3a3', 'village_kit':'5355c3664ee53f0752c6c33831338198', 'station_kit':'eeead59d1c685872e82f197bb1e2a102'}.items():
     t, _n = _re.subn(r"'"+_f+r"\.glb'( *): '/_blob/[0-9a-f]+'", "'"+_f+".glb' : '/_blob/"+_id+"'", t); assert _n == 1, (_f, _n)
 import shutil as _s
 for _a, _b in {'green':'green', 'red':'red', 'blue':'blue', 'nutcracker_mini_green':'mini_green', 'nutcracker_mini_red':'mini_red', 'nutcracker_mini_blue':'mini_blue', 'nutcracker_mini_guide':'mini_guide', 'rat_soldier':'rat_soldier', 'teddy_drummer_game':'teddy_drummer', 'toy_train':'toy_train', 'glass_goose':'glass_goose', 'windup_fairy':'windup_fairy', 'village_kit':'village_kit'}.items():
@@ -1498,7 +1519,7 @@ _s.copy(r'C:\BlenderAndAI\assets\models\paper_dove.glb', V2+r'\paper_dove.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\tin_cannon.glb', V2+r'\tin_cannon.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\station_inside.glb', V2+r'\station_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\house_inside.glb', V2+r'\house_inside.glb')
-for _k in ('pip', 'maple', 'figgy', 'ours', 'post', 'tower1', 'tower2', 'tower3', 'shop', 'clockshop'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
+for _k in ('pip', 'maple', 'figgy', 'ours', 'post', 'tower1', 'tower2', 'tower3', 'shop', 'clockshop', 'testroom'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\block_golem.glb', V2+r'\block_golem.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\friend.glb', V2+r'\friend.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\post_kit.glb', V2+r'\post_kit.glb')

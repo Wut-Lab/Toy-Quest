@@ -248,11 +248,11 @@ def station():
     part('StationBody', g, root); return root
 
 # ------------------------------------------------ name sign at the entrance, and kerb stones (2 m)
-def sign(name, below, board, post, lane, above='Pine Block'):                 # the front names the place, the back names the lane that leads away from it
+def sign(name, below, board, post, lane, above='Pine Block', way='Station Lane'):                 # the front names the place, the back names the lane that leads away from it
     root = empty(name); g = []
     for s in (1, -1): g += [cyl((s*1.42, 0, 1.30), .085, 2.60, post, 'Z', 24), cyl((s*1.42, 0, 2.62), .11, .06, CREAM, 'Z', 24), sphere((s*1.42, 0, 2.72), .09, GOLD, 1, 12), turned([(.20, 0), (.20, .10), (.12, .22), (.085, .24)], TRIM, (s*1.42, 0, 0), 'Z', 20)]
     g += [bx((0, 0, 2.05), (2.70, .10, .92), board, .02), bx((0, 0, 2.53), (2.80, .16, .07), PINE, .012), bx((0, 0, 1.57), (2.80, .16, .07), PINE, .012)]
-    for M, a, c in ((Matrix(), above, below), (RZ(pi), 'Station Lane', lane)): g += [xform(text(a, .44, IVORY, .03), M @ T3((0, -.06, 2.25)))]+[xform(text(c, .34, IVORY, .03), M @ T3((0, -.06, 1.83)))] if c else [xform(text(a, .47, IVORY, .03), M @ T3((0, -.06, 2.05)))]
+    for M, a, c in ((Matrix(), above, below), (RZ(pi), way, lane)): g += [xform(text(a, .44, IVORY, .03), M @ T3((0, -.06, 2.25)))]+[xform(text(c, .34, IVORY, .03), M @ T3((0, -.06, 1.83)))] if c else [xform(text(a, .47, IVORY, .03), M @ T3((0, -.06, 2.05)))]
     part('SignMesh', g, root); return root
 # wall lamp: the street light's lantern, smaller, hung from an iron-black arm. Origin = on the wall behind the flame, front -Y
 WL, WOUT = 3.4, .44                                        # size of the lantern compared with the toy-size one, how far it hangs from the wall
@@ -282,12 +282,13 @@ def kerb():
         l = min(random.uniform(.30, .52), 2-x); l = 2-x if 2-x-l < .2 else l; g.append(bx(None, (l-.03, random.uniform(.17, .22), .20), TRIM, .03, 0, T3((x+l/2, random.uniform(-.015, .015), random.uniform(-.01, .015))) @ RZ(random.uniform(-.05, .05)))); x += l
     part('KerbSt', g, root); return root
 
-ROOTS = {'train': train(), 'track': track(), 'platform': platform(), 'house_station': station(), 'station_sign': sign('station_sign', 'Station', GREEN, RED, 'East'), 'village_sign': sign('village_sign', 'Village', RED, GREEN, 'East'), 'lane_sign': sign('lane_sign', 'Station', GREEN, RED, 'South'), 'town_sign': sign('town_sign', '', BLUE, RED, 'South', 'Minute City'), 'wall_lamp': wall_lamp(), 'shop_stall': shop_stall(), 'kerb': kerb()}
+ROOTS = {'train': train(), 'track': track(), 'platform': platform(), 'house_station': station(), 'station_sign': sign('station_sign', 'Station', GREEN, RED, 'East'), 'village_sign': sign('village_sign', 'Village', RED, GREEN, 'East'), 'lane_sign': sign('lane_sign', 'Station', GREEN, RED, 'South'), 'town_sign': sign('town_sign', '', BLUE, RED, 'South', 'Minute City'), 'ridge_sign': sign('ridge_sign', '', RED, GREEN, 'Road', 'Minute City', 'Ridge Line'), 'wall_lamp': wall_lamp(), 'shop_stall': shop_stall(), 'kerb': kerb()}
 for o in [o for o in S.objects if o not in ROOTS.values() and o.parent not in ROOTS.values()]: bpy.data.objects.remove(o)
 bpy.context.view_layer.update()
 for n, r in ROOTS.items():
     ch = r.children; P = [o.matrix_world @ v.co for o in ch for v in o.data.vertices]; print('SIZE', n, [(round(min(p[i] for p in P), 2), round(max(p[i] for p in P), 2)) for i in range(3)], 'tris', {o.name: (sum(len(p.vertices)-2 for p in o.data.polygons), len(o.data.materials)) for o in ch})
 if KIT:
+    bpy.ops.import_scene.gltf(filepath=OUT+r'\assets\models\ridge.glb')      # the ridge along Ridge Line Road (ridge.py)
     f_ = OUT+r'\assets\models\station_kit.glb'; bpy.ops.export_scene.gltf(filepath=f_, export_format='GLB', export_animations=False, export_image_format='AUTO'); print('KIT', os.path.getsize(f_)//1024, 'KB'); sys.stdout.flush(); os._exit(0)
 # ------------------------------------------------ show scene: laid out as in the game (x = towards the track here)
 def copies(r, places):

@@ -197,7 +197,7 @@ if WHO == 'bridge':
         n = 10; st = 2*HX/n
         for k in range(n+1):                               # posts: every other one carries a lamp and its hour
             x = -HX+k*st; z = hz(x); lamp = k % 2 == 0; w = .100 if lamp else .070; x = max(-HX+w/2, min(HX-w/2, x)); g += put([box((x, -(W0+W1)/2, z+.105), (w, .075, .212), CREAM if lamp else RED, .006), box((x, -(W0+W1)/2, z+.205), (w+.022, .097, .016), GOLD, .004)], M)
-            if lamp: g += put([box((x, -W0+.008, z+.125), (.082, .010, .070), BLUE, .003)]+[xform(text('I II III IV V VI VII VIII IX X XI XII'.split()[5-k//2+(6 if s == 1 else 0)], .050, PAPERW, .006), T3((x, -W0+.0150, z+.125)) @ RZ(pi))], M)
+            if lamp: g += put([box((x, -(W0+W1)/2, z+.236), (.084, .070, .048), RED, .006), box((x, -(W0+W1)/2, z+.262), (.092, .078, .012), GOLD, .004), rod((x, -(W0+W1)/2, z+.274), .044, .016, CREAM, seg=24), rod((x, -(W0+W1)/2, z+.286), .0395, .012, GOLD, seg=24)]+[box((x, -W0+.008, z+.125), (.082, .010, .070), BLUE, .003)]+[xform(text('I II III IV V VI VII VIII IX X XI XII'.split()[5-k//2+(6 if s == 1 else 0)], .050, PAPERW, .006), T3((x, -W0+.0150, z+.125)) @ RZ(pi))], M)
             else: g += put([sphere((x, -(W0+W1)/2, z+.240), .032, GOLD, 1, 12)], M)
         for k in range(n):                                 # between them: a rail, bars and a cog
             x0, x1 = -HX+k*st+.045, -HX+(k+1)*st-.045; xm = (x0+x1)/2; g += put([strip(x0, x1, .165, .190, -(W0+W1)/2-.020, -(W0+W1)/2+.020, RED)], M)

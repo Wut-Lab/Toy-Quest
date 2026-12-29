@@ -11,7 +11,7 @@ if(-not $Quick){
     [IO.File]::WriteAllText("$t\project.godot",$p); $env:NC_PART=$part
     Start-Process $g -ArgumentList '--path',$t,'--resolution','1280x720','--audio-driver','Dummy' -PassThru -NoNewWindow -RedirectStandardOutput "$t\out\log.txt" -RedirectStandardError "$t\out\err.txt"
   }
-  $jobs | Wait-Process -Timeout 100 -ErrorAction SilentlyContinue
+  $jobs | Wait-Process -Timeout 170 -ErrorAction SilentlyContinue
   foreach($j in $jobs){ if(-not $j.HasExited){ "TIMED OUT"; Stop-Process -Id $j.Id -Force } }
   foreach($part in 'things','places'){ $o="$env:TEMP\nc_tests\guide_$part\out"; Get-Content "$o\log.txt","$o\err.txt" | Select-String 'EMPTY|ERROR|DONE' | % { "$part $_" }; Copy-Item "$o\*.webp","$o\data.json" $keep -Force }
 }

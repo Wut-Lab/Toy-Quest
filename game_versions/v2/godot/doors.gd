@@ -2,8 +2,8 @@ extends Node3D
 ## The doors of the houses. Come up to one and the action key (E) opens it: he steps out of its way, it swings open and he walks in.
 ## The station's two doors, on the square and on the platform, lead into its waiting room (station_inside.glb) and out again; the
 ## log house on the square has a room of its own too (house_inside.glb), and so do the players' own house and the three homes on the
-## village's east road (homes.py), and the post office, the tower and the shops of the town (town_rooms.py). The tower's floors are rooms of
-## their own, joined by stairs: those work like a door without a leaf. Every other house is locked. All rooms stand far away in the same world. Light and sky follow
+## village's east road (homes.py), the test room (testroom.py), and the post office, the tower and the shops of the town (town_rooms.py). The tower's floors are rooms of
+## their own, joined by stairs: those work like a door without a leaf. So does the dark forest behind Clock Repair, but there you just walk in. Every other house is locked. All rooms stand far away in the same world. Light and sky follow
 ## whoever you are controlling.
 
 const Map := preload("res://village/village_map.gd")
@@ -11,7 +11,7 @@ const Insides := {"station_inside": preload("res://station_inside.glb"), "house_
 		"pip_inside": preload("res://pip_inside.glb"), "maple_inside": preload("res://maple_inside.glb"), "figgy_inside": preload("res://figgy_inside.glb"),
 		"ours_inside": preload("res://ours_inside.glb"), "post_inside": preload("res://post_inside.glb"),
 		"tower1_inside": preload("res://tower1_inside.glb"), "tower2_inside": preload("res://tower2_inside.glb"), "tower3_inside": preload("res://tower3_inside.glb"), "shop_inside": preload("res://shop_inside.glb"),
-		"clockshop_inside": preload("res://clockshop_inside.glb")}
+		"clockshop_inside": preload("res://clockshop_inside.glb"), "testroom_inside": preload("res://testroom_inside.glb")}
 const Switcher := preload("res://character_switcher.gd")
 
 const INDOORS := 200.0                ## from this x on you are in one of the rooms
@@ -19,9 +19,11 @@ const REACH := 1.4                    ## how near the doorstep you must be
 const OPEN := 1.5                     ## radians the door swings
 const ASIDE := Vector2(0.45, 1.35)    ## where he waits while it swings: to the right, metres from the door
 const STEEP := 0.94                   ## metres the stairs climb for every metre forward
+const TRIP := 0.65                    ## so near its edge the dark forest takes him in
+const GATE_OUT := 1.7                 ## and so far from it he comes out
 const PACE := 1.5                     ## m/s while he is guided through
 
-var doors: Array[Dictionary] = []     # {leaf, at, rot, wall, stand, front, top, in, out}: in = the door of the room this one leads to, out = the way back; neither: locked
+var doors: Array[Dictionary] = []     # {leaf, at, rot, wall, stand, front, top, in, out}, gate: no door but a way into the dark forest; in = the door of the room this one leads to, out = the way back; neither: locked
 var offer := {}                       # the door you would open
 var busy := false                     # somebody is on his way through a door
 var player: CharacterBody3D
@@ -35,6 +37,7 @@ var _here := -1                       # which of them you are in
 var _far := 0.0                       # how far the camera sees outdoors
 var _outdoors: Environment
 var _indoors: Environment
+var _cool: Environment                 # for a room with "light": "cool", like the test room
 @onready var sky: WorldEnvironment = $"../WorldEnvironment"
 @onready var sun: DirectionalLight3D = $"../KeyLight"
 @onready var _sun_out := [sun.rotation, sun.light_energy, sun.light_color]
@@ -59,7 +62,10 @@ func _ready() -> void:
 	get_parent().switched.connect(func(p: Node3D) -> void: player = p)
 	var kit := Map.kit()
 	for d in Map.data.doors:
-		_house_door(d, kit)
+		if d.has("gate"):
+			_gate(Vector3(d.at[0], d.y, d.at[1]), deg_to_rad(d.rot), d["in"], "")
+		else:
+			_house_door(d, kit)
 	kit.free()
 	_build_light()
 	for size: Dictionary in Map.data.rooms:
@@ -70,7 +76,7 @@ func _ready() -> void:
 
 func _house_door(d: Dictionary, kit: Node) -> void:
 	var house := Node3D.new()
-	house.position = Vector3(d.at[0], 0, d.at[1])
+	house.position = Vector3(d.at[0], d.get("y", 0.0), d.at[1])
 	house.rotation.y = deg_to_rad(d.rot)
 	add_child(house)
 	var leaf := kit.find_child(d.house, true, false).find_children(d.get("leaf", "*Door"), "Node3D", true, false)[0].duplicate() as Node3D
@@ -90,6 +96,11 @@ func _house_door(d: Dictionary, kit: Node) -> void:
 	var shape := ConvexPolygonShape3D.new()
 	shape.points = pts
 	_solid(house, shape, Vector3.ZERO)
+
+
+## A way into the dark forest: no door, you simply walk in (TRIP) and come out at its other end.
+func _gate(at: Vector3, rot: float, leads_in: String, leads_out: String) -> void:
+	doors.append({"leaf": null, "at": at, "rot": rot, "wall": 0.0, "stand": 0.0, "front": 0.0, "top": 0.0, "off": GATE_OUT, "gate": true, "in": leads_in, "out": leads_out})
 
 
 func _solid(parent: Node3D, shape: Shape3D, at: Vector3) -> StaticBody3D:
@@ -118,6 +129,10 @@ func _build_light() -> void:
 	_indoors.glow_bloom = 0.0
 	_indoors.glow_blend_mode = _outdoors.glow_blend_mode
 	_indoors.glow_hdr_threshold = 1.0
+	_cool = _indoors.duplicate()
+	_cool.background_color = Color(0.8, 0.83, 0.86)
+	_cool.ambient_light_color = Color(0.85, 0.9, 0.95)
+	_cool.ambient_light_energy = 0.45
 
 
 func _build_inside(size: Dictionary) -> void:
@@ -147,6 +162,8 @@ func _build_inside(size: Dictionary) -> void:
 		var z: float = size.hz if n == "Front" else -size.hz
 		doors.append({"leaf": _station.find_child(n + "Door", true, false), "at": _station.position + Vector3(0, 0, z), "rot": PI if n == "Front" else 0.0,
 				"wall": 0.12, "stand": 0.95, "front": 0.0, "top": 0.0, "in": "", "out": size.ways[n]})
+	for n: String in size.get("gates", {}):
+		_gate(_station.position + Vector3(0, 0, size.hz if n == "Front" else -size.hz), PI if n == "Front" else 0.0, "", size.gates[n])
 	for s: Dictionary in size.get("stairs", []):
 		doors.append({"leaf": null, "at": _station.position + Vector3(s.at[0], 0, s.at[1]), "rot": deg_to_rad(s.rot), "wall": 0.0, "stand": 0.55,
 				"front": 0.0, "top": 0.0, "climb": STEEP * s.up, "off": s.off, "in": s.in, "out": s.out})
@@ -219,6 +236,11 @@ func _process(_delta: float) -> void:
 	offer = {}
 	if player and not busy and not Game.in_battle:
 		for d in doors:
+			if d.has("gate"):
+				if _walks_into(d):
+					_go(d)
+					return
+				continue
 			var s := _spot(d, 0, d.stand) - player.global_position
 			var far := Vector2(s.x, s.z).length()
 			if far < _dist and absf(s.y) < 0.6:
@@ -248,6 +270,13 @@ func _process(_delta: float) -> void:
 				part.visible = (cam.global_position - _rooms[_here].node.position).dot(s[2]) < s[1]
 
 
+## Is he walking into the dark forest here?
+func _walks_into(d: Dictionary) -> bool:
+	var p: Vector3 = (player.global_position - d.at).rotated(Vector3.UP, -d.rot)
+	return player.controlled and player.is_on_floor() and absf(p.x) < 1.6 and p.z < TRIP and p.z > -1.0 and absf(p.y) < 0.6 \
+			and player.is_moving() and cos(player.heading - d.rot) < -0.3
+
+
 func _surroundings(indoors: bool) -> void:
 	inside = indoors
 	for i in _rooms.size():
@@ -256,15 +285,16 @@ func _surroundings(indoors: bool) -> void:
 	if _far == 0.0:
 		_far = eye.far
 	eye.far = 80.0 if indoors else _far     # the village is out there somewhere: don't see it past a hidden wall
-	sky.environment = _indoors if indoors else _outdoors
+	var cool: bool = _here >= 0 and _rooms[_here].size.get("light", "") == "cool"
+	sky.environment = _cool if cool else _indoors if indoors else _outdoors
 	sun.rotation = Vector3(deg_to_rad(-60), deg_to_rad(25), 0) if indoors else _sun_out[0]
 	sun.light_energy = 0.6 if indoors else _sun_out[1]
-	sun.light_color = Color(1.0, 0.86, 0.68) if indoors else _sun_out[2]
+	sun.light_color = Color(0.96, 0.98, 1.0) if cool else Color(1.0, 0.86, 0.68) if indoors else _sun_out[2]
 
 
 func _go(d: Dictionary) -> void:
 	busy = true
-	var stairs := d.has("climb")
+	var stairs: bool = d.leaf == null     # or the dark forest: nothing to open
 	if not stairs:
 		Sound.play("door")
 	var me := player
