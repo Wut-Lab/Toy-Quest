@@ -45,5 +45,5 @@ func _process(delta: float) -> void:
 
 func _write() -> void:
 	if counter:
-		counter.text = "Lv %d    XP %d / %d\nHealth %d / %d\nGold %d" % [Game.level, Game.xp, Game.xp_needed(Game.level),
+		counter.text = "Lv %d    %s\nHealth %d / %d\nGold %d" % [Game.level, "Top level" if Game.level == Game.LEVEL_MAX else "XP %d / %d" % [Game.xp, Game.xp_needed(Game.level)],
 				ceili(Game.hp), Game.my_stats().hp, Game.gold]

@@ -9,7 +9,7 @@ const Pointer := preload("res://village/pointer.gd")
 const Map := preload("res://village/village_map.gd")
 const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
 const SCENERY := 4                    ## render layer of whatever casts shadows by lamplight
-const FLAT := ["track", "kerb", "platform", "marble_ring"]    ## too low to need shadows of their own
+const FLAT := ["track", "kerb", "platform", "marble_ring", "mountain", "snow"]    ## too low, or too far away, to need shadows of their own
 const CELL := 24.0                    ## batches cover this many metres, so unseen parts can be skipped
 const MINI_SCALE := 7.6               ## denizens stand about 1.5 m tall
 const MINIS := {
@@ -18,6 +18,7 @@ const MINIS := {
 	"blue": preload("res://nutcracker_mini_blue.tscn"),
 	"guide": preload("res://nutcracker_mini_guide.tscn"),
 	"friend": preload("res://nutcracker_mini_friend.tscn"),
+	"gregg": preload("res://nutcracker_mini_gregg.tscn"),
 }
 
 var arenas: Array[Node3D] = []        # one battle screen per kind of place, only visible during a battle there
@@ -248,9 +249,14 @@ func _solids() -> void:
 	for e in [[town.z0 - 1, b.reg[2]], [b.reg[3], town.z1 + 1]]:
 		_box(body, town.x1 + 0.5, (e[0] + e[1]) / 2, 0.5, (e[1] - e[0]) / 2, -1.0, 9.0)
 	for z in [b.reg[2] - 0.5, b.reg[3] + 0.5]:
-		_box(body, (town.x1 + b.reg[1]) / 2, z, (b.reg[1] - town.x1) / 2 + 1, 0.5, -1.0, 12.0)
-	_box(body, b.reg[1] + 0.5, b.z, 0.5, 4.0, -1.0, 9.0)
-	_box(body, 130, b.z, 20, 10, -1.0, 0.0)
+		_box(body, (town.x1 + b.pass[0]) / 2, z, (b.pass[0] - town.x1) / 2, 0.5, -1.0, 12.0)
+	var w: Array = b.pass                        # beyond it, the road to the mountain pass, which is wider
+	for z in [w[2] - 0.5, w[3] + 0.5]:
+		_box(body, (w[0] + w[1]) / 2, z, (w[1] - w[0]) / 2 + 1, 0.5, -1.0, 9.0)
+	for e in [[w[2], b.reg[2]], [b.reg[3], w[3]]]:
+		_box(body, w[0] - 0.5, (e[0] + e[1]) / 2, 0.5, (e[1] - e[0]) / 2, -1.0, 9.0)
+	_box(body, w[1] + 0.5, b.z, 0.5, (w[3] - w[2]) / 2 + 1, -1.0, 9.0)
+	_box(body, (110 + w[1]) / 2, b.z, (w[1] - 110) / 2 + 1, 10, -1.0, 0.0)
 	for i in b.prof.size() - 1:
 		var p: Array = b.prof[i]
 		var q: Array = b.prof[i + 1]

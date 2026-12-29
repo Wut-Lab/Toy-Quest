@@ -20,7 +20,7 @@ function placeInside(gltf, inRoom){
 }
 // the players' own house and the homes on the village's east road (homes.py) are fetched once the game has started, so that the start doesn't wait for them
 const HOMES = {Ours: {url: LOCAL ? 'ours_inside.glb' : '/_blob/@ours@'}, Pip: {url: LOCAL ? 'pip_inside.glb' : '/_blob/@pip@'}, Maple: {url: LOCAL ? 'maple_inside.glb' : '/_blob/@maple@'}, Figgy: {url: LOCAL ? 'figgy_inside.glb' : '/_blob/@figgy@'},
-  PostOffice: {url: LOCAL ? 'post_inside.glb' : '/_blob/@postin@'}, Tower: {url: LOCAL ? 'tower1_inside.glb' : '/_blob/@tower1@'}, Library: {url: LOCAL ? 'tower2_inside.glb' : '/_blob/@tower2@'}, Lookout: {url: LOCAL ? 'tower3_inside.glb' : '/_blob/@tower3@'}};
+  PostOffice: {url: LOCAL ? 'post_inside.glb' : '/_blob/@postin@'}, Tower: {url: LOCAL ? 'tower1_inside.glb' : '/_blob/@tower1@'}, Library: {url: LOCAL ? 'tower2_inside.glb' : '/_blob/@tower2@'}, Lookout: {url: LOCAL ? 'tower3_inside.glb' : '/_blob/@tower3@'}, Shop: {url: LOCAL ? 'shop_inside.glb' : '/_blob/@shopin@'}};
 const homeOf = k => HOMES[k].got ??= homeLoader.loadAsync(HOMES[k].url).then(g => { plainAll(g.scene); placeInside(g, VIL.rooms.find(q => q.home === k)); }, e => { HOMES[k].got = null; throw e; });
 let homeLoader;
 async function fetchHomes(){ for (const k in HOMES) await homeOf(k).catch(() => {}); }

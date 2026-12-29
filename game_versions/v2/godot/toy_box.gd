@@ -7,6 +7,8 @@ const Kit := preload("res://ui_kit.gd")
 var panel: PanelContainer
 var list: VBoxContainer
 var pick := 0                          # the toy shown on the left
+var _sure := -1                        # the milestone bonus that was clicked once
+var _later := false                    # the milestone can wait: show the usual buttons
 var _apart := -1                       # the toy whose "Take apart" was clicked once
 
 
@@ -36,6 +38,8 @@ func toggle() -> void:
 		get_node("../Shop").panel.visible = false
 		get_node("../Lessons").panel.visible = false
 	_apart = -1
+	_sure = -1
+	_later = false
 	pick = Game.party[0] if Game.party else 0
 	_refresh()
 
@@ -102,7 +106,7 @@ func _tile(i: int) -> Button:
 	if i == pick:
 		Kit.paint(b, Kit.RED, true)
 	b.custom_minimum_size = TILE
-	b.pressed.connect(func() -> void: pick = i; _apart = -1; _refresh())
+	b.pressed.connect(func() -> void: pick = i; _apart = -1; _sure = -1; _later = false; _refresh())
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -110,7 +114,7 @@ func _tile(i: int) -> Button:
 	var pic := Kit.picture(t.species, 56)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(pic)
-	for text in [Game.SPECIES[t.species].name, "Lv %d" % t.level]:
+	for text in [Game.SPECIES[t.species].name, "Lv %d%s" % [t.level, "  ★" if Game.milestone_due(t) else ""]]:      # a star: a milestone waits
 		var l := Kit.label(text, 12)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_color", Kit.IVORY if i == pick else Kit.GRAIN)
@@ -153,11 +157,22 @@ func _card(i: int) -> Control:
 	stats.columns = 2
 	stats.add_theme_constant_override("h_separation", 24)
 	stats.add_theme_constant_override("v_separation", 1)
-	for text in ["Health  %d / %d" % [ceili(t.hp), roundi(s.hp)], "Attack  %d" % roundi(s.atk), "Defense  %d" % roundi(s.def), "Speed  %d" % roundi(s.spd), "Luck  %d" % roundi(s.luck)]:
-		stats.add_child(Kit.label(text, 15))
+	for k in Game.STATS:
+		var row := Kit.label("Health  %d / %d" % [ceili(t.hp), roundi(s.hp)] if k == "hp" else "%s  %d" % [Game.STAT_NAMES[k], roundi(s[k])], 15)
+		if t.quirk[Game.STATS.find(k)]:
+			row.add_theme_font_override("font", Kit.bold())      # only a hint that this one is out of the ordinary, up or down
+		stats.add_child(row)
 	col.add_child(stats)
+	if Game.milestone_due(t) and not _later:
+		_milestone(col, t)
+		return col
 	var move: Dictionary = Game.MOVES[info.special]
 	col.add_child(Kit.label("★ %s\n%s" % [move.name, move.note], 15))
+	var marks := Game.marks_of(t)
+	if marks:
+		var got := Kit.label(", ".join(marks.map(func(m): return m.name)), 13)
+		got.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		col.add_child(got)
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(room)
@@ -171,6 +186,33 @@ func _card(i: int) -> Control:
 	a.pressed.connect(_take_apart.bind(i))
 	col.add_child(a)
 	return col
+
+
+## Two bonuses to pick from, instead of the usual buttons. The first click asks if you are sure, because it is for good.
+func _milestone(col: VBoxContainer, t: Dictionary) -> void:
+	var due := Game.milestone_due(t)
+	col.add_child(Kit.label("Level %d milestone! Pick one:" % due, 15))
+	for n in 2:
+		var m: Dictionary = Game.MILESTONES[due / Game.MILESTONE_EVERY - 1][n]
+		var b := Kit.block("Sure?  %s\nThis is for good" % m.name if n == _sure else "%s\n%s" % [m.name, m.note], 14, Kit.GREEN if n == 0 else Kit.BLUE)
+		b.pressed.connect(_pick_bonus.bind(t, n))
+		col.add_child(b)
+	var room := Control.new()
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(room)
+	var wait := Kit.block("Later", 14, Kit.ORANGE)
+	wait.pressed.connect(func() -> void: _later = true; _refresh())
+	col.add_child(wait)
+
+
+func _pick_bonus(t: Dictionary, n: int) -> void:
+	if _sure == n:
+		_sure = -1
+		Sound.play("level")
+		Game.pick_milestone(t, n)             # this also shows the box anew
+	else:
+		_sure = n
+		_refresh()
 
 
 func _take_apart(i: int) -> void:

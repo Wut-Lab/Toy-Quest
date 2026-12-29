@@ -26,6 +26,7 @@ var player: Node3D
 var foe: Node3D                       # the wild toy that leads the other side
 var me := {}
 var my_toys: Array[Dictionary] = []
+var _tries := 0                        # how often you tried to run from this battle
 var foes: Array[Dictionary] = []      # in the order they step up: toys first, leader last
 var weapon := {}
 var cam: Camera3D
@@ -185,6 +186,7 @@ func _set_stage() -> void:
 	me.stats = Game.my_stats()
 	me.hp = ceilf(Game.hp)
 	me.stats.atk += weapon.get("atk", 0)
+	_tries = 0
 	my_toys.clear()
 	for t in Game.party_toys():
 		var b := ToyBody.new()
@@ -192,7 +194,7 @@ func _set_stage() -> void:
 		b.setup(t.species)
 		var f := _fighter(true, t.species, t.level, b, b, TOYS_AT[my_toys.size()])
 		f.toy = t
-		f.stats = Game.toy_stats(t)
+		_fit(f, t)
 		f.hp = ceilf(t.hp) if t.hp >= 1.0 else 0.0
 		f.stats.atk += weapon.get("toy_atk", 0)
 		if f.hp <= 0.0:
@@ -201,13 +203,26 @@ func _set_stage() -> void:
 	foes.clear()
 	for i in foe.party.size():
 		foes.append(_fighter(false, foe.party[i].species, foe.party[i].level, foe.followers[i], foe.followers[i], TOYS_AT[i]))
+		_fit(foes[i], foe.party[i])
+		foes[i].hp = float(foes[i].stats.hp)
 	foes.append(_fighter(false, foe.species, foe.level, foe, foe.model, LEADER_AT))
+	if foe.toy:
+		_fit(foes[-1], foe.toy)
+		foes[-1].hp = float(foes[-1].stats.hp)
 	_make_card(me, left)
 	for f in my_toys:
 		_make_card(f, left)
 	_make_card(foes[-1], right)
 	for f in foes.slice(0, -1):
 		_make_card(f, right)
+
+
+## What a toy brings into battle: its own stats, and the bonuses of its milestones.
+func _fit(f: Dictionary, t: Dictionary) -> void:
+	f.stats = Game.toy_stats(t)
+	f.quick = int(Game.perk(t, "quick"))
+	f.mends = Game.perk(t, "mends")
+	f.wind = Game.perk(t, "wind") > 0.0
 
 
 func _fighter(mine: bool, species: String, lv: int, node: Node3D, body: Node3D, at: Vector3) -> Dictionary:
@@ -294,13 +309,20 @@ func _round() -> String:
 	plan = {}
 	for f in struck:
 		_fill(f, false)
-	if pick[0] == "run":
+	var running: bool = pick[0] == "run"
+	if running and (_friendly() or randf() < _run_chance()):
 		message.text = "You got away!"
 		await _pause(0.8)
 		return "run"
-	var mine: Dictionary = pick[1]
-	var target: Dictionary = pick[2]
-	if pick[0] in Game.CONSUMABLES:           # always comes first
+	var mine: Dictionary = me if running else pick[1]
+	var target: Dictionary = {} if running else pick[2]
+	if running:                               # that was your turn
+		_tries += 1
+		Sound.play("miss")
+		message.text = "You couldn't get away!"
+		await _pause(0.9)
+		await _use(them, their_target, reply)
+	elif pick[0] in Game.CONSUMABLES:           # always comes first
 		await _mend(pick[0], mine)
 		await _use(them, their_target, reply)
 	elif Game.goes_first(mine, pick[0], them, reply):
@@ -329,14 +351,15 @@ func _round() -> String:
 		message.text = "The candy cane tastes good."
 		await _pause(0.7)
 	var share: float = Game.keepsake().get("toy_heal", 0.0)
-	var tired := my_toys.filter(func(f): return share > 0.0 and f.hp > 0.0 and f.hp < f.stats.hp)
+	var mends := func(f: Dictionary) -> float: return f.get("mends", 0.0) + (share if f.mine else 0.0)
+	var tired := (my_toys + foes).filter(func(f): return mends.call(f) > 0.0 and f.hp > 0.0 and f.hp < f.stats.hp)
 	if tired:
 		for f in tired:
-			var back := minf(ceilf(f.stats.hp * share), f.stats.hp - f.hp)
+			var back := minf(ceilf(f.stats.hp * mends.call(f)), f.stats.hp - f.hp)
 			_set_hp(f, f.hp + back)
 			_pop("+%d" % ceili(back), f.at + Vector3(0, f.top, 0), Color(0.5, 1.0, 0.6))
 		Sound.play("heal")
-		message.text = "The music box plays for your toys."
+		message.text = "The music box plays for your toys." if share > 0.0 and tired[0].mine else "%s%s mends itself." % ["Your " if tired[0].mine else "", tired[0].name] if tired.size() == 1 else "%s mend themselves." % ("Your toys" if tired[-1].mine else "The toys")
 		await _pause(0.7)
 	return ""
 
@@ -557,7 +580,10 @@ func _shoot(who: Dictionary, at: Dictionary) -> void:
 func _land(at: Dictionary, hit: Dictionary, way: Vector3) -> void:
 	var push := way * 0.15
 	Sound.play("miss" if hit.dmg == 0 else "big" if hit.big or hit.get("strong", false) else "hit")
-	_set_hp(at, at.hp - hit.dmg)
+	var held: bool = at.get("wind", false) and at.hp > 0.0 and hit.dmg >= at.hp      # it had a second wind left
+	if held:
+		at.wind = false
+	_set_hp(at, 1.0 if held else at.hp - hit.dmg)
 	if hit.dmg == 0:
 		push = Vector3(0, 0, -0.35)       # hops out of the way
 	elif at.node == player:
@@ -571,6 +597,8 @@ func _land(at: Dictionary, hit: Dictionary, way: Vector3) -> void:
 		_pop("%s%s  -%d" % ["Strong! " if hit.get("strong", false) else "", "Big hit!" if hit.big else "", hit.dmg], above, Color(1.0, 0.6, 0.3))
 	else:
 		_pop("-%d" % hit.dmg, above, Color(1.0, 0.9, 0.45))
+	if held:
+		_pop("Second wind!", above + Vector3(0, 0.35, 0), Color(0.5, 1.0, 0.6))
 	var nudge := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	nudge.tween_property(at.node, "global_position", at.at + push, 0.06 if hit.dmg > 0 else 0.12)
 	nudge.tween_property(at.node, "global_position", at.at, 0.25)
@@ -598,6 +626,8 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 			for f in my_toys:
 				if Game.add_toy_xp(f.toy, roundi(gain * Game.keepsake().get("toy_xp", 1.0))):
 					ups.append("Your %s is now level %d!" % [f.name, f.toy.level])
+					if Game.milestone_due(f.toy) and f.level / Game.MILESTONE_EVERY < f.toy.level / Game.MILESTONE_EVERY:
+						ups.append("A milestone! Pick a bonus for your %s in the Toy Box (T)." % f.name)
 			var pay := 0 if foe.species in Game.pals else Game.gold_for(foe.species, foe.level, foes.size() - 1)
 			var loot := {"scrap": {}, "sheets": []} if Game.SPECIES[foe.species].type == "owner" else Game.take_loot(foes.map(func(f): return f.species))      # toy owners only leave gold
 			Game.gold += pay
@@ -912,7 +942,11 @@ func _menu(which: String, who := {}) -> void:
 	_button(1, "2  Toys" if not my_toys.is_empty() else "2  No toys yet", "toys", fit, Kit.BLUE)
 	var full: bool = Game.consumables.values().any(func(n): return n > 0)
 	_button(2, "3  Bag" if full else "3  Bag (empty)", "bag", full, Kit.GREEN)
-	_button(3, "4  Run", "run", true, Kit.ORANGE)
+	_button(3, "4  Run" if _friendly() else "4  Run  %d%%" % mini(roundi(_run_chance() * 100.0), 100), "run", true, Kit.ORANGE)
+
+
+func _run_chance() -> float:
+	return Game.run_chance(_standing([me] + my_toys).filter(func(f): return f.down == 0), _standing(foes), _tries)
 
 
 ## A toy's type, and how it does against those still standing.

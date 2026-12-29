@@ -486,7 +486,21 @@ const BEATS = {wood:'glass', glass:'paper', paper:'plush', plush:'tin', tin:'woo
 // for every other toy of its own type beside it in your party: [stat, share more, stat, share less]
 const TEAM = {wood:['def', .15, 'spd', .05], tin:['atk', .15, 'luck', .05], paper:['spd', .3, 'hp', .05], plush:['hp', .15, 'atk', .05], glass:['luck', .5, 'def', .05]}, STAT_NAMES = {hp:'Health', atk:'Attack', def:'Defense', spd:'Speed', luck:'Luck'};
 const partyToys = () => G_.party.map(i => G_.toys[i]), mates = t => partyToys().includes(t) ? partyToys().filter(o => SPECIES[o.species].type === SPECIES[t.species].type).length - 1 : 0;
-function toyStats(t){ const s = statsOf(t.species, t.level), n = mates(t); if (n > 0){ const [u, more, d, less] = TEAM[SPECIES[t.species].type]; s[u] *= 1 + more*n; s[d] *= 1 - less*n; s.hp = Math.round(s.hp); } return s; }
+// quirks: what sets one toy of a kind apart from the next. Every toy you own has 2 points more and 2 points less somewhere (t.quirk: points for each of STATS).
+// A point is worth 1 (Health: 3) and makes that stat grow 10% faster or slower
+const STATS = ['hp','atk','def','spd','luck'], POINT = [3, 1, 1, 1, 1], POINT_GROWTH = .1;
+function rollQuirk(species){                                 // no stat goes both ways or drops below 1, and what is low to begin with is less likely to drop
+  const q = [0, 0, 0, 0, 0], base = STATS.map(k => SPECIES[species][k]);
+  for (let i = 0; i < 2; i++) q[Math.floor(Math.random()*5)]++;
+  for (let i = 0; i < 2; i++){
+    const odds = base.map((b, k) => q[k] > 0 || b + (q[k] - 1)*POINT[k] < 1 ? 0 : Math.min(b/5, 1)); let r = Math.random()*odds.reduce((a, b) => a + b), k = -1;
+    do r -= odds[++k]; while (r >= 0 && k < 4); while (!odds[k]) k--; q[k]--;
+  }
+  return q;
+}
+const goodQuirk = q => Array.isArray(q) && q.length === 5 && q.every(Number.isInteger) && q.reduce((a, n) => a + Math.max(n, 0), 0) === 2 && q.reduce((a, n) => a + Math.min(n, 0), 0) === -2;
+const ownStats = t => Object.fromEntries(STATS.map((k, i) => { const s = SPECIES[t.species], n = t.quirk[i]; return [k, Math.max(1, Math.floor(s[k] + n*POINT[i] + s.up[k]*(1 + n*POINT_GROWTH)*(t.level - 1) + 1e-6))]; }));      // before its party changes them
+function toyStats(t){ const s = ownStats(t), n = mates(t); if (n > 0){ const [u, more, d, less] = TEAM[SPECIES[t.species].type]; s[u] *= 1 + more*n; s[d] *= 1 - less*n; s.hp = Math.round(s.hp); } return s; }
 function teamText(){
   const t = partyToys().find(o => mates(o) > 0); if (!t) return ''; const n = mates(t), [u, more, d, less] = TEAM[SPECIES[t.species].type], pc = v => Math.round(v*n*100) + '%';
   return `${typeName(t.species)} team of ${n + 1}: ${STAT_NAMES[u]} +${pc(more)}, ${STAT_NAMES[d]} -${pc(less)}`;
@@ -542,7 +556,7 @@ r("function look(o){\n", "function look(o){\n  if (!o.calm_){ o.calm_ = true; co
 r("new THREE.PerspectiveCamera(55, 1, 0.08, 170)", "new THREE.PerspectiveCamera(55, 1, 0.08, coarse ? 56 : 170)"); r(", .0085);", ", coarse ? .025 : .0085);      // phones see less far, behind a thicker evening haze"); r("d < (coarse ? 30 : 50)", "d < (coarse ? 26 : 50)")
 r("detail(o, d < 13);", "detail(o, d < (coarse && o !== player ? 8 : 13), d < (coarse ? 9 : 13));"); r("function detail(o, near){", "function detail(o, near, dark = near){"); r("if (o.near_ === near) return; o.near_ = near;", "if (o.near_ === near && o.dark_ === dark) return; o.near_ = near; o.dark_ = dark;"); r("  if (B) return; lightLamps();", "  if (B) return; farShapes(); lightLamps();")
 r("scene.add(im); if (isGrass) grass.push(im);", "scene.add(im); if (isGrass) grass.push(im); else { simplerFar(im, kind, T.copy(o.matrixWorld).getMaxScaleOnAxis()); trifle(im); }")
-r("    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf", "    const casts = !isGrass && !bare && !/^(track|kerb|platform)$/.test(kind), solid = [];\n    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf")
+r("    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf", "    const casts = !isGrass && !bare && !/^(track|kerb|platform|mountain|snow)$/.test(kind), solid = [];\n    kit.getObjectByName(kind).traverse(o => {\n      if (!o.isMesh || leaf")
 r("im.castShadow = !isGrass && !glow && !bare && !/^(track|kerb|platform)$/.test(kind); im.receiveShadow", "im.receiveShadow")
 r("simplerFar(im, kind, T.copy(o.matrixWorld).getMaxScaleOnAxis()); trifle(im); }\n      }\n    });\n", """simplerFar(im, kind, T.copy(o.matrixWorld).getMaxScaleOnAxis()); trifle(im); }
       }
@@ -593,7 +607,7 @@ function showItems(){
   };
   $('items').replaceChildren(...(bagTab ? G_.keepsakes.map((n, i) => row(n, KEEPSAKES[n].note, n === G_.worn, ['Wear', 'Take off'], '', () => wear(n), i))
     : items.map((it, i) => row(it.name, WEAPONS[it.name].note, it === mine, ['Equip', 'Unequip'], it.holder && it !== mine ? it.holder.def.name + ' has it' : '', () => useItem(it), i))));
-  $('invEmpty').hidden = $('items').children.length > 0; $('invEmpty').textContent = bagTab ? 'No keepsakes yet. The shop at the station sells them.' : 'No weapons yet. The market stall in the village sells them.';
+  $('invEmpty').hidden = $('items').children.length > 0; $('invEmpty').textContent = bagTab ? 'No keepsakes yet. The keepsake shop in Minute City sells them.' : 'No weapons yet. The market stall in the village sells them.';
 }
 """)
 r("<h2>Inventory</h2>", "<h2>Bag</h2>"); r('<p id="invEmpty">', '<div id="gear"><canvas id="me" role="img" aria-label="Your nutcracker, with what he holds"></canvas><div id="slots"></div></div><p id="invEmpty">')
@@ -829,7 +843,7 @@ cut("      const doc = db.doc('data/users/'", "  } catch (e){ console.warn('save
 """)
 cut("async function saveGame(){", "function addXP(n){", """function saveGame(){
   if (!Save.ok || Save.file < 0) return;
-  Save.files[Save.file] = JSON.stringify({level:G_.level, xp:G_.xp, toys:G_.toys.map(t => ({species:t.species, level:t.level, xp:t.xp})), party:G_.party, scrap:G_.scrap, sheets:G_.sheets, beaten:G_.beaten, orbsTaken:G_.orbsTaken, gold:G_.gold, heard:G_.heard, keepsakes:G_.keepsakes, worn:G_.worn, orders:G_.orders, soldiers:G_.soldiers,
+  Save.files[Save.file] = JSON.stringify({level:G_.level, xp:G_.xp, toys:G_.toys.map(t => ({species:t.species, level:t.level, xp:t.xp, quirk:t.quirk})), party:G_.party, scrap:G_.scrap, sheets:G_.sheets, beaten:G_.beaten, orbsTaken:G_.orbsTaken, gold:G_.gold, heard:G_.heard, keepsakes:G_.keepsakes, worn:G_.worn, orders:G_.orders, soldiers:G_.soldiers,
     bag:items.map(i => ({name:i.name, holder:i.holder ? chars.indexOf(i.holder) : -1}))});
   Save.todo.add(Save.file); Save.run ||= writeSaves();
 }
@@ -899,7 +913,7 @@ r("      if (Math.max(Math.abs(x), Math.abs(z)) > HALF - 2) continue;", "      i
 r("    this.tx = p.x; this.tz = p.z;\n  }\n  turnTo(x, z, step){", "    [this.tx, this.tz] = roam ? this.def.route[0] : [p.x, p.z];\n  }\n  turnTo(x, z, step){")
 r("else if (this.def.route.length === 1) this.turnTo", "else if (this.def.route.length === 1 && !this.def.roam) this.turnTo")
 # ---- Marbles, who owns toys and battles for fun (Godot: village/friends.gd)
-r("{url: LOCAL ? 'mini_guide.glb'", "{url: LOCAL ? 'friend.glb' : '/_blob/9c704fa1510a26df7a211041519dd6cc', color:'friend'},\n                {url: LOCAL ? 'mini_guide.glb'")
+r("{url: LOCAL ? 'mini_guide.glb'", "{url: LOCAL ? 'friend.glb' : '/_blob/9c704fa1510a26df7a211041519dd6cc', color:'friend'},\n                {url: LOCAL ? 'gregg.glb' : '/_blob/@gregg@', color:'gregg'},\n                {url: LOCAL ? 'mini_guide.glb'")
 r("    for (const g of looks) fuse(g);", "    looks.forEach((g, i) => fuse(g, MINIS[i].color === 'friend' ? ['TossMarble'] : [])); MODELS.friend = looks[MINIS.findIndex(m => m.color === 'friend')];")
 r("  train: {name:'Toy Train',", """  friend: {name:'Marbles', type:'owner', role:'Toy collector', special:'lucky_marble', hp:22, atk:6, def:4, spd:6, luck:6, up:{hp:3, atk:1.3, def:.8, spd:1, luck:.4},      // battles for fun: pays gold only the first time
     friendly:true, gold:8, xp:8, scale:6.99, cz:0, walk:.55, hitT:.34, top:1.5, shot:'TossMarble', shotFx:'swing'},
@@ -1071,7 +1085,7 @@ _i = t.index("  $('items').replaceChildren(...(bagTab ?"); _j2 = t.index("\n}", 
     () => G_.keepsakes.map((n, i) => row(n, KEEPSAKES[n].note, n === G_.worn, ['Wear', 'Take off'], '', () => wear(n), i)),
     () => Object.keys(SPECIES).filter(s => sheetsOf(s) > 0).map(plan), () => Object.keys(MATERIALS).map(pile)][bagTab]());
   $('invEmpty').textContent = $('items').children.length ? ['', '', 'Build toys at the Workbench.', 'Trade and build at the Workbench.'][bagTab]
-    : ['No weapons yet. The market stall in the village sells them.', 'No keepsakes yet. The shop at the station sells them.', 'No blueprints yet. Beat a wild toy to get its blueprint.'][bagTab];"""+t[_j2:]
+    : ['No weapons yet. The market stall in the village sells them.', 'No keepsakes yet. The keepsake shop in Minute City sells them.', 'No blueprints yet. Beat a wild toy to get its blueprint.'][bagTab];"""+t[_j2:]
 r("  $('inv').classList.toggle('show', open); $('bag')", "  $('inv').classList.toggle('show', open); if (open) showItems(); $('bag')")
 r("filter(s => SPECIES[s].cost && (FIRST.includes(s) || SECOND.includes(s) || sheetsOf(s))).map((s, i) => {", "filter(s => sheetsOf(s) > 0).map((s, i) => {")
 r("sheetsOf(s) || G_.beaten.includes(s) ? `Instructions: ${sheetsOf(s)}` : 'Beat one to find its instructions')); li.append(d);", "`Blueprints: ${sheetsOf(s)}`)); const im = mk('img'); im.src = PICS[s]; im.alt = ''; li.append(im, d);")
@@ -1092,7 +1106,7 @@ r('<button id="shopX"', '<span id="shopG"></span><button id="shopX"'); r('<secti
 r("function menuLine(pic, big,", "const picOf = name => PICS[name.toLowerCase().replaceAll(' ', '_')] || '';      // by the name it goes by\nfunction menuLine(pic, big,")
 r("d.append(mk('b', '', name), mk('div', 'nums', note));\n    b.disabled = !on;", "d.append(mk('b', '', name), mk('div', 'nums', note)); const im = mk('img'); im.src = picOf(name); im.alt = ''; if (!on && !label.includes('gold')) li.className = 'got';\n    b.disabled = !on;")
 r("refocus(e, '#wares button', i); }); li.append(d, b); return li;", "refocus(e, '#wares button', i); }); li.append(im, d, b); return li;")
-r("station ? 'Station Shop' : 'Market Stall';", "station ? 'Station Shop' : 'Market Stall'; $('shop').classList.toggle('five', station); $('shopG').textContent = `Your gold: ${G_.gold}`;")
+r("station ? 'Keepsake Shop' : 'Market Stall';", "station ? 'Keepsake Shop' : 'Market Stall'; $('shop').classList.toggle('five', station); $('shopG').textContent = `Your gold: ${G_.gold}`;")
 r("`Your gold: ${G_.gold}. Your nutcrackers can wear one keepsake at a time.`", "'Your nutcrackers can wear one keepsake at a time.'"); r("`Your gold: ${G_.gold}. Beat opponents on the path to earn more.`", "'Beat opponents on the path to earn more gold.'")
 r("$('lessons').querySelector('h2').textContent = teacher.def.name;", "$('lessons').querySelector('h2').textContent = teacher.def.name; const pic = picOf(teacher.def.name); if (pic) $('face').src = pic; else $('face').removeAttribute('src');")
 r("e => { use(); refocus(e, '#items button', i); }); li.append(s, b); return li;", "e => { use(); refocus(e, '#items button', i); }); const im = mk('img'); im.src = picOf(name); im.alt = ''; li.append(im, s, b); return li;")
@@ -1100,7 +1114,7 @@ r("e => { use(); refocus(e, '#items button', i); }); li.append(s, b); return li;
 r('<h2>Toy Box<span id="boxT"></span></h2>', '<h2>Toy Box</h2>'); r('<div id="boxMe"></div>', ''); r('<ul id="toys"></ul></section>', '<div id="boxIn"><div id="toyCard"></div><div><h3 id="partyT"></h3><div id="party" class="tiles"></div><p id="teamT"></p><h3 id="restT"></h3><div id="toys" class="tiles"></div></div></div></section>')
 r("</style>", """#box:not(#_){width:min(680px,calc(100vw - 24px))}#boxIn{display:grid;grid-template-columns:200px 1fr;gap:18px}#boxIn[hidden]{display:none}#box h3{margin:0 0 7px;font-size:15px;font-weight:600}#teamT{margin:9px 0 0;font-size:13px}#teamT:empty{display:none}#restT:not(#_){margin-top:12px;padding-top:9px;border-top:3px solid var(--rule)}
 .tiles:not(#_){display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px}#toys.tiles{height:236px;overflow:hidden auto;align-content:start;padding-bottom:6px;touch-action:pan-y}#box .tiles button:not(#_#_#_){min-width:0;min-height:98px;padding:4px 1px;font-size:12px;line-height:1.25;font-weight:600}.tiles img{display:block;width:50px;height:50px;object-fit:contain;margin:0 auto}#box .tiles small{display:block;font-size:12px;font-weight:500}.tiles i{display:grid;place-items:center;min-height:98px;border:3px solid var(--rule);border-radius:9px;background:rgba(90,55,20,.07);font-style:normal;font-size:13px;opacity:.7}#box .tiles .on{--e:var(--red)!important}
-#toyCard{display:flex;flex-direction:column;gap:5px;font-size:14px}#toyCard>img{width:100%;height:132px;object-fit:contain;box-sizing:border-box;padding:6px;border:3px solid var(--rule);border-radius:12px;background:#9ec2d6}#toyCard b{font-size:19px;font-weight:600;line-height:1.2}#toyCard p{margin:0}#toyCard .hpb{height:9px;border-radius:5px;background:linear-gradient(#2f9a4c,#2f9a4c) 0/calc(var(--v)*100%) 100% no-repeat var(--rule)}#toyCard .six{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#toyCard .acts2{display:grid;gap:9px;margin-top:auto;padding-top:6px}#toyCard .acts2 button:not(#_#_#_){min-height:44px;padding:4px 8px;font-size:15px}#toyCard .put{--e:var(--green)}#toyCard .out{--e:var(--orange)}#toyCard .apart{--e:var(--red)}
+#toyCard{display:flex;flex-direction:column;gap:5px;font-size:14px}#toyCard>img{width:100%;height:132px;object-fit:contain;box-sizing:border-box;padding:6px;border:3px solid var(--rule);border-radius:12px;background:#9ec2d6}#toyCard b{font-size:19px;font-weight:600;line-height:1.2}#toyCard p{margin:0}#toyCard .hpb{height:9px;border-radius:5px;background:linear-gradient(#2f9a4c,#2f9a4c) 0/calc(var(--v)*100%) 100% no-repeat var(--rule)}#toyCard .six{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#toyCard .own{font-weight:700}#toyCard .acts2{display:grid;gap:9px;margin-top:auto;padding-top:6px}#toyCard .acts2 button:not(#_#_#_){min-height:44px;padding:4px 8px;font-size:15px}#toyCard .put{--e:var(--green)}#toyCard .out{--e:var(--orange)}#toyCard .apart{--e:var(--red)}
 @media (max-width:600px){#boxIn{grid-template-columns:1fr;gap:12px}#toyCard:not(#_){display:grid;grid-template-columns:112px 1fr;gap:2px 12px;font-size:13px}#toyCard>img:not(#_){height:112px;grid-row:1/6}#toyCard .acts2:not(#_){grid-column:1/3;grid-template-columns:1fr 1fr;margin:0}#toyCard .acts2 button:not(#_#_#_){font-size:13.5px}#toys.tiles:not(#_){height:auto;overflow:visible}.tiles:not(#_){gap:9px 6px}#box .tiles button:not(#_#_#_){font-size:11px;min-height:92px}.tiles i{min-height:92px}}
 @media (max-height:460px){#boxIn:not(#_){grid-template-columns:216px 1fr;gap:14px}#box header{margin-bottom:4px}#toyCard:not(#_){display:grid;grid-template-columns:78px 1fr;gap:2px 9px;font-size:12.5px;align-content:start}#toyCard b{font-size:16px}#toyCard>img:not(#_){height:72px;grid-row:1/4;padding:3px}#toyCard .hpb{align-self:center}#toyCard :is(.six,.six~p,.acts2):not(#_){grid-column:1/3}#toyCard .acts2:not(#_){margin:0}#toys.tiles:not(#_){height:auto;overflow:visible}}
 </style>""")
@@ -1113,7 +1127,7 @@ function toyTile(i){
 function toyCard(i){                                            // everything about it, and what you can do with it
   const o = G_.toys[i], d = SPECIES[o.species], s = toyStats(o), m = BATTLE_MOVES[d.special], im = mk('img'), bar = mk('div', 'hpb'), six = mk('div', 'six'), two = mk('div', 'acts2'), inn = G_.party.includes(i), full = !inn && G_.party.length >= PARTY_MAX;
   im.src = PICS[o.species]; im.alt = ''; bar.style.setProperty('--v', Math.min(1, o.hp/s.hp));
-  six.append(...[`Health ${Math.ceil(o.hp)} / ${Math.round(s.hp)}`, `Attack ${Math.round(s.atk)}`, `Defense ${Math.round(s.def)}`, `Speed ${Math.round(s.spd)}`, `Luck ${Math.round(s.luck)}`].map(x => mk('span', '', x)));
+  six.append(...STATS.map((k, j) => { const n = o.quirk[j], e = mk('span', '', k === 'hp' ? `Health ${Math.ceil(o.hp)} / ${Math.round(s.hp)}` : `${STAT_NAMES[k]} ${Math.round(s[k])}`); if (n) e.className = 'own'; return e; }));      // bold: only a hint that this one is out of the ordinary, up or down
   const b = mk('button', inn ? 'out' : 'put', inn ? 'Take out of party' : full ? 'Party is full' : 'Add to party'), x = mk('button', 'apart', apart === i ? 'Sure? +' + scrapText(partsOf(o.species)) : 'Take apart');
   b.disabled = full; b.addEventListener('click', e => { apart = -1; toggleParty(i); refocus(e, '#toyCard button', 0); });
   x.addEventListener('click', e => { if (apart === i){ apart = -1; toyPick = 0; takeApart(i); } else { apart = i; showBox(); } refocus(e, '#toyCard button', 1); });
@@ -1379,17 +1393,17 @@ r("TALK.label = 'Open door';", "TALK.label = doorWords(doorTo);"); r("doorTo ? '
 r("z:c.root.position.z, h:c.heading}))}));", "z:c.root.position.z, h:c.heading, seat:SEATS.indexOf(c.seat)}))}));")
 r("if (chars[i] && c){ chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } });", "if (chars[i] && c){ hopOff(chars[i]); if (SEATS[c.seat]) seatAt(chars[i], SEATS[c.seat]); else { chars[i].root.position.set(c.x, c.y, c.z); chars[i].heading = c.h; } } });")
 r("active = s && chars[s.active] ? s.active : 0;", "if (s && chars[s.active]) active = s.active;")
-for _k, _id in {'ours':'be24f33dba0b3a3e11bfc4538a04e027', 'house':'f8385f4c8c529c62f4852ba0d576b708'}.items(): r('@'+_k+'@', _id)
+for _k, _id in {'ours':'be24f33dba0b3a3e11bfc4538a04e027', 'house':'e503c6a93299067aa1f9eaac0b2f64f4'}.items(): r('@'+_k+'@', _id)
 # ---- the town square at the end of Station Lane South: a region of its own, wider than the path; the third rat soldier guards the road into it
 r("p.x < VIL.south.x1 && p.z > VIL.south.z0;", "p.x < VIL.south.x1 && p.z > VIL.south.z0 || p.x > VIL.town.x0 && p.x < VIL.town.x1 && p.z > VIL.town.z0;")
 r("c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))];", "c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))], w = VIL.town, d_ = [Math.max(w.x0+r, Math.min(w.x1-r, x)), Math.max(w.z0+r, Math.min(w.z1-r, z))];")
 r("for (const o of [a, b, c]){", "for (const o of [a, b, c, d_]){")
 r("  if (duel){ duel.t -= dt; if (duel.t <= 0)", "  const past = p.x < INDOORS && p.z > o.line2; if (past) p.z = o.line2;\n  if (duel){ duel.t -= dt; if (duel.t <= 0)")
 r("!bar.length && quiet && guards[2]", "!bar.length && quiet && (past || guards[2]"); r("distanceTo(p) < 3.2){ warned = 12;", "distanceTo(p) < 3.2)){ warned = 12;")
-for _k, _id in {'postin':'16a82c8be31c2ebd5c1d330f05750a04', 'tower1':'74762e6084cfb4e19f3c580100cb7d47', 'tower2':'c021e37b5994525f2a15e2db1aec2b9a', 'tower3':'ef5d746b3162aec6c8084f1179230bde'}.items(): r('@'+_k+'@', _id)
+for _k, _id in {'postin':'16a82c8be31c2ebd5c1d330f05750a04', 'tower1':'74762e6084cfb4e19f3c580100cb7d47', 'tower2':'c021e37b5994525f2a15e2db1aec2b9a', 'tower3':'ef5d746b3162aec6c8084f1179230bde', 'shopin':'6a817da91e2d468f119bc23460f41354'}.items(): r('@'+_k+'@', _id)
 # ---- the clock bridge, east of the square: its road climbs over the railway (VIL.bridge: prof = the height along x, reg = where you can walk)
-r("const INDOORS = 100;", "const INDOORS = 200;"); r("p.z > VIL.town.z0;", "p.z > VIL.town.z0 || onBridge(p);"); r("const onSecond = p =>", "const onBridge = p => { const b = VIL.bridge.reg; return p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]; };\nconst onSecond = p =>")
-r("Math.max(w.z0+r, Math.min(w.z1-r, z))];", "Math.max(w.z0+r, Math.min(w.z1-r, z))], v = VIL.bridge.reg, e_ = [Math.max(v[0]+r, Math.min(v[1]-r, x)), Math.max(v[2]+r, Math.min(v[3]-r, z))];"); r("for (const o of [a, b, c, d_]){", "for (const o of [a, b, c, d_, e_]){")
+r("const INDOORS = 100;", "const INDOORS = 200;"); r("p.z > VIL.town.z0;", "p.z > VIL.town.z0 || onBridge(p);"); r("const onSecond = p =>", "const onBridge = p => [VIL.bridge.reg, VIL.bridge.pass].some(b => p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]);      // or on the road beyond it, to the mountain pass\nconst onSecond = p =>")
+r("Math.max(w.z0+r, Math.min(w.z1-r, z))];", "Math.max(w.z0+r, Math.min(w.z1-r, z))], [e_, f_] = [VIL.bridge.reg, VIL.bridge.pass].map(v => [Math.max(v[0]+r, Math.min(v[1]-r, x)), Math.max(v[2]+r, Math.min(v[3]-r, z))]);"); r("for (const o of [a, b, c, d_]){", "for (const o of [a, b, c, d_, e_, f_]){")
 r("  for (const q of VIL.raised) if (x < q.x1", "  const br = VIL.bridge; if (Math.abs(x - br.x) < br.half && Math.abs(z - br.z) < br.hw + .3){ const t = (x - br.prof[0][0])/.7, i = Math.min(br.prof.length - 2, Math.floor(t)); return br.prof[i][1] + (br.prof[i+1][1] - br.prof[i][1])*(t - i); }\n  for (const q of VIL.raised) if (x < q.x1")
 r("  layFloor(VIL.patches, mats, scene);\n", "  layFloor(VIL.patches, mats, scene); layBridge(mats.cobble);\n")
 r("function buildArenas(gltf){", """function layBridge(mat){                                  // the cobbles that climb over the bridge
@@ -1484,8 +1498,103 @@ _s.copy(r'C:\BlenderAndAI\assets\models\paper_dove.glb', V2+r'\paper_dove.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\tin_cannon.glb', V2+r'\tin_cannon.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\station_inside.glb', V2+r'\station_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\house_inside.glb', V2+r'\house_inside.glb')
-for _k in ('pip', 'maple', 'figgy', 'ours', 'post', 'tower1', 'tower2', 'tower3'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
+for _k in ('pip', 'maple', 'figgy', 'ours', 'post', 'tower1', 'tower2', 'tower3', 'shop'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\block_golem.glb', V2+r'\block_golem.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\friend.glb', V2+r'\friend.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\post_kit.glb', V2+r'\post_kit.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\station_kit.glb', V2+r'\station_kit.glb')
+# ---- quirks (see toyStats): rolled for a new toy; one from an older save gets its own now, once
+r("function addToy(species, level){ G_.toys.push({species, level, xp:0, hp:statsOf(species, level).hp});", "function addToy(species, level){ const t = {species, level, xp:0, quirk:rollQuirk(species)}; t.hp = ownStats(t).hp; G_.toys.push(t);")
+r("return {species:t.species, level, xp:t.xp|0, hp:statsOf(t.species, level).hp}; });", "const known = goodQuirk(t.quirk), o = {species:t.species, level, xp:t.xp|0, quirk:known ? t.quirk : rollQuirk(t.species)}; if (!known) newQuirks = true; o.hp = ownStats(o).hp; return o; });")
+r("function applySave(d){\n", "let newQuirks = false;\nfunction applySave(d){\n"); r("loadPath(); if (anew) saveGame();", "loadPath(); if (anew || newQuirks) saveGame(); newQuirks = false;")
+r("window.__game = {toyStats,", "window.__game = {toyStats, ownStats, rollQuirk,")
+r("!!sayer && sayer.talkLeft > 0);", "!!sayer && sayer.talkLeft > 0 && sayer.root.position.distanceTo(player.root.position) < 20);")      # nobody is heard from further away
+# ---- Gregg, who runs the keepsake shop. He stands behind the counter, where nobody can come close enough to talk to him with E: he says hello once a visit
+r("let atStall = false, stallFar = false,", "let atStall = false, stallFar = false, greeted = false,")
+r("function useShop(){", "function gregg(text){ const g = minis.find(m => m.def.name === 'Gregg'); personSays(g, 'Gregg: ' + text, 3.5); }\nfunction useShop(){")
+r("  atStall = !talkTo && !doorRun && stallDist(p) < SHOP_REACH;", "  atStall = !talkTo && !doorRun && stallDist(p) < SHOP_REACH; if (atStall && stallAt(p) !== STALL && !greeted){ greeted = true; gregg('Welcome, welcome! Every keepsake on this counter has a story. Have a look!'); } else if (stallDist(p) > 20) greeted = false;")
+r("G_.keepsakes.push(name);", "G_.keepsakes.push(name); gregg('Good choice! It suits you.');")
+r("placeOver($('talk'), doorHead, 1, !$('shop').classList.contains('show'))", "placeOver($('talk'), doorHead, 1, !$('shop').classList.contains('show') && !(sayer?.def.name === 'Gregg' && sayer.talkLeft > 0))")      # not over his words
+# ---- the highest level: no use for XP orbs any more
+r("replaceChildren(n ? offer('XP Orb', note, ORB_PRICE, buyOrb)", "replaceChildren(G_.level === LEVEL_MAX ? row('XP Orb', note, 'Top level', false) : n ? offer('XP Orb', note, ORB_PRICE, buyOrb)")
+r("function buyOrb(){\n", "function buyOrb(){\n  if (G_.level === LEVEL_MAX) return;      // it would be wasted\n")
+r("window.__game = {toyStats,", "window.__game = {toyStats, dodgeChance, bigChance, addToyXP, buyOrb,")
+# ---- Charm (the sixth stat), the base chance to dodge, running by Speed, and a bonus to pick for a toy every ten levels
+import re as _re
+for _k, (_c, _u) in {'nutcracker':(3,.2), 'rat':(2,.1), 'friend':(5,.3), 'train':(3,.15), 'windup_rat':(3,.2), 'fairy':(5,.2), 'bear':(6,.25), 'goose':(2,.1), 'dove':(5,.2), 'cannon':(2,.15), 'golem':(4,.15)}.items():
+    _old = _re.search(r"\n  %s: \{name:.*?luck:[\d.]+, up:\{.*?luck:[\d.]+\}" % _k, t)[0]; _new = _re.sub(r"(luck:[\d.]+)(, up:\{.*?luck:[\d.]+)\}$", lambda m: f"{m[1]}, charm:{_c}{m[2]}, charm:{_u}}}", _old); assert _new != _old; r(_old, _new)
+r("spd:'Speed', luck:'Luck'}", "spd:'Speed', luck:'Luck', charm:'Charm'}"); r("const STATS = ['hp','atk','def','spd','luck'], POINT = [3, 1, 1, 1, 1],", "const STATS = ['hp','atk','def','spd','luck','charm'], POINT = [3, 1, 1, 1, 1, 1],")
+r("const q = [0, 0, 0, 0, 0], base", "const q = STATS.map(() => 0), base"); r("q[Math.floor(Math.random()*5)]++", "q[Math.floor(Math.random()*q.length)]++"); r("while (r >= 0 && k < 4);", "while (r >= 0 && k < q.length - 1);")
+r("Array.isArray(q) && q.length === 5 &&", "Array.isArray(q) && q.length === STATS.length &&")
+r("const ownStats = t => Object.fromEntries(", """// milestones: every ten levels you pick one of two small bonuses for a toy, for good (t.marks: which ones so far)
+// up = share of a stat it gets on top, big and dodge = added to those chances, team = its team boosts are this much stronger,
+// mends = share of full health it gets back each round, quick = rounds its special is ready sooner, wind = stays up once per battle
+const MILESTONES = [
+  [{name:'Fresh Paint', note:'+10% Health', up:['hp', .1]}, {name:'Oiled Joints', note:'+10% Speed', up:['spd', .1]}],
+  [{name:'Tight Screws', note:'+10% Attack', up:['atk', .1]}, {name:'Extra Glue', note:'+10% Defense', up:['def', .1]}],
+  [{name:'Glitter', note:'+5% chance of a big hit', big:.05}, {name:'Polish', note:'+5% chance to dodge', dodge:.05}],
+  [{name:'Good Company', note:'Team boosts 10% stronger', team:.1}, {name:'Spare Parts', note:'Mends 3% each round', mends:.03}],
+  [{name:'Well Wound', note:'Special ready a round sooner', quick:1}, {name:'Second Wind', note:'Stays up once per battle', wind:1}]], MILESTONE_EVERY = 10;
+const marksOf = t => (t.marks || []).map((w, i) => MILESTONES[i][w]), perk = (t, sort) => marksOf(t).reduce((a, m) => a + (m[sort] || 0), 0);
+const milestoneDue = t => { const n = (t.marks || []).length; return n < Math.min(Math.floor(t.level/MILESTONE_EVERY), MILESTONES.length) ? (n + 1)*MILESTONE_EVERY : 0; };      // the level it still has to pick a bonus for, or 0
+function pickMilestone(t, which){ if (!milestoneDue(t)) return; t.marks = [...(t.marks || []), which]; saveGame(); }
+const ownStats = t => { const s = bareStats(t); for (const {up} of marksOf(t)) if (up) s[up[0]] = Math.max(s[up[0]] + 1, Math.round(s[up[0]]*(1 + up[1]))); return s; };      // before its party changes them
+const teamBoost = t => TEAM[SPECIES[t.species].type][1]*mates(t)*(1 + Math.min((ownStats(t).charm + meStats().charm)*.01, .3) + perk(t, 'team'));      // its Charm and yours make it stronger: 1% per point, 30% at most
+const bareStats = t => Object.fromEntries(""")
+r("*(t.level - 1) + 1e-6))]; }));      // before its party changes them", "*(t.level - 1) + 1e-6))]; }));")
+r("const [u, more, d, less] = TEAM[SPECIES[t.species].type]; s[u] *= 1 + more*n; s[d] *= 1 - less*n; s.hp = Math.round(s.hp); } return s; }", "const [u, , d, less] = TEAM[SPECIES[t.species].type]; s[u] *= 1 + teamBoost(t); s[d] *= 1 - less*n; s.hp = Math.round(s.hp); } s.big = perk(t, 'big'); s.dodge = perk(t, 'dodge'); return s; }")
+r("const n = mates(t), [u, more, d, less] = TEAM[SPECIES[t.species].type], pc = v => Math.round(v*n*100) + '%';", "const n = mates(t), [u, , d, less] = TEAM[SPECIES[t.species].type], pc = v => Math.round(v*100) + '%';")
+r("+${pc(more)}, ${STAT_NAMES[d]} -${pc(less)}", "+${pc(teamBoost(t))}, ${STAT_NAMES[d]} -${pc(less*n)}")
+r("const dodgeChance = (a, t) => clamp((t.luck - a.luck)*.01, 0, .3);        // only the luckier one can", "const dodgeChance = (a, t) => clamp(.03 + Math.max(t.luck - a.luck, 0)*.01, 0, .3) + (t.dodge || 0);        // 3% for everybody, more for the luckier one")
+r("const bigChance = a => clamp(a.luck*.01, 0, .4);", """const bigChance = a => clamp(a.luck*.01, 0, .4) + (a.big || 0);
+// getting away: 75%, and 2% more or less per point of Speed the fastest of yours is ahead of or behind the fastest of theirs. Better with each try
+const runChance = (yours, theirs, tries) => { const top = side => Math.max(...side.map(f => f.stats.spd)); return clamp(.75 + (top(yours) - top(theirs))*.02, .4, 1) + tries*.2; };""")
+r("f.rest[id] = BATTLE_MOVES[id].rest + 1; };", "f.rest[id] = BATTLE_MOVES[id].rest + 1 - (f.quick || 0); };")
+# the save file
+r("xp:t.xp, quirk:t.quirk}))", "xp:t.xp, quirk:t.quirk, marks:t.marks || []}))")
+r("const known = goodQuirk(t.quirk), o = {species:t.species, level, xp:t.xp|0, quirk:known ? t.quirk : rollQuirk(t.species)}; if (!known) newQuirks = true;", "if (Array.isArray(t.quirk) && t.quirk.length === 5) t.quirk.push(0);      // from before there was Charm\n    const known = goodQuirk(t.quirk), o = {species:t.species, level, xp:t.xp|0, quirk:known ? t.quirk : rollQuirk(t.species), marks:[]}; if (!known) newQuirks = true;\n    for (const m of Array.isArray(t.marks) ? t.marks : []) if (milestoneDue(o)) o.marks.push(clamp(m|0, 0, 1));\n   ")
+# battles
+r("if (!f.hp) b.play('Defeat'); B.my.push(f);", "f.quick = perk(t, 'quick'); f.mends = perk(t, 'mends'); f.wind = perk(t, 'wind') > 0; if (!f.hp) b.play('Defeat'); B.my.push(f);")
+r("  if (act === 'run'){ say('You got away!'); await wait(.8); return 'run'; }\n  if (CONSUMABLES[act])", """  if (act === 'run'){
+    if (SPECIES[B.foes.at(-1).species].friendly || Math.random() < chanceToRun()){ say('You got away!'); await wait(.8); return 'run'; }
+    B.tries = (B.tries || 0) + 1; Snd.play('miss'); say("You couldn't get away!"); await wait(.9); await useMove(them, theirTarget, reply);      // that was your turn
+  } else if (CONSUMABLES[act])""")
+r("async function round(){\n", "const chanceToRun = () => runChance(standing(team(true)).filter(f => !f.down), standing(B.foes), B.tries || 0);\nasync function round(){\n")
+r("set(3, 'Run', 'run', true, '', 'var(--orange)');", "set(3, 'Run', 'run', true, SPECIES[B.foes.at(-1).species].friendly ? '' : Math.min(Math.round(chanceToRun()*100), 100) + '% chance', 'var(--orange)');")
+r("const tired = worn().toyHeal ? B.my.filter(f => f.hp > 0 && f.hp < f.stats.hp) : [];", "const share = worn().toyHeal || 0, tired = B.my.filter(f => share + f.mends > 0 && f.hp > 0 && f.hp < f.stats.hp);")
+r("Math.ceil(f.stats.hp*worn().toyHeal)", "Math.ceil(f.stats.hp*(share + f.mends))"); r("say('The music box plays for your toys.');", "say(share ? 'The music box plays for your toys.' : tired.length === 1 ? `Your ${tired[0].name} mends itself.` : 'Your toys mend themselves.');")
+r("  setHp(t, t.hp - hit.dmg); Snd.play(!hit.dmg", "  const held = t.wind && t.hp > 0 && hit.dmg >= t.hp; if (held){ t.wind = false; popText(t.at.x, t.top + .35, t.at.z, 'Second wind!', '#80ff99'); }      // it had a second wind left\n  setHp(t, held ? 1 : t.hp - hit.dmg); Snd.play(!hit.dmg")
+r("for (const f of B.my) if (addToyXP(f.toy, Math.round(gain*(worn().toyXp || 1)))) ups.push(`Your ${f.name} is now level ${f.toy.level}!`);", "for (const f of B.my) if (addToyXP(f.toy, Math.round(gain*(worn().toyXp || 1)))){\n      ups.push(`Your ${f.name} is now level ${f.toy.level}!`); if (milestoneDue(f.toy) && Math.floor(f.level/MILESTONE_EVERY) < Math.floor(f.toy.level/MILESTONE_EVERY)) ups.push(`A milestone! Pick a bonus for your ${f.name} in the Toy Box.`);\n    }")
+# the Bag and the Toy Box
+r("Luck ${Math.round(meStats().luck)}`)", "Luck ${Math.round(meStats().luck)}`), mk('p', '', `Charm ${Math.round(meStats().charm)}`)")
+r("let apart = -1; ", "let sure = -1, later = false;                    // the milestone bonus that was tapped once; the milestone can wait\nlet apart = -1; ")
+r("mk('small', '', 'Lv ' + o.level));\n  b.addEventListener('click', e => { toyPick = i; apart = -1;", "mk('small', '', 'Lv ' + o.level + (milestoneDue(o) ? ' \u2605' : '')));      // a star: a milestone waits\n  b.addEventListener('click', e => { toyPick = i; apart = sure = -1; later = false;")
+r("toggleBench(false); } apart = -1; toyPick", "toggleBench(false); } apart = sure = -1; later = false; toyPick")
+r("  two.append(b, x); const sp = mk('p', '', `\u2605 ${m.name}: ${m.note}`); $('toyCard').replaceChildren(", """  let sp = mk('p', '', `\u2605 ${m.name}: ${m.note}`); const due = milestoneDue(o), got = marksOf(o);
+  if (due && !later){                                           // two bonuses to pick from, instead of the usual buttons. The first tap asks if you are sure, because it is for good
+    sp = mk('p', '', `Level ${due} milestone! Pick one:`); two.classList.add('pick');
+    two.append(...MILESTONES[due/MILESTONE_EVERY - 1].map((n, k) => { const e = mk('button', k ? 'two' : 'put'); e.append(sure === k ? 'Sure? ' + n.name : n.name, mk('small', '', sure === k ? 'This is for good' : n.note));
+      e.addEventListener('click', v => { if (sure === k){ sure = -1; Snd.play('level'); pickMilestone(o, k); } else sure = k; showBox(); refocus(v, '#toyCard button', k); }); return e; }));
+    const w = mk('button', 'out', 'Later'); w.addEventListener('click', v => { later = true; showBox(); refocus(v, '#toyCard button', 0); }); two.append(w);
+  } else { two.append(b, x); if (got.length) sp.append(mk('small', '', got.map(n => n.name).join(', '))); }
+  $('toyCard').replaceChildren(""")
+r("#toyCard .own{font-weight:700}", "#toyCard .own{font-weight:700}#toyCard .six:not(#_){grid-template-columns:auto auto;justify-content:space-between}#toyCard .six span{white-space:nowrap}#toyCard p small{display:block;margin-top:5px;font-size:12.5px}#toyCard .pick small{display:block;font-size:12.5px;font-weight:500}#toyCard .two{--e:var(--blue)}#toyCard .pick .out{grid-column:1/-1}")
+r("window.__game = {toyStats,", "window.__game = {toyStats, teamBoost, milestoneDue, marksOf, runChance, chanceToRun, land, spend, readyIn, endRound,")
+# ---- the toys on the other side have milestones too: wild ones any, those with an owner the ones picked for them in layout.py
+r("function pickMilestone(", """// nothing out of the ordinary about these but their milestones. picks = the bonuses the owner chose; wild ones have any
+function foeToy(species, level, picks = []){
+  const t = {species, level, quirk:STATS.map(() => 0), marks:[]};
+  while (milestoneDue(t)){ const n = t.marks.length; let w = picks[n] ?? Math.floor(Math.random()*2); if (MILESTONES[n][w].team) w = 1 - w; t.marks.push(w); }      // types don't boost each other on that side
+  return t;
+}
+const fit = (f, t) => Object.assign(f, {stats:toyStats(t), quick:perk(t, 'quick'), mends:perk(t, 'mends'), wind:perk(t, 'wind') > 0});      // what a toy brings into battle
+function pickMilestone(""")
+r("    this.party = party; this.followers", "    if (SPECIES[species].type !== 'owner') this.toy = foeToy(species, level);\n    this.party = party; this.followers")
+r("VIL.orders.brings[g.i].map(species => ({species, level:lv}))", "VIL.orders.brings[g.i].map((s, i) => foeToy(s, lv, VIL.orders.picks[g.i][i]))"); r("d.brings.map(species => ({species, level:lv}))", "d.brings.map((s, i) => foeToy(s, lv, d.picks[i]))")
+r("f.stats = toyStats(t); f.hp = t.hp >= 1", "fit(f, t); f.hp = t.hp >= 1"); r(" f.quick = perk(t, 'quick'); f.mends = perk(t, 'mends'); f.wind = perk(t, 'wind') > 0;", "")
+r("wild.followers[n], TOYS_AT[n])));\n  B.foes.push(fighter(false, wild.species, wild.level, wild.root, wild.body, LEADER_AT));", "wild.followers[n], TOYS_AT[n])));\n  B.foes.push(fighter(false, wild.species, wild.level, wild.root, wild.body, LEADER_AT));\n  [...wild.party, wild.toy].forEach((t, n) => { if (t){ const f = fit(B.foes[n], t); f.hp = f.stats.hp; } });")
+r("tired = B.my.filter(f => share + f.mends > 0 && f.hp > 0", "mends = f => (f.mends || 0) + (f.mine ? share : 0), tired = [...B.my, ...B.foes].filter(f => mends(f) > 0 && f.hp > 0"); r("f.stats.hp*(share + f.mends)", "f.stats.hp*mends(f)")
+r("say(share ? 'The music box plays for your toys.' : tired.length === 1 ? `Your ${tired[0].name} mends itself.` : 'Your toys mend themselves.');", "say(share && tired[0].mine ? 'The music box plays for your toys.' : tired.length === 1 ? `${tired[0].mine ? 'Your ' : ''}${tired[0].name} mends itself.` : `${tired.at(-1).mine ? 'Your' : 'The'} toys mend themselves.`);")
+r("window.__game = {toyStats,", "window.__game = {foeToy, toyStats,")
+r('@gregg@', '10d86135a59d2c4cdca7bbc4d32a88df')
+_s.copy(r'C:\BlenderAndAI\assets\models\gregg.glb', V2+r'\gregg.glb')

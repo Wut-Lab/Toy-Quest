@@ -1,4 +1,4 @@
-# The rooms of the two buildings in town_houses.py. homes.py runs this for:  post  tower1 (hall)  tower2 (library)  tower3 (lookout)
+# The rooms of the buildings in town_houses.py. homes.py runs this for:  post  shop  tower1 (hall)  tower2 (library)  tower3 (lookout)
 # It fills the same lists as the homes do: G (on the walls), F (furniture), f (floor), c (ceiling), and sets WAYS, LIGHTS and CAMS.
 KRAFTP = mat('KraftPaper', (.50, .30, .13), 0, .7); PAPERS = (PAPER, CREAM, PINK, PAPER, CC)
 def dress(name, w, low, high, rail, gap=0, plaster=PLASTER, edge=GOLD):      # boards below, plaster above, a rail with a thin gold line, and a beam under the ceiling
@@ -175,3 +175,50 @@ if WHO == 'tower3':                                        # the lookout, with a
     F += [turned([(.17, 0), (.20, .42), (.185, .42), (.15, .03), (1e-4, .02)], OAK, (1.35, -2.72, 0), 'Z', 14)]+flag(1.30, -2.72, CR, CC, .4)+flag(1.40, -2.66, CB, CG, 1.3)+flag(1.36, -2.80, CN, CC, -.5)
     f += boards_((OAK, PINE, OAK), 16, gap)+mat_(CB, -2.45)+[poly([(BX_+r*cos(2*pi*k/40), BY_-.55+r*sin(2*pi*k/40)) for k in range(40)], m, z) for r, m, z in ((1.30, CG, .016), (1.24, CB, .020))]+[star_(BX_, BY_-.55, 1.0, .72, 12, CG, .026), star_(BX_, BY_-.55, .70, .6, 8, CC, .030), star_(BX_, BY_-.55, .42, .5, 8, CR, .034)]
     LIGHTS = ((-.9, -.9, 2.7), (1.6, .3, 2.7), (-2.4, 1.2, 1.9)); CAMS = (('desk', (-2.0, -2.2, 2.2), (1.7, 1.8, 1.4)), ('door', (2.4, 1.8, 2.3), (-2.2, -.9, .9)))
+
+# ================================================ the shop: the five keepsakes lie on the counter, each on a cushion of its own; hats on the right, presents on the left
+if WHO == 'shop':
+    all_walls(GREEN, GREEN, CREAM, plaster=PLASTER); WAYS = [front_door(RED, RED2)]
+    for w_, x in (('Front', 2.5), ('Front', -2.5), ('Left', -1.9), ('Right', -1.9)): on(w_, x, 1.42, window_(1.0, 1.35))
+    before = set(S.objects); bpy.ops.import_scene.gltf(filepath=OUT+r'\assets\models\keepsakes.glb'); KP = {o.name.split('.')[0]: o for o in S.objects if o not in before and o.data}; print('keepsakes', list(KP))
+    def keep(n, M, size, turn=0):                          # one of the real ones, made as big as it should be, standing at M
+        o = KP[n].copy(); o.data = KP[n].data.copy(); S.collection.objects.link(o); o.parent = None; o.data.transform(KP[n].matrix_world); o.matrix_world = Matrix(); q = [v.co for v in o.data.vertices]; lo, hi = [Vector([f_(v[i] for v in q) for i in range(3)]) for f_ in (min, max)]
+        return [xform(o, M @ RZ(turn) @ Matrix.Scale(size/max(hi-lo), 4) @ T3((-(lo.x+hi.x)/2, -(lo.y+hi.y)/2, -lo.z)))]
+    # the counter: green and gold like the front of the house
+    CW = 4.2; k_ = [bx((0, 0, .47), (CW, .62, .94), GREEN, .012), bx((0, -.02, .97), (CW+.16, .80, .07), WALNUT, .012), bx((0, -.32, .07), (CW+.04, .06, .14), WALNUT), bx((0, -.33, .88), (CW+.02, .04, .05), GOLD)]
+    k_ += [p_ for k in range(5) for p_ in (bx((-1.64+.82*k, -.325, .48), (.70, .03, .62), CREAM, .01), bx((-1.64+.82*k, -.342, .48), (.62, .02, .54), RED, .008), prism([(.13*(1 if j % 2 == 0 else .45)*sin(pi*j/5)-1.64+.82*k, .48+.13*(1 if j % 2 == 0 else .45)*cos(pi*j/5)) for j in range(10)], -.372, -.350, GOLD, 0))]
+    for k, n in enumerate(('KeepRibbon', 'KeepKey', 'KeepButton', 'KeepMusic', 'KeepTag')):
+        x = -1.64+.82*k; k_ += [bx((x, -.08, 1.035), (.50, .46, .06), OAK, .012), bx((x, -.08, 1.095), (.42, .38, .09), CR, .035)]+[sphere((x+a*.20, -.08+b*.18, 1.09), .028, GOLD, 1, 8) for a in (1, -1) for b in (1, -1)]
+        k_ += keep(next(q_ for q_ in KP if n[4:].lower() in q_.lower().replace(' ', '')), T3((x, -.08, 1.135)), .30, pi if 'Key' in n else 0)
+    F += put(k_, T3((0, .55, 0)))
+    # behind it: a wall of small drawers under shelves full of toys, and the name in gold
+    PW = 5.2; q = [bx((0, -.22, .50), (PW, .44, 1.0), WALNUT, .01), bx((0, -.24, 1.02), (PW+.10, .52, .06), OAK, .01)]+[p_ for i in range(10) for j in range(3) for p_ in (bx((-PW/2+PW*(i+.5)/10, -.45, .20+.30*j), (PW/10-.05, .03, .25), (OAK, PINE)[(i+j) % 2], .006), sphere((-PW/2+PW*(i+.5)/10, -.48, .20+.30*j), .028, BRASS, 1, 8))]
+    q += [bx((0, -.02, 1.85), (PW, .04, 1.60), CREAM)]+[bx((x, -.18, 1.85), (.07, .36, 1.60), GREEN, .008) for x in (-PW/2+.03, -PW/6, PW/6, PW/2-.03)]+[bx((0, -.18, z), (PW, .36, .05), OAK) for z in (1.62, 2.16)]+[bx((0, -.20, 2.66), (PW+.12, .42, .08), GREEN, .01), bx((0, -.21, 2.72), (PW+.16, .44, .03), GOLD)]
+    def drum_(x, y, z, r_, h, m, m2): return [cyl((x, y, z+h/2), r_, h, m, 'Z', 18), cyl((x, y, z+.02), r_+.012, .035, GOLD, 'Z', 18), cyl((x, y, z+h-.02), r_+.012, .035, GOLD, 'Z', 18)]+[bx(None, (.012, .012, h*1.05), m2, 0, 0, T3((x, y, z)) @ RZ(2*pi*k/8) @ T3((0, -r_-.004, h/2)) @ R3(.45 if k % 2 else -.45, 4, 'Y')) for k in range(8)]
+    def tophat(x, y, z, m=INK, band=RED, s=1): return put([cyl((0, 0, .012), .20, .024, m, 'Z', 22), turned([(.125, .02), (.120, .12), (.135, .26), (1e-4, .26)], m, (0, 0, 0), 'Z', 22), turned([(.126, .03), (.130, .055), (.123, .08)], band, (0, 0, 0), 'Z', 22)], T3((x, y, z)) @ Matrix.Scale(s, 4))
+    def shako(x, y, z, m=RED, s=1): return put([cyl((0, 0, .17), .13, .34, INK, 'Z', 20), cyl((0, 0, .02), .138, .035, GOLD, 'Z', 20), cyl((0, 0, .325), .138, .035, GOLD, 'Z', 20), prism([(.055*(1 if j % 2 == 0 else .45)*sin(pi*j/5), .17+.055*(1 if j % 2 == 0 else .45)*cos(pi*j/5)) for j in range(10)], -.146, -.128, GOLD, 0), turned([(1e-4, .34), (.030, .37), (.035, .43), (1e-4, .52)], m, (0, 0, 0), 'Z', 12)], T3((x, y, z)) @ Matrix.Scale(s, 4))
+    def ball_(x, y, z, r_, m, m2): return [sphere((x, y, z+r_), r_, m, 1, 16), turned([(r_*1.005, -.03), (r_*1.02, 0), (r_*1.005, .03)], m2, (x, y, z+r_), 'Z', 22)]
+    def top_(x, y, z, m, m2, s=1): return put([turned([(1e-4, 0), (.03, .04), (.14, .15), (.13, .19), (.03, .23), (.022, .32), (1e-4, .32)], m, (0, 0, 0), 'Z', 20), turned([(.138, .145), (.150, .16), (.138, .175)], m2, (0, 0, 0), 'Z', 20)], T3((x, y, z)) @ Matrix.Scale(s, 4))
+    y = -.20; Z_ = (1.05, 1.645, 2.185); T_ = PW/3
+    q += drum_(-T_-.55, y, Z_[0], .17, .30, RED, CREAM)+ball_(-T_-.08, y, Z_[0], .16, BLUE, GOLD)+pack(-T_+.42, y, Z_[0], .36, .26, .30, YEL, RED)+top_(-T_-.55, y, Z_[1], GREEN, GOLD)+pack(-T_-.10, y, Z_[1], .30, .24, .22, RED, CREAM, .1)+drum_(-T_+.42, y, Z_[1], .15, .26, BLUE, YEL)+pack(-T_-.45, y, Z_[2], .42, .26, .24, GREEN, YEL)+ball_(-T_+.20, y, Z_[2], .14, YEL, RED)+top_(-T_+.58, y, Z_[2], RED, CREAM, .9)
+    q += [p_ for i, (m, h) in enumerate(((RED, .30), (GREEN, .38), (YEL, .26), (BLUE, .34))) for p_ in turned([(1e-4, 0), (.09, 0), (.11, .05), (.11, h*.7), (.07, h*.8), (.075, h*.88), (1e-4, h*.88)], m, (-.55+.37*i, y, Z_[0]), 'Z', 16) and [turned([(1e-4, 0), (.09, 0), (.11, .05), (.11, h*.7), (.07, h*.8), (.075, h*.88), (1e-4, h*.88)], m, (-.55+.37*i, y, Z_[0]), 'Z', 16), cyl((-.55+.37*i, y, Z_[0]+h*.92), .055, .05, OAK, 'Z', 12), bx((-.55+.37*i, y-.112, Z_[0]+h*.35), (.12, .012, .09), PAPER)]]      # jars
+    q += tophat(-.40, y, Z_[1])+shako(0, y, Z_[1])+tophat(.42, y, Z_[1], BLUE, GOLD)+[bx((0, y-.04, Z_[2]+.22), (1.46, .05, .34), RED, .012), xform(text('Keepsakes', .25, GILT, .014), T3((0, y-.074, Z_[2]+.22)))]
+    q += pack(T_-.45, y, Z_[0], .40, .28, .34, BLUE, YEL)+top_(T_, y, Z_[0], RED, YEL, 1.1)+drum_(T_+.48, y, Z_[0], .16, .28, GREEN, CREAM)+ball_(T_-.50, y, Z_[1], .15, RED, CREAM)+pack(T_-.02, y, Z_[1], .34, .24, .28, CREAM, BLUE)+top_(T_+.46, y, Z_[1], BLUE, GOLD)+drum_(T_-.45, y, Z_[2], .14, .22, YEL, RED)+pack(T_+.10, y, Z_[2], .46, .26, .22, RED, GOLD)+ball_(T_+.60, y, Z_[2], .11, GREEN, YEL)
+    on('Back', 0, 0, q)
+    # the till and a bell to ring, on a small table of their own at the end of the counter
+    F += put([bx((0, 0, .47), (.86, .62, .94), WALNUT, .012), bx((0, 0, .97), (.94, .74, .07), OAK, .012), bx((-.06, .02, 1.12), (.50, .42, .22), BRASS, .015), bx(None, (.46, .20, .04), WALNUT, .008, 0, T3((-.06, -.17, 1.19)) @ R3(.5, 4, 'X')), bx((-.06, .12, 1.38), (.44, .16, .32), BRASS, .015), bx((-.06, .035, 1.42), (.34, .02, .14), PAPER), xform(text('20', .11, RED, .008), T3((-.06, .022, 1.42)))]+[sphere((-.21+.10*i, -.20+.07*j, 1.205+.035*j), .022, (CREAM, RED)[(i+j) % 2], .7, 8) for i in range(4) for j in range(2)]+[cyl((.25, .02, 1.18), .016, .22, WALNUT, 'Z', 8), sphere((.25, .02, 1.30), .035, RED, 1, 8)]+put(bell(0, 0, 0), T3((.34, -.24, 1.005))), T3((2.72, .55, 0)))
+    # hats on the right, and a mirror to see how they look
+    h_ = [bx((0, -.02, 1.55), (1.9, .04, 1.30), CREAM), bx((0, -.045, 2.22), (2.0, .09, .07), GOLD)]+[bx((0, -.17, z), (1.9, .32, .05), OAK) for z in (.95, 1.62)]+[bx((s*.93, -.16, 1.10), (.06, .32, 2.20), GREEN, .008) for s in (1, -1)]+[bx((0, -.16, .45), (1.86, .30, .90), GREEN, .01)]+[p_ for x in (-.6, 0, .6) for p_ in (bx((x, -.32, .45), (.54, .03, .68), CREAM, .008), sphere((x+.20, -.345, .50), .028, BRASS, 1, 8))]
+    h_ += tophat(-.60, -.18, .98, RED, GOLD, 1.15)+shako(0, -.18, .98, GREEN, 1.1)+tophat(.60, -.18, .98, INK, CREAM, 1.15)+shako(-.60, -.18, 1.65, RED, 1.05)+tophat(0, -.18, 1.65, GREEN, YEL, 1.1)+shako(.60, -.18, 1.65, BLUE, 1.05)
+    on('Right', .85, 0, h_); on('Right', .85, 2.72, sign_('Hats', .95, .34, .24, RED))
+    F += put([bx((0, 0, .05), (.70, .44, .10), WALNUT, .012)]+[cyl((s*.36, 0, .85), .035, 1.60, WALNUT, 'Z', 10) for s in (1, -1)]+[sphere((s*.36, 0, 1.68), .055, GOLD, 1, 8) for s in (1, -1)]+put([bx((0, 0, 0), (.62, .06, 1.34), GOLD, .012), bx((0, -.035, 0), (.52, .012, 1.24), GLASS)], T3((0, 0, .92)) @ R3(-.10, 4, 'X')), T3((3.35, -2.05, 0)) @ RZ(-.95))
+    # presents on the left, wrapped while you wait
+    F += bench_top(T3((-3.55, .95, 0)) @ RZ(pi/2), 2.2, .75, .86)+put(pack(-.70, .05, .86, .42, .36, .30, RED, CREAM, .1)+pack(-.70, .05, 1.16, .28, .26, .20, BLUE, YEL, -.25)+pack(-.15, .08, .86, .36, .32, .42, GREEN, YEL, -.1)+[cyl((.45+.0*k, .16-.11*k, .92), .05, .74, m, 'X', 12) for k, m in enumerate((RED, YEL, BLUE))]+[bx((.35, -.24, .868), (.70, .22, .008), CC), turned([(.05, 0), (.09, .01), (.09, .06), (.05, .07), (.05, 0)], RED, (.92, -.18, .865), 'Z', 14)], T3((-3.55, .95, 0)) @ RZ(pi/2))
+    on('Left', -.95, 2.35, sign_('Gifts', .95, .34, .24, RED))
+    F += pack(-3.45, 2.55, 0, .62, .56, .52, YEL, RED, .15)+pack(-3.42, 2.55, .52, .44, .40, .34, RED, CREAM, -.2)
+    # a round table with the finest of them all, in the way of everybody who comes in
+    F += put([turned([(1e-4, .60), (.52, .60), (.55, .62), (.55, .65), (.52, .66), (1e-4, .66)], OAK, (0, 0, 0), 'Z', 28), turned([(.30, 0), (.12, .06), (.07, .20), (.09, .45), (.16, .60)], WALNUT, (0, 0, 0), 'Z', 16)]+pack(-.18, .12, .66, .40, .36, .30, BLUE, GOLD, .2)+pack(.24, .16, .66, .30, .28, .24, GREEN, CREAM, -.3)+top_(.16, -.24, .66, RED, YEL, .9)+pack(-.16, .12, .96, .26, .24, .18, RED, GOLD, -.15), T3((-1.95, -1.45, 0)))
+    f += boards_((WALNUT, OAK, WALNUT), 16)+mat_(CR, -2.72)+rug_star(.35, -1.05, 2.6, 1.9, CN, CR)+[star_(.35, -1.05, .62, .5, 8, CG, .030), star_(.35, -1.05, .54, .48, 8, CC, .034)]
+    c += lid(CREAM, None, (-2.6, -.9, .9, 2.6), OAK)+hanging(-1.5, -.7, 2.75, GREEN)+hanging(1.5, -.7, 2.75, GREEN)
+    for o in KP.values(): bpy.data.objects.remove(o)
+    LIGHTS = ((-1.5, -.7, 2.45), (1.5, -.7, 2.45), (0, 1.8, 3.0)); CAMS = (('desk', (.4, -1.6, 1.9), (0, 1.2, 1.2)), ('door', (-2.4, 1.6, 2.2), (3.0, -1.4, 1.0)))

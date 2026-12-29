@@ -9,13 +9,15 @@
    "def": 5,
    "spd": 5,
    "luck": 4,
+   "charm": 3,
    "special": "crunch",
    "up": {
     "hp": 4,
     "atk": 1.5,
     "def": 1,
     "spd": 1,
-    "luck": 0.4
+    "luck": 0.4,
+    "charm": 0.2
    }
   },
   "rat": {
@@ -27,6 +29,7 @@
    "def": 3,
    "spd": 6,
    "luck": 3,
+   "charm": 2,
    "chases": true,
    "xp": 8,
    "gold": 8,
@@ -36,7 +39,8 @@
     "atk": 1.4,
     "def": 0.8,
     "spd": 1,
-    "luck": 0.3
+    "luck": 0.3,
+    "charm": 0.1
    }
   },
   "friend": {
@@ -48,6 +52,7 @@
    "def": 4,
    "spd": 6,
    "luck": 6,
+   "charm": 5,
    "chases": false,
    "xp": 8,
    "gold": 8,
@@ -57,7 +62,8 @@
     "atk": 1.3,
     "def": 0.8,
     "spd": 1,
-    "luck": 0.4
+    "luck": 0.4,
+    "charm": 0.3
    }
   },
   "train": {
@@ -69,6 +75,7 @@
    "def": 7,
    "spd": 2,
    "luck": 2,
+   "charm": 3,
    "rarity": "Common",
    "cost": {
     "wood": 2,
@@ -82,7 +89,8 @@
     "atk": 1.1,
     "def": 1.4,
     "spd": 0.4,
-    "luck": 0.2
+    "luck": 0.2,
+    "charm": 0.15
    }
   },
   "windup_rat": {
@@ -94,6 +102,7 @@
    "def": 2,
    "spd": 11,
    "luck": 8,
+   "charm": 3,
    "rarity": "Common",
    "cost": {
     "tin": 2
@@ -106,7 +115,8 @@
     "atk": 1.3,
     "def": 0.6,
     "spd": 1.7,
-    "luck": 0.8
+    "luck": 0.8,
+    "charm": 0.2
    }
   },
   "fairy": {
@@ -118,6 +128,7 @@
    "def": 3,
    "spd": 6,
    "luck": 5,
+   "charm": 5,
    "rarity": "Rare",
    "cost": {
     "paper": 3,
@@ -132,7 +143,8 @@
     "atk": 1.9,
     "def": 0.8,
     "spd": 1,
-    "luck": 0.5
+    "luck": 0.5,
+    "charm": 0.2
    }
   },
   "bear": {
@@ -144,6 +156,7 @@
    "def": 4,
    "spd": 3,
    "luck": 3,
+   "charm": 6,
    "rarity": "Uncommon",
    "cost": {
     "plush": 2,
@@ -158,7 +171,8 @@
     "atk": 1.2,
     "def": 0.9,
     "spd": 0.5,
-    "luck": 0.3
+    "luck": 0.3,
+    "charm": 0.25
    }
   },
   "goose": {
@@ -170,6 +184,7 @@
    "def": 3,
    "spd": 9,
    "luck": 6,
+   "charm": 2,
    "rarity": "Uncommon",
    "cost": {
     "glass": 3,
@@ -184,7 +199,8 @@
     "atk": 1.5,
     "def": 0.7,
     "spd": 1.3,
-    "luck": 0.6
+    "luck": 0.6,
+    "charm": 0.1
    }
   },
   "dove": {
@@ -196,6 +212,7 @@
    "def": 3,
    "spd": 10,
    "luck": 5,
+   "charm": 5,
    "rarity": "Common",
    "cost": {
     "paper": 2
@@ -209,7 +226,8 @@
     "atk": 1.4,
     "def": 0.8,
     "spd": 1.5,
-    "luck": 0.5
+    "luck": 0.5,
+    "charm": 0.2
    }
   },
   "cannon": {
@@ -221,6 +239,7 @@
    "def": 4,
    "spd": 2,
    "luck": 3,
+   "charm": 2,
    "rarity": "Uncommon",
    "cost": {
     "tin": 3,
@@ -235,7 +254,8 @@
     "atk": 1.5,
     "def": 0.8,
     "spd": 0.4,
-    "luck": 0.3
+    "luck": 0.3,
+    "charm": 0.15
    }
   },
   "golem": {
@@ -247,6 +267,7 @@
    "def": 5,
    "spd": 2,
    "luck": 3,
+   "charm": 4,
    "rarity": "Rare",
    "cost": {
     "wood": 4,
@@ -261,10 +282,81 @@
     "atk": 1.4,
     "def": 1.0,
     "spd": 0.4,
-    "luck": 0.3
+    "luck": 0.3,
+    "charm": 0.15
    }
   }
  },
+ "milestones": [
+  [
+   {
+    "name": "Fresh Paint",
+    "note": "+10% Health",
+    "up": {
+     "hp": 0.1
+    }
+   },
+   {
+    "name": "Oiled Joints",
+    "note": "+10% Speed",
+    "up": {
+     "spd": 0.1
+    }
+   }
+  ],
+  [
+   {
+    "name": "Tight Screws",
+    "note": "+10% Attack",
+    "up": {
+     "atk": 0.1
+    }
+   },
+   {
+    "name": "Extra Glue",
+    "note": "+10% Defense",
+    "up": {
+     "def": 0.1
+    }
+   }
+  ],
+  [
+   {
+    "name": "Glitter",
+    "note": "+5% chance of a big hit",
+    "big": 0.05
+   },
+   {
+    "name": "Polish",
+    "note": "+5% chance to dodge",
+    "dodge": 0.05
+   }
+  ],
+  [
+   {
+    "name": "Good Company",
+    "note": "Team boosts 10% stronger",
+    "team": 0.1
+   },
+   {
+    "name": "Spare Parts",
+    "note": "Mends 3% each round",
+    "mends": 0.03
+   }
+  ],
+  [
+   {
+    "name": "Well Wound",
+    "note": "Special ready a round sooner",
+    "quick": 1
+   },
+   {
+    "name": "Second Wind",
+    "note": "Stays up once per battle",
+    "wind": 1
+   }
+  ]
+ ],
  "moves": {
   "bonk": {
    "name": "Bonk",
@@ -497,7 +589,8 @@
   "atk": "Attack",
   "def": "Defense",
   "spd": "Speed",
-  "luck": "Luck"
+  "luck": "Luck",
+  "charm": "Charm"
  },
  "strong": 1.25,
  "first": [
@@ -866,6 +959,22 @@
      "train",
      "golem"
     ],
+    "picks": [
+     [
+      0.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     [
+      0.0,
+      0.0,
+      0.0,
+      1.0,
+      0.0
+     ]
+    ],
     "ready": "Hooray! May the best toys win!",
     "win": "Well played! That gold is for you. Come back any time!",
     "more": "You win again! I'm learning a lot from you.",
@@ -924,6 +1033,54 @@
     324.2,
     2.1
    ]
+  },
+  {
+   "name": "Rook",
+   "color": "red",
+   "size": 1.0,
+   "face": 300.0,
+   "route": [
+    [
+     153.33,
+     64.35
+    ]
+   ],
+   "line": "Halt! Oh, it's you. Nobody goes up the mountain pass today. The snow is up to my hat. The real kind!",
+   "home": "station",
+   "y": 0.31,
+   "pin": 1.0
+  },
+  {
+   "name": "Bastion",
+   "color": "green",
+   "size": 1.0,
+   "face": 240.0,
+   "route": [
+    [
+     153.33,
+     74.25
+    ]
+   ],
+   "line": "The road climbs from here, all the way up into the mountains. Rook and I keep an eye on it. Mostly on the snacks.",
+   "home": "station",
+   "y": 0.31,
+   "pin": 1.0
+  },
+  {
+   "name": "Gregg",
+   "color": "gregg",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     1520.43,
+     -1.55
+    ]
+   ],
+   "line": "Welcome, welcome!",
+   "home": "inside",
+   "y": 0.55,
+   "pin": 1.0
   }
  ],
  "orders": {
@@ -977,6 +1134,42 @@
    [
     "windup_rat",
     "cannon"
+   ]
+  ],
+  "picks": [
+   [
+    [
+     1.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ]
+   ],
+   [
+    [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ]
+   ],
+   [
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     1.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ]
    ]
   ],
   "hide": "We did our best. He's next!",

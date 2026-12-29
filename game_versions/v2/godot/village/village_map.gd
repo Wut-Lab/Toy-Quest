@@ -84,11 +84,11 @@ static func on_second(p: Vector3) -> bool:
 	return p.x > s.x0 and p.x < s.x1 and p.z > s.z0 or in_town(p)
 
 
-## Is this in Minute City, the town at the end of it (or on its bridge)?
+## Is this in Minute City, the town at the end of it (or on its bridge, or on the road beyond)?
 static func in_town(p: Vector3) -> bool:
 	var t: Dictionary = data.town
-	var b: Array = data.bridge.reg
-	return p.x > t.x0 and p.x < t.x1 and p.z > t.z0 or p.x > b[0] and p.x < b[1] and p.z > b[2] and p.z < b[3]
+	return p.x > t.x0 and p.x < t.x1 and p.z > t.z0 or [data.bridge.reg, data.bridge.pass].any(func(b: Array) -> bool:
+		return p.x > b[0] and p.x < b[1] and p.z > b[2] and p.z < b[3])
 
 
 ## How far is this from the middle of the nearest path?

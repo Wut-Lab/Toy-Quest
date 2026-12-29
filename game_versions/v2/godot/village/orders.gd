@@ -319,6 +319,7 @@ func _fight(g: Node3D) -> void:
 	_foe = b._wild("rat")
 	_foe.second = true
 	_foe.brings = Map.data.orders.brings[g.index]
+	_foe.picks = Map.data.orders.picks[g.index]
 	_foe.position = g.global_position
 	_foe.collision_layer = 0              # they stand in the same spot for a moment
 	_foe.collision_mask = 0

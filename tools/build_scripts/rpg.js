@@ -40,10 +40,10 @@ const typeTag = s => { const e = mk('span', 'ty', typeName(s)); e.style.setPrope
 const PARTY_MAX = 3, BRINGS = {rat:{toys:['windup_rat'], chance:.7}}, WILD = ['rat','train','windup_rat','fairy','bear','goose'];
 const ORB_XP = 2, REGEN = .05, RESPAWN = 15, SEE = 2.6, TOUCH = .72;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const statsOf = (s, lv) => { const o = {}; for (const k of ['hp','atk','def','spd','luck']) o[k] = Math.floor(SPECIES[s][k] + SPECIES[s].up[k]*(lv-1) + 1e-6); return o; };
-const xpNeeded = lv => 10*lv;
-const dodgeChance = (a, t) => clamp((t.spd - a.spd)*.025, 0, .3);
-const bigChance = a => clamp(a.luck*.02, 0, .4);
+const statsOf = (s, lv) => { const o = {}; for (const k of STATS) o[k] = Math.floor(SPECIES[s][k] + SPECIES[s].up[k]*(lv-1) + 1e-6); return o; };
+const xpNeeded = lv => 10*lv, LEVEL_MAX = 50;                // nobody goes higher, and XP stops counting there
+const dodgeChance = (a, t) => clamp((t.luck - a.luck)*.01, 0, .3);        // only the luckier one can
+const bigChance = a => clamp(a.luck*.01, 0, .4);
 const movesOf = s => [...COMMON, SPECIES[s].special];
 const battleState = () => ({rest:{}, charged:false, guard:false, dizzy:0});
 const readyIn = (f, id) => f.rest[id] || 0;
@@ -85,8 +85,8 @@ async function loadSave(){
   } catch (e){ console.warn('save not available', e); }          // never overwrite a save that could not be read
 }
 function applySave(d){
-  G_.level = Math.max(1, d.level|0 || 1); G_.xp = Math.max(0, d.xp|0);
-  G_.toys = (Array.isArray(d.toys) ? d.toys : []).filter(t => SPECIES[t.species] && t.species !== 'nutcracker').map(t => { const level = Math.max(1, t.level|0); return {species:t.species, level, xp:t.xp|0, hp:statsOf(t.species, level).hp}; });
+  G_.level = clamp(d.level|0, 1, LEVEL_MAX); G_.xp = Math.max(0, d.xp|0);
+  G_.toys = (Array.isArray(d.toys) ? d.toys : []).filter(t => SPECIES[t.species] && t.species !== 'nutcracker').map(t => { const level = clamp(t.level|0, 1, LEVEL_MAX); return {species:t.species, level, xp:t.xp|0, hp:statsOf(t.species, level).hp}; });
   G_.party = [...new Set(Array.isArray(d.party) ? d.party : [])].filter(i => G_.toys[i]).slice(0, PARTY_MAX);
   G_.bag = Array.isArray(d.bag) ? d.bag : []; G_.hp = fullHp();
   const counts = (o, known) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => known[k]).map(([k, n]) => [k, Math.max(0, n|0)]));
@@ -111,11 +111,12 @@ async function saveGame(){
 }
 function addXP(n){
   G_.xp += n; let up = false;
-  while (G_.xp >= xpNeeded(G_.level)){ G_.xp -= xpNeeded(G_.level); G_.level++; G_.hp = fullHp(); up = true; }
+  while (G_.level < LEVEL_MAX && G_.xp >= xpNeeded(G_.level)){ G_.xp -= xpNeeded(G_.level); G_.level++; G_.hp = fullHp(); up = true; }
+  if (G_.level === LEVEL_MAX) G_.xp = 0;
   if (up && !G_.inBattle) toast('Level up! Your nutcrackers are now level ' + G_.level);
   showXP(true); saveGame(); return up;
 }
-function addToyXP(t, n){ let up = false; t.xp += n; while (t.xp >= xpNeeded(t.level)){ t.xp -= xpNeeded(t.level); t.level++; up = true; } return up; }
+function addToyXP(t, n){ let up = false; t.xp += n; while (t.level < LEVEL_MAX && t.xp >= xpNeeded(t.level)){ t.xp -= xpNeeded(t.level); t.level++; up = true; } if (t.level === LEVEL_MAX) t.xp = 0; return up; }
 function addToy(species, level){ G_.toys.push({species, level, xp:0, hp:statsOf(species, level).hp}); if (G_.party.length < PARTY_MAX) G_.party.push(G_.toys.length-1); saveGame(); showBox(); }
 
 // ---- scrap and instruction sheets ----

@@ -81,6 +81,8 @@ func _ready() -> void:
 	toast.add_theme_stylebox_override("normal", Kit.note())
 	toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 40)
 	toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast.modulate.a = 0.0
 	add_child(toast)
 
@@ -245,7 +247,7 @@ func _refresh() -> void:
 		who_is.add_child(_label("Lv %d      Health %d / %d" % [Game.level, ceili(Game.hp), most], 15))
 		who_is.add_child(Kit.toy_bar(Game.hp, most))
 		var s: Dictionary = Game.my_stats()
-		who_is.add_child(_label("Attack %d    Defense %d\nSpeed %d    Luck %d" % [roundi(s.atk), roundi(s.def), roundi(s.spd), roundi(s.luck)], 15))
+		who_is.add_child(_label("Attack %d    Defense %d\nSpeed %d    Luck %d\nCharm %d" % [roundi(s.atk), roundi(s.def), roundi(s.spd), roundi(s.luck), roundi(s.charm)], 15))
 		who_is.add_child(_label("Weapon:  %s" % (Game.weapon if Game.weapon else "None"), 16))
 		who_is.add_child(_label("Keepsake:  %s" % (Game.worn if Game.worn else "None"), 16))
 		if Game.mail:
@@ -276,7 +278,7 @@ func _refresh() -> void:
 			for m in Game.MATERIALS:
 				_material(m)
 	if list.get_child_count() == 0:
-		var none := _label(["No weapons yet. The market stall in the village sells them.", "No keepsakes yet. The shop at the station sells them.",
+		var none := _label(["No weapons yet. The market stall in the village sells them.", "No keepsakes yet. The keepsake shop in Minute City sells them.",
 				"No upgrades yet. You earn them at big moments in the story.", "Nothing to use yet. The market stall in the village sells Patch Kits.", "No blueprints yet. Beat a wild toy to get its blueprint."][tab], 17)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(none)

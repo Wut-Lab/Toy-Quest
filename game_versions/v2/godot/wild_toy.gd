@@ -7,8 +7,10 @@ const SEE := 2.6                      ## metres at which a chaser notices you
 const TOUCH := 0.72                   ## metres between centres that starts the battle
 
 var species := ""
-var party: Array = []                 # toys it brings along: {species, level}
+var party: Array = []                 # toys it brings along, see Game.foe_toy
+var toy := {}                         # the same for a wild toy itself; stays empty for those who own toys
 var brings: Array = []                # the species it brings along
+var picks: Array = []                 # which milestone bonuses each of them has, see "picks" in layout.py
 var followers: Array[Node3D] = []     # their bodies, rolling along behind it
 var level := 1
 var battle: Node
@@ -45,7 +47,9 @@ func _ready() -> void:
 	heading = randf_range(-PI, PI)
 	wait = randf_range(0.3, 1.5)
 	_pick_target()
-	party = brings.map(func(s): return {"species": s, "level": level})
+	if Game.SPECIES[species].type != "owner":
+		toy = Game.foe_toy(species, level)
+	party = range(brings.size()).map(func(i): return Game.foe_toy(brings[i], level, picks[i] if i < picks.size() else []))
 	for t in party:
 		var f := ToyBody.new()
 		f.top_level = true

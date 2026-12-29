@@ -43,6 +43,7 @@ func _start() -> void:
 	_foe = b._wild(_who.duel.species)
 	_foe.second = true
 	_foe.brings = _who.duel.brings
+	_foe.picks = _who.duel.picks
 	_foe.position = _who.global_position
 	_foe.collision_layer = 0              # they stand in the same spot for a moment
 	_foe.collision_mask = 0

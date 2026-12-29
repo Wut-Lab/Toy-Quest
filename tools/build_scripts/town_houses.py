@@ -1,10 +1,11 @@
-# More buildings for the town square, dressed like the village: the post office, a three-story tower (their rooms: town_rooms.py), a clock tower and a clock bridge.
-# blender -b --factory-startup --python town_houses.py -- kit post|tower|clock|bridge          -> assets\models\post_office.glb, tower.glb, clock_tower.glb or clock_bridge.glb and their pictures (post_office_*.png ...)
+# More buildings for the town square, dressed like the village: the post office, a three-story tower (their rooms: town_rooms.py), a clock tower, a clock bridge, the shop,
+# and at the foot of the mountains a castle tower with a sentry's nook and the barrier between two of them.
+# blender -b --factory-startup --python town_houses.py -- kit post|tower|clock|bridge|shop|castle|bar          -> assets\models\post_office.glb, tower.glb, clock_tower.glb or clock_bridge.glb and their pictures (post_office_*.png ...)
 # Built at toy size like the houses in world.py (front faces -Y), then enlarged. Doors are parts of their own, hinged at their own origin.
 import sys, os
 if 'kit' not in sys.argv: sys.argv.append('kit')
 exec(open(r'C:\BlenderAndAI\tools\build_scripts\station.py', encoding='utf8').read().split('\n# ------------------------------------------------ the train.')[0])
-FILES = {'post': 'post_office', 'tower': 'tower', 'clock': 'clock_tower', 'bridge': 'clock_bridge'}; WHO = next((k for k in FILES if k in sys.argv), 'post'); FILE = FILES[WHO]; Z0 = .05; g = []
+FILES = {'post': 'post_office', 'tower': 'tower', 'clock': 'clock_tower', 'bridge': 'clock_bridge', 'shop': 'shop', 'castle': 'castle_tower', 'bar': 'pass_bar'}; WHO = next((k for k in FILES if k in sys.argv), 'post'); FILE = FILES[WHO]; Z0 = .05; g = []
 PAPERW = mat('PaperWhite', (.92, .89, .80), 0, .7)
 
 # ------------------------------------------------ what they are made of
@@ -218,6 +219,96 @@ if WHO == 'bridge':
     g += put(ar, Q)
     part('BridgeBody', g, root); SHOTS = (('side', (-16, -30, 15), (0, 0, 4.6)), ('front', (-15.5, 0, 6.3), (0, 0, 8.4)), ('deck', (-9, .7, 7.0), (0, -.8, 6.4)), ('arch', (-8, -12, 8), (0, 0, 9)))
 
+# ================================================ the shop: dark green and gold below, with two show windows and a striped awning; cream above, under a steep roof with a gold crest
+if WHO == 'shop':
+    HX, F0, B0, E1, E2 = .58, -.50, .50, .80, 1.24; Y = F0
+    g += [box((0, 0, Z0/2), (2*HX+.16, B0-F0+.16, Z0), GREY, .014)]+walls(-HX, HX, F0, B0, Z0, E1, GREEN, 6)+walls(-HX+.03, HX-.03, F0+.03, B0-.03, E1, E2, CREAM, 4)
+    g += posts(-HX, HX, F0, B0, Z0, E1, CREAM)+posts(-HX+.03, HX-.03, F0+.03, B0-.03, E1+.03, E2, GREEN, .034)+belt(-HX, HX, F0, B0, E1, CREAM, .05)+belt(-HX+.03, HX-.03, F0+.03, B0-.03, E2, CREAM, .05)
+    # the steep roof, flat on top, with a rail of gold points round it
+    a = radians(62); IN = .26; L = IN/cos(a)
+    for q in range(4):
+        hw, dp = (HX, -F0) if q % 2 == 0 else (-F0, HX); Q = RZ(q*pi/2); wx, wy = hw+.07, dp+.07; g += slope((-wy+IN, E2+.03+IN*math.tan(a)), a, L, 2*(wx-IN), 2*wx, Q); g.append(xform(line((-wx, -wy, E2+.045), (-wx+IN, -wy+IN, E2+.045+IN*math.tan(a)), .022, CREAM), Q))
+    RT = E2+.03+IN*math.tan(a); tx, ty = HX+.07-IN, -F0+.07-IN; g += [box((0, 0, RT), (2*tx+.05, 2*ty+.05, .05), CREAM, .010), box((0, 0, RT+.03), (2*tx+.02, 2*ty+.02, .014), GOLD, .003)]
+    for k in range(9): g += [q_ for s in (1, -1) for q_ in (rod((-tx+2*tx*k/8, s*ty, RT+.075), .007, .09, GOLD, seg=8, b=0), sphere((-tx+2*tx*k/8, s*ty, RT+.13), .017, GOLD, 1.3, 8))]
+    for k in range(1, 7): g += [q_ for s in (1, -1) for q_ in (rod((s*tx, -ty+2*ty*k/7, RT+.075), .007, .09, GOLD, seg=8, b=0), sphere((s*tx, -ty+2*ty*k/7, RT+.13), .017, GOLD, 1.3, 8))]
+    # on the roof: a present as big as a wardrobe
+    g += parcel(0, 0, RT+.03, .30, .30, .26, BLUE, YEL)+[xform(tube([(s*.14*sin(pi*k/12)*(1+.25*cos(pi*k/12)), 0, .10*sin(pi*k/6+.35)*(k/12)**.6+.02) for k in range(13)], lambda t: .015, YEL, 10), T3((0, 0, RT+.30))) for s in (1, -1)]
+    # a round window in a gable of its own, looking out of the roof
+    g += [box((0, Y+.07, E2+.24), (.31, .26, .34), CREAM, .010)]+put(gable(.155, -.13, .10, 0, radians(38), .05), T3((0, Y+.07, E2+.40)))+put(porthole(.085), T3((0, Y-.06, E2+.27)))
+    for x in (-.36, 0, .36): g += put(window(.17, .22, CREAM, GREEN if x else RED), T3((x, Y+.03, 1.04)))
+    # the name, on a long board over the whole front
+    g += [box((0, Y-.022, .735), (2*HX-.02, .040, .120), RED, .010)]+[box((0, Y-.024, z), (2*HX+.02, .052, .014), GOLD, .003) for z in (.798, .672)]+[xform(text('Keepsakes', .115, PAPERW, .012), T3((0, Y-.047, .735)))]+[xform(star(.034, Y-.056, Y-.040, GOLD), T3((s*.42, 0, .735))) for s in (1, -1)]
+    # the door between the show windows
+    g += door('ShopDoor', root, .27, .49, Z0, Y, RED, True)+[box((0, Y-.13, .020), (.42, .17, .040), GREY, .012), box((0, Y-.23, .010), (.52, .10, .020), GREY, .008)]
+    for s in (1, -1): g += lamp_(s*.185, Y-.075, .52)
+    # the show windows: a lit box with things for sale on two shelves
+    for s in (1, -1):
+        X, W_, D_ = s*.385, .31, .13; g += [box((X, Y-D_/2, .115), (W_, D_, .13), CREAM, .008), box((X, Y-D_-.004, .115), (W_-.06, .010, .070), RED, .004), box((X, Y-.004, .37), (W_-.02, .014, .38), GLOW, 0), box((X, Y-D_/2, .185), (W_+.02, D_+.02, .018), GOLD, .004), box((X, Y-D_/2, .570), (W_+.02, D_+.02, .030), CREAM, .006), box((X, Y-.042, .385), (W_-.03, .066, .012), OAK, .002)]
+        g += [box((X+u*(W_/2-.011), Y-D_+.012, .38), (.022, .022, .37), GOLD, .003) for u in (1, -1)]+[box((X, Y-D_+.012, .385), (W_, .012, .010), GOLD, .001), box((X, Y-D_+.012, .38), (.010, .012, .37), GOLD, .001)]
+        z0, z1, y_ = .194, .391, Y-.055
+        if s < 0:                                          # left: a drum, a hat, a wooden ball and a bell
+            g += [rod((X-.08, y_, z0+.045), .042, .085, RED, seg=20), rod((X-.08, y_, z0+.006), .046, .012, GOLD, seg=20), rod((X-.08, y_, z0+.088), .046, .012, GOLD, seg=20), sphere((X+.075, y_-.01, z0+.045), .045, BLUE, 1, 16), xform(disc(.024, -.050, -.03, YEL, .002, 16), T3((X+.075, y_-.005, z0+.045)))]
+            g += [rod((X+.075, Y-.045, z1+.045), .030, .080, INKY, seg=18), rod((X+.075, Y-.045, z1+.006), .046, .010, INKY, seg=18), rod((X+.075, Y-.045, z1+.020), .032, .014, RED, seg=18)]+[xform(lathe('bell', [(1e-4, .085), (.018, .080), (.026, .045), (.044, .010), (.044, 0), (1e-4, .004)], GOLD, 18), T3((X-.075, Y-.045, z1)))]
+        else:                                              # right: presents, a top and a small bear of a star
+            g += parcel(X-.075, y_, z0, .10, .08, .075, YEL, RED, .15)+parcel(X-.070, y_, z0+.075, .065, .055, .045, BLUE, YEL, -.2)+[xform(lathe('top', [(1e-4, 0), (.014, .02), (.050, .055), (.046, .070), (.012, .082), (.008, .115), (1e-4, .115)], RED, 20), T3((X+.075, y_-.005, z0))), rod((X+.075, y_-.005, z0+.060), .051, .010, YEL, seg=20)]
+            g += parcel(X+.075, Y-.045, z1, .075, .060, .060, RED, PAPERW, .1)+[xform(star(.055, -.010, .010, GOLD), T3((X-.075, Y-.045, z1+.050)))]
+        for k in range(7): x = X+(k-3)*.050; m = RED if k % 2 == 0 else PAPERW; g += [xform(box((0, 0, 0), (.050, .200, .012), m, .003), T3((x, Y-.110, .625)) @ R3(.42, 4, 'X')), xform(disc(.025, -.006, .006, m, .002, 14), T3((x, Y-.200, .578)))]
+    # sides and back
+    for s in (1, -1):
+        for y in (-.22, .22): g += put(window(.18, .24, CREAM), T3((s*HX, y, .42)) @ RZ(s*pi/2))+put(window(.15, .20, GREEN), T3((s*(HX-.03), y, 1.04)) @ RZ(s*pi/2))
+    for x in (-.30, .30): g += put(window(.18, .24, CREAM), T3((x, B0, .42)) @ RZ(pi))+put(window(.15, .20, GREEN), T3((x, B0-.03, 1.04)) @ RZ(pi))
+    part('ShopBody', g, root); SHOTS = (('front', (-6.0, -20.5, 6), (0, 0, 5.0)), ('side', (15, -13, 9), (0, 0, 4.9)), ('door', (-1.0, -8.6, 2.6), (0, -2.4, 2.1)))
+
+# ================================================ the castle tower: courses of wooden blocks, battlements, a turret with a flag, a long banner, and at the bottom a nook where a sentry stands
+if WHO == 'castle':
+    STONE1, STONE2, STONE3 = wood('BlockPale', (.74, .67, .55), .3), wood('BlockGrey', (.50, .49, .47), .3), wood('BlockWarm', (.62, .50, .37), .3); random.seed(5)
+    def wedge(r0, r1, t0, t1, z0, z1, m): n = 3; return xform(prism([(r1*cos(t0+(t1-t0)*k/n), r1*sin(t0+(t1-t0)*k/n)) for k in range(n+1)]+[(r0*cos(t1-(t1-t0)*k/n), r0*sin(t1-(t1-t0)*k/n)) for k in range(n+1)], -z1, -z0, m, .007), R3(-pi/2, 4, 'X'))      # a block of a round wall
+    def drum(R, z0, z1, rows, n, ms, skip=0, below=0):     # skip = half the angle left open in front, up to the height below
+        o = []; h = (z1-z0)/rows; st = 2*pi/n
+        for j in range(rows):
+            za, zb = z0+j*h, z0+(j+1)*h; o_ = zb <= below+1e-6
+            for k in range(n):
+                a_ = st*(k+(j % 2)/2); b__ = a_+st; f = 1.5*pi; spans = [(a_, b__)]
+                if o_: spans = [s for a0, b0 in spans for s in ((a0, min(b0, f-skip)), (max(a0, f+skip), b0)) if s[1]-s[0] > .05] if a_ < f+skip and b__ > f-skip else spans
+                m = random.choice(ms); o += [wedge(R-.16, R+random.uniform(-.004, .006), a0+.006/R, b0-.006/R, za+.004, zb-.004, m) for a0, b0 in spans]
+        return o
+    hoop = lambda R, z, h, m: rod((0, 0, z), R, h, m, seg=48, b=.006); R, T = .54, 1.72; MS = (STONE1, STONE1, STONE2, STONE3)
+    g += [hoop(R+.10, Z0/2, Z0, GREY)]+drum(R, Z0, T, 12, 12, MS, .42, Z0+(T-Z0)*4/12)+[rod((0, 0, (T+.66)/2), R-.10, T-.66, HOLE, seg=24, b=0)]+[wedge(R-.20, R-.12, 1.5*pi+.42+(2*pi-.84)*k/10, 1.5*pi+.42+(2*pi-.84)*(k+1)/10, Z0, .70, HOLE) for k in range(10)]
+    # the nook: walls of planks, a floor, a lantern overhead
+    g += [box((0, .02, .34), (.62, .03, .60), OAK, 0), box((0, -.25, Z0+.004), (.44, .52, .016), RED, .002), box((0, -.25, .645), (.50, .50, .02), WALNUT, 0)]+[box((s*.225, -.22, .34), (.02, .50, .60), OAK, 0) for s in (1, -1)]+[box((x, .0, .34), (.085, .014, .58), PINE, .003) for x in (-.18, -.09, 0, .09, .18)]
+    g += [rod((0, -.24, .60), .006, .10, GOLD, seg=8), rod((0, -.24, .530), .030, .060, GLOW, seg=14), rod((0, -.24, .564), .038, .014, INKY, seg=14), rod((0, -.24, .496), .036, .012, INKY, seg=14)]
+    # the arch in front of it, in cream and gold
+    w_, W_, AZ, TZ_ = .180, .285, .40, .69; FY = -R-.045; ar = [(-W_, Z0), (-w_, Z0), (-w_, AZ)]+[(w_*cos(pi-pi*k/16), AZ+w_*sin(pi-pi*k/16)) for k in range(1, 16)]+[(w_, AZ), (w_, Z0), (W_, Z0), (W_, TZ_), (-W_, TZ_)]
+    g += [prism(ar, FY, FY+.17, CREAM, .006)]+[xform(prism([(r_*cos(t), r_*sin(t)) for r_, t in ((w_+.004, t0), (w_+.060, t0), (w_+.060, t1), (w_+.004, t1))], FY-.018, FY+.01, RED if k % 2 == 0 else YEL, .003), T3((0, 0, AZ))) for k in range(9) for t0, t1 in [(pi*k/9+.02, pi*(k+1)/9-.02)]]
+    g += [box((0, FY+.07, TZ_+.015), (2*W_+.06, .25, .045), RED, .008), box((0, FY+.07, TZ_+.043), (2*W_+.08, .27, .014), GOLD, .003)]+[q_ for s in (1, -1) for q_ in (box((s*(W_+w_)/2, FY-.008, Z0+.03), (W_-w_+.02, .05, .06), GOLD, .004), box((s*(W_+w_)/2, FY-.008, AZ-.01), (W_-w_+.02, .05, .03), GOLD, .004))]
+    # a long banner over the arch, checkered in red and blue, with a clock at its top and three points at the bottom
+    BW, BT, BB, by = .165, 1.510, .815, -R-.030; nc, nr = 4, 15; cw, ch = 2*BW/nc, (BT-BB)/nr
+    g += [box((-BW+cw*(c+.5), by, BT-ch*(k+.5)), (cw+.0005, .014, ch+.0005), RED if (c+k) % 2 else BLUE, 0) for c in range(nc) for k in range(nr)]
+    g += [prism([(-BW+cw*c, BB+.0005), (-BW+cw*(c+1), BB+.0005), (-BW+cw*(c+.5), BB-.055)], by-.007, by+.007, RED if (c+nr) % 2 else BLUE, 0) for c in range(nc)]+[sphere((-BW+cw*(c+.5), by, BB-.058), .009, GOLD, 1, 8) for c in range(nc)]
+    g += [box((s*(BW+.004), by-.001, (BT+BB)/2), (.012, .020, BT-BB+.004), GOLD, .002) for s in (1, -1)]+[rod((0, by-.004, BT+.008), .014, 2*BW+.09, GOLD, 'X', .002, 14)]+[sphere((s*(BW+.050), by-.004, BT+.008), .022, GOLD, 1, 12) for s in (1, -1)]+[box((s*BW*.8, -R-.005, BT+.008), (.016, .06, .016), GOLD, 0) for s in (1, -1)]
+    g += put(clock_face(0), T3((0, by-.006, BT-.165)) @ Matrix.Diagonal((.44, .62, .44, 1)))
+    # narrow lit windows, one above the other on every side
+    slit = lambda M: put([xform(arch(.115, .27, -.022, .05, CREAM, .006), T3((0, 0, -.135))), xform(arch(.062, .20, -.030, .0, GLOW, 0), T3((0, 0, -.105))), box((0, -.034, 0), (.062, .010, .010), PINE, 0)], M)
+    for q in range(1, 4): g += slit(RZ(q*pi/2) @ T3((0, -R, 1.38)))+slit(RZ(q*pi/2) @ T3((0, -R, .62)))
+    # battlements on a ring of brackets
+    P_ = R+.09; g += [hoop(R+.014, T-.17, .030, RED)]+[xform(box((0, -R-.035, T-.045), (.055, .11, .10), CREAM, .008), RZ(2*pi*k/16)) for k in range(16)]+[hoop(P_, T+.035, .070, CREAM), hoop(P_+.012, T+.075, .016, GOLD)]+drum(P_, T+.08, T+.20, 1, 16, (STONE1, STONE3))
+    for k in range(8): t = 2*pi*(k+.5)/8; g += [wedge(P_-.13, P_, t-.21, t+.21, T+.20, T+.36, STONE1 if k % 2 else STONE3), wedge(P_-.145, P_+.015, t-.23, t+.23, T+.36, T+.385, RED)]
+    # the turret and its pointed roof
+    r_, V = .33, T+.72; g += drum(r_, T+.06, V, 5, 8, MS)+[rod((0, 0, (T+V)/2), r_-.10, V-T, HOLE, seg=16, b=0), hoop(r_+.03, V+.01, .035, CREAM), hoop(r_+.036, V-.012, .014, GOLD)]
+    for q in range(4): g += slit(RZ(q*pi/2) @ T3((0, -r_, T+.50)))
+    n = 10; a = radians(56); rr_ = r_+.10; q_w = 2*rr_*math.tan(pi/n)
+    for k in range(n): g += slope((-.004, V+.02+rr_*math.tan(a)), a, rr_/cos(a), 0, q_w, RZ(2*pi*k/n))
+    TP = V+.02+rr_*math.tan(a); g += [rod((0, 0, TP+.13), .011, .34, GOLD, seg=12), sphere((0, 0, TP+.01), .036, GOLD, 1, 14), sphere((0, 0, TP+.31), .024, GOLD, 1, 12), prism([(.010, TP+.28), (.28, TP+.21), (.010, TP+.13)], -.006, .006, BLUE, .002), xform(star(.028, -.012, .012, GOLD), T3((.075, 0, TP+.205)))]
+    part('CastleBody', g, root); SHOTS = (('front', (-8.0, -27, 7), (0, 0, 8.0)), ('nook', (-1.8, -9.5, 2.4), (0, -2, 2.2)), ('top', (-9, -15, 17), (0, 0, 11)))
+
+# ================================================ the barrier between the towers: striped, with a sign and two lanterns
+if WHO == 'bar':
+    B = .62
+    for s in (1, -1): g += [box((s*B, 0, .03), (.15, .15, .06), GREY, .010), box((s*B, 0, .24), (.085, .085, .42), RED, .010), box((s*B, 0, .30), (.095, .095, .020), GOLD, .003), box((s*B, 0, .455), (.12, .12, .024), CREAM, .006)]+[rod((s*B, 0, .515), .030, .085, GLOW, seg=16), rod((s*B, 0, .470), .038, .012, INKY, seg=16), xform(lathe('cap', [(1e-4, 0), (.044, 0), (.026, .024), (.009, .042), (1e-4, .044)], INKY, 16), T3((s*B, 0, .558))), sphere((s*B, 0, .606), .010, GOLD, 1, 8)]
+    n = 10; g += [rod((-B+.05+(2*B-.10)*(k+.5)/n, 0, .27), .027, (2*B-.10)/n, RED if k % 2 else PAPERW, 'X', .001, 20) for k in range(n)]
+    g += [line((s*.20, -.03, .27), (s*.20, -.03, .20), .005, GOLD) for s in (1, -1)]+[box((0, -.035, .155), (.62, .026, .125), GREEN, .008), box((0, -.036, .221), (.65, .034, .012), GOLD, .003), box((0, -.036, .089), (.65, .034, .012), GOLD, .003), xform(text('Mountain Pass', .078, PAPERW, .010), T3((0, -.052, .155)))]
+    part('BarBody', g, root); SHOTS = (('front', (-3, -10, 3), (0, 0, 1.2)),)
+
 # ------------------------------------------------ enlarged, saved, and looked at with somebody beside it
 for o in root.children_recursive: o.location *= K*UP; o.data.transform(Matrix.Scale(K*UP, 4))
 bpy.context.view_layer.update(); ALL = [root]+list(root.children_recursive)
@@ -230,11 +321,11 @@ def guest(file, M):                                        # only for the pictur
     before = set(S.objects); bpy.ops.import_scene.gltf(filepath=OUT+r'\assets\models'+'\\'+file); new = [o for o in S.objects if o not in before]
     for o in [o for o in new if o.parent is None]: o.matrix_world = M @ o.matrix_world
     return new
-guest(r'slim\nutcracker_mini_%s.glb' % {'post': 'blue', 'tower': 'red', 'clock': 'green', 'bridge': 'red'}[WHO], T3({'post': (-1.75, -4.9, 0), 'tower': (-2.6, -5.2, 0), 'clock': (-2.3, -4.6, 0), 'bridge': (-1.0, 0, 4.98)}[WHO]) @ RZ(-.3) @ Matrix.Scale(7.6, 4)); S.frame_set(1)
+guest(r'slim\nutcracker_mini_%s.glb' % {'post': 'blue', 'tower': 'red', 'clock': 'green', 'bridge': 'red', 'shop': 'red', 'castle': 'blue', 'bar': 'green'}[WHO], T3({'post': (-1.75, -4.9, 0), 'tower': (-2.6, -5.2, 0), 'clock': (-2.3, -4.6, 0), 'bridge': (-1.0, 0, 4.98), 'shop': (-1.9, -4.7, 0), 'castle': (0, -2.05, .22), 'bar': (-1.2, -1.8, 0)}[WHO]) @ RZ(-.3) @ Matrix.Scale(7.6, 4)); S.frame_set(1)
 S.world = bpy.data.worlds.new('W'); S.world.use_nodes = True; b_ = S.world.node_tree.nodes['Background'].inputs; b_[0].default_value = (.50, .58, .72, 1); b_[1].default_value = .7
 def aim(o, loc, tgt): o.location = loc; o.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(o); return o
 l = bpy.data.lights.new('Sun', 'SUN'); l.energy = 3; l.angle = .06; l.color = (1, .84, .66); aim(bpy.data.objects.new('Sun', l), (-9, -13, 11), (0, 0, 0)); bpy.ops.mesh.primitive_plane_add(size=160); bpy.context.object.data.materials.append(mat('Lawn', (.16, .30, .10), 0, .9))
-S.render.engine = 'CYCLES'; S.view_settings.view_transform = 'AgX'; S.render.resolution_x, S.render.resolution_y = (1000, 800) if WHO == 'post' else (800, 1000); S.cycles.samples = 32; S.cycles.use_denoising = True
+S.render.engine = 'CYCLES'; S.view_settings.view_transform = 'AgX'; S.render.resolution_x, S.render.resolution_y = (1000, 800) if WHO in ('post', 'shop', 'bar') else (800, 1000); S.cycles.samples = 32; S.cycles.use_denoising = True
 p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
 for d in p.devices: d.use = d.type != 'CPU'
 S.cycles.device = 'GPU'

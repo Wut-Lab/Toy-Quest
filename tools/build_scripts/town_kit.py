@@ -1,4 +1,4 @@
-# Puts the post office, the tower, the clock tower and the clock bridge (town_houses.py) into home_kit.glb, next to the players' own house, so that both games fetch one file and paints are shared.
+# Puts the post office, the tower, the clock tower, the clock bridge, the shop, the castle tower and its barrier (town_houses.py) and the mountains (mountains.py) into home_kit.glb, next to the players' own house, so that both games fetch one file and paints are shared.
 # blender -b --factory-startup --python town_kit.py          (run it after player_house.py or town_houses.py)
 import bpy, os, re
 M = r'C:\BlenderAndAI\assets\models'+'\\'
@@ -7,7 +7,8 @@ def fetch(file, keep):                                     # only that house and
     had = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=M+file); new = set(bpy.data.objects)-had
     root = next(o for o in new if o.name.split('.')[0] == keep); mine = {root, *root.children_recursive}
     for o in new-mine: bpy.data.objects.remove(o)
-for f_, k in (('home_kit.glb', 'house_player'), ('post_office.glb', 'house_post'), ('tower.glb', 'house_tower'), ('clock_tower.glb', 'house_clock'), ('clock_bridge.glb', 'house_bridge')): fetch(f_, k)
+    bpy.ops.outliner.orphans_purge(do_recursive=True)      # the old kit also holds older pictures of the pieces that are fetched anew
+for f_, k in (('home_kit.glb', 'house_player'), ('post_office.glb', 'house_post'), ('tower.glb', 'house_tower'), ('clock_tower.glb', 'house_clock'), ('clock_bridge.glb', 'house_bridge'), ('shop.glb', 'house_shop'), ('castle_tower.glb', 'house_castle'), ('pass_bar.glb', 'house_bar'), ('mountains.glb', 'rock_round'), ('mountains.glb', 'rock_tall'), ('mountains.glb', 'mountain'), ('mountains.glb', 'rock_snow'), ('mountains.glb', 'tree_snow'), ('mountains.glb', 'snow')): fetch(f_, k)
 base = lambda n: re.sub(r'\.\d{3}$', '', n)
 for o in bpy.data.objects:                                 # the same paint only once
     for s in o.material_slots: s.material = bpy.data.materials.get(base(s.material.name)) or s.material

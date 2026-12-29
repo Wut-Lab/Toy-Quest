@@ -1,7 +1,7 @@
 // ---- the market stall. Three random things from its stock lie on the counter, just for show: they change whenever you come
 // back from the path or from indoors. Next to it E opens the shop, with a tab for each kind of goods ----
 const STALL = {x:2.55, z:6.1, hx:.5, hz:1.2, top:.8, slots:[-.8, 0, .8]}, STALL_FAR = 45, SHOP_TABS = ['Weapons', 'XP Orbs'];
-// the station's shop: keepsakes, for the nutcrackers only. They wear one at a time; "up" adds to their stats
+// the keepsake shop in Minute City: keepsakes, for the nutcrackers only. They wear one at a time; "up" adds to their stats
 const KEEPSAKES = {'Old Ribbon':{price:20, up:{hp:6}, note:'+6 Health'}, 'Worn Key':{price:20, up:{spd:3}, note:'+3 Speed'}, 'Lucky Button':{price:20, up:{luck:3}, note:'+3 Luck'},
   'Music Box':{price:35, toyHeal:.05, note:'heals your toys 5% each round'}, 'Name Tag':{price:30, toyXp:1.25, note:'your toys earn 25% more XP'}};
 const worn = () => KEEPSAKES[G_.worn] || {};
@@ -9,7 +9,7 @@ function meStats(){ const s = statsOf('nutcracker', G_.level), up = worn().up; f
 function wear(name){ G_.worn = G_.worn === name ? '' : name; G_.hp = Math.min(G_.hp, fullHp()); showItems(); saveGame(); }
 let atStall = false, stallFar = false, shopTab = 0, shown = [null, null, null];      // shown: an item's name, 'orb' or nothing
 const orbsLeft = () => VIL.orbs.length - G_.orbsTaken.length;
-const stallAt = p => Math.abs(p.x-VIL.stall2.x) < Math.abs(p.x-STALL.x) ? VIL.stall2 : STALL;      // the station has a stall too, which sells keepsakes
+const stallAt = p => Math.abs(p.x-VIL.stall2.x) < Math.abs(p.x-STALL.x) ? VIL.stall2 : STALL;      // or the counter in the keepsake shop
 const stallDist = p => { const s = stallAt(p); return Math.hypot(Math.max(Math.abs(p.x-s.x)-s.hx, 0), Math.max(Math.abs(p.z-s.z)-s.hz, 0)); };
 function restock(anew){                                  // fill the counter: all three anew, or only the places whose goods are sold out
   let n = 0; shown = shown.map(k => anew || (k === 'orb' ? ++n > orbsLeft() : !pickups.some(p => p.name === k)) ? null : k);
@@ -46,7 +46,7 @@ function buyOrb(){
   G_.orbsTaken.push(i); addXP(ORB_XP); restock(false); showShop();      // addXP also saves
 }
 function showShop(){
-  const station = stallAt(player.root.position) !== STALL; $('shop').querySelector('h2').textContent = station ? 'Station Shop' : 'Market Stall';
+  const station = stallAt(player.root.position) !== STALL; $('shop').querySelector('h2').textContent = station ? 'Keepsake Shop' : 'Market Stall';
   $('shopTabs').style.display = station ? 'none' : ''; $('shopTabs').replaceChildren(...SHOP_TABS.map((t, i) => {
     const b = mk('button', '', t); b.setAttribute('aria-pressed', i === shopTab);
     b.addEventListener('click', e => { shopTab = i; showShop(); refocus(e, '#shopTabs button', i); }); return b;

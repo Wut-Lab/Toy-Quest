@@ -22,6 +22,13 @@ static func label(text: String, size: int) -> Label:
 	return l
 
 
+static func bold() -> Font:
+	var f := FontVariation.new()
+	f.base_font = ThemeDB.fallback_font
+	f.variation_embolden = 1.0
+	return f
+
+
 static func bar() -> ProgressBar:
 	var p := toy_bar(0, 1)
 	p.custom_minimum_size = Vector2(240, 16)

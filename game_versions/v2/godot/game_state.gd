@@ -10,65 +10,66 @@ const FILES := 3                       ## save files: save.json, save_2.json and
 
 ## Base stats at level 1, then what each level adds ("up"). All three nutcrackers are the same.
 ##   hp = health, atk = damage dealt, def = damage shrugged off,
-##   spd = who goes first, and dodging slower opponents, luck = chance of a big hit.
+##   spd = who goes first, and getting away from a battle, luck = chance of a big hit, and of dodging those with less luck,
+##   charm = makes the boosts for toys of one type stronger.
 ## "type" = the one material it counts as (see MATERIALS), or "owner" for those who own toys. What types do: see BEATS and TEAM.
 ## "cost" = the scrap needed to build one, main material first (that is the one it always drops).
 ## "gold" = an opponent: beating it pays this much, and a bit more for its level and toys. Wild toys pay none.
 ## No "cost" = an enemy you can't build. Those who own toys leave nothing but gold, and neither do the toys they bring.
 const SPECIES := {
-	"nutcracker": {"name": "Nutcracker", "type": "owner", "role": "All-rounder", "hp": 30, "atk": 8, "def": 5, "spd": 5, "luck": 4,
-		"special": "crunch", "up": {"hp": 4, "atk": 1.5, "def": 1, "spd": 1, "luck": 0.4}},
-	"rat": {"name": "Rat Soldier", "type": "owner", "role": "Soldier", "hp": 22, "atk": 7, "def": 3, "spd": 6, "luck": 3, "chases": true, "xp": 8, "gold": 8,
+	"nutcracker": {"name": "Nutcracker", "type": "owner", "role": "All-rounder", "hp": 30, "atk": 8, "def": 5, "spd": 5, "luck": 4, "charm": 3,
+		"special": "crunch", "up": {"hp": 4, "atk": 1.5, "def": 1, "spd": 1, "luck": 0.4, "charm": 0.2}},
+	"rat": {"name": "Rat Soldier", "type": "owner", "role": "Soldier", "hp": 22, "atk": 7, "def": 3, "spd": 6, "luck": 3, "charm": 2, "chases": true, "xp": 8, "gold": 8,
 		"scene": "res://rat_soldier.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.4, "hit_t": 0.58,
-		"special": "thrust", "up": {"hp": 3, "atk": 1.4, "def": 0.8, "spd": 1, "luck": 0.3}},
+		"special": "thrust", "up": {"hp": 3, "atk": 1.4, "def": 0.8, "spd": 1, "luck": 0.3, "charm": 0.1}},
 	# a denizen who battles for fun ("friendly", see village/friends.gd): pays gold only the first time. "shot_fx" = the sound of the throw
-	"friend": {"name": "Marbles", "type": "owner", "role": "Toy collector", "hp": 22, "atk": 6, "def": 4, "spd": 6, "luck": 6, "chases": false, "friendly": true, "xp": 8, "gold": 8,
+	"friend": {"name": "Marbles", "type": "owner", "role": "Toy collector", "hp": 22, "atk": 6, "def": 4, "spd": 6, "luck": 6, "charm": 5, "chases": false, "friendly": true, "xp": 8, "gold": 8,
 		"scene": "res://friend.glb", "scale": 6.99, "center_z": 0.0, "walk": 0.55, "hit_t": 0.34, "top": 1.5, "shot": "TossMarble", "shot_fx": "swing",
-		"special": "lucky_marble", "up": {"hp": 3, "atk": 1.3, "def": 0.8, "spd": 1, "luck": 0.4}},
-	"train": {"name": "Toy Train", "type": "wood", "role": "Tough", "hp": 30, "atk": 5, "def": 7, "spd": 2, "luck": 2, "rarity": "Common", "cost": {"wood": 2, "tin": 1}, "chases": false, "xp": 6,
+		"special": "lucky_marble", "up": {"hp": 3, "atk": 1.3, "def": 0.8, "spd": 1, "luck": 0.4, "charm": 0.3}},
+	"train": {"name": "Toy Train", "type": "wood", "role": "Tough", "hp": 30, "atk": 5, "def": 7, "spd": 2, "luck": 2, "charm": 3, "rarity": "Common", "cost": {"wood": 2, "tin": 1}, "chases": false, "xp": 6,
 		"scene": "res://toy_train.glb", "scale": 0.6, "center_z": 0.43, "walk": 0.35, "hit_t": 0.2,
-		"special": "steam", "up": {"hp": 5, "atk": 1.1, "def": 1.4, "spd": 0.4, "luck": 0.2}},
+		"special": "steam", "up": {"hp": 5, "atk": 1.1, "def": 1.4, "spd": 0.4, "luck": 0.2, "charm": 0.15}},
 	# small, quick and fragile; roams wild, and rat soldiers often bring some along
-	"windup_rat": {"name": "Wind-up Rat", "type": "tin", "role": "Quick and lucky", "hp": 15, "atk": 5, "def": 2, "spd": 11, "luck": 8, "rarity": "Common", "cost": {"tin": 2}, "chases": false, "xp": 3,
+	"windup_rat": {"name": "Wind-up Rat", "type": "tin", "role": "Quick and lucky", "hp": 15, "atk": 5, "def": 2, "spd": 11, "luck": 8, "charm": 3, "rarity": "Common", "cost": {"tin": 2}, "chases": false, "xp": 3,
 		"scene": "res://windup_mouse.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.55, "hit_t": 0.2,
 		"key": "MouseKey", "wheels": ["MouseWheels_Front", "MouseWheels_Back"],
-		"special": "nip", "up": {"hp": 3, "atk": 1.3, "def": 0.6, "spd": 1.7, "luck": 0.8}},
+		"special": "nip", "up": {"hp": 3, "atk": 1.3, "def": 0.6, "spd": 1.7, "luck": 0.8, "charm": 0.2}},
 	# hovers on fluttering wings; hits hardest of the toys but can't take much
-	"fairy": {"name": "Trumpet Fairy", "type": "paper", "role": "Hard hitter", "hp": 20, "atk": 9, "def": 3, "spd": 6, "luck": 5, "rarity": "Rare", "cost": {"paper": 3, "tin": 2}, "chases": false, "xp": 6,
+	"fairy": {"name": "Trumpet Fairy", "type": "paper", "role": "Hard hitter", "hp": 20, "atk": 9, "def": 3, "spd": 6, "luck": 5, "charm": 5, "rarity": "Rare", "cost": {"paper": 3, "tin": 2}, "chases": false, "xp": 6,
 		"scene": "res://windup_fairy.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.45, "hit_t": 0.2,
 		"key": "FairyKey", "key_axis": Vector3.BACK, "wheels": [], "wings": ["FairyWing_L", "FairyWing_R"], "hover": 0.16,
 		"top": 1.0, "shout": "Toot!",
-		"special": "high_note", "up": {"hp": 3.5, "atk": 1.9, "def": 0.8, "spd": 1, "luck": 0.5}},
+		"special": "high_note", "up": {"hp": 3.5, "atk": 1.9, "def": 0.8, "spd": 1, "luck": 0.5, "charm": 0.2}},
 	# soft and slow; soaks up hits and keeps its side going.
 	# "drum" = parts that swing to a beat: [part, from, to, sharpness, how much of the swing it keeps when not attacking]
-	"bear": {"name": "Teddy Drummer", "type": "plush", "role": "Healer", "hp": 34, "atk": 5, "def": 4, "spd": 3, "luck": 3, "rarity": "Uncommon", "cost": {"plush": 2, "wood": 1}, "chases": false, "xp": 6,
+	"bear": {"name": "Teddy Drummer", "type": "plush", "role": "Healer", "hp": 34, "atk": 5, "def": 4, "spd": 3, "luck": 3, "charm": 6, "rarity": "Uncommon", "cost": {"plush": 2, "wood": 1}, "chases": false, "xp": 6,
 		"scene": "res://teddy_drummer.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.38, "hit_t": 0.2,
 		"drum": [["BearArm_L", Vector3(0.034, 0.16, 0.15), Vector3(-0.044, -0.05, 0.203), 1.6, 1.0], ["BearArm_R", Vector3(0.06, -0.04, 0.187), Vector3(-0.05, 0.11, 0.15), 0.7, 1.0]],
 		"top": 0.85, "shout": "Boom!",
-		"special": "rally", "up": {"hp": 5.5, "atk": 1.2, "def": 0.9, "spd": 0.5, "luck": 0.3}},
+		"special": "rally", "up": {"hp": 5.5, "atk": 1.2, "def": 0.9, "spd": 0.5, "luck": 0.3, "charm": 0.25}},
 	# bad-tempered: comes after you like the rat soldiers do, and leaves its target too dizzy to hit straight
-	"goose": {"name": "Glass Goose", "type": "glass", "role": "Trickster", "hp": 19, "atk": 6, "def": 3, "spd": 9, "luck": 6, "rarity": "Uncommon", "cost": {"glass": 3, "tin": 1}, "chases": true, "xp": 6,
+	"goose": {"name": "Glass Goose", "type": "glass", "role": "Trickster", "hp": 19, "atk": 6, "def": 3, "spd": 9, "luck": 6, "charm": 2, "rarity": "Uncommon", "cost": {"glass": 3, "tin": 1}, "chases": true, "xp": 6,
 		"scene": "res://glass_goose.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.5, "hit_t": 0.3,
 		"drum": [["GooseNeck", Vector3(0, 1, 0.12), Vector3(0, 0.8, 0.62), 1.0, 0.2], ["GooseWing_L", Vector3(0.39, 0.56, -0.82), Vector3(1, 0.75, -0.45), 1.0, 0.12],
 			["GooseWing_R", Vector3(-0.39, 0.56, -0.82), Vector3(-1, 0.75, -0.45), 1.0, 0.12]],
 		"top": 0.9, "shout": "HONK!",
-		"special": "goose_chase", "up": {"hp": 3.2, "atk": 1.5, "def": 0.7, "spd": 1.3, "luck": 0.6}},
+		"special": "goose_chase", "up": {"hp": 3.2, "atk": 1.5, "def": 0.7, "spd": 1.3, "luck": 0.6, "charm": 0.1}},
 	# light and fast. Its wings swing like the drumsticks do, "pace" times as fast
-	"dove": {"name": "Paper Dove", "type": "paper", "role": "Quick messenger", "hp": 20, "atk": 6, "def": 3, "spd": 10, "luck": 5, "rarity": "Common", "cost": {"paper": 2}, "chases": false, "xp": 3,
+	"dove": {"name": "Paper Dove", "type": "paper", "role": "Quick messenger", "hp": 20, "atk": 6, "def": 3, "spd": 10, "luck": 5, "charm": 5, "rarity": "Common", "cost": {"paper": 2}, "chases": false, "xp": 3,
 		"scene": "res://paper_dove.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.5, "hit_t": 0.2, "hover": 0.14, "pace": 2.2,
 		"drum": [["DoveWing_L", Vector3(0.91, 0.41, 0), Vector3(0.95, -0.3, 0), 1.0, 0.7], ["DoveWing_R", Vector3(-0.91, 0.41, 0), Vector3(-0.95, -0.3, 0), 1.0, 0.7]],
 		"top": 0.85, "shout": "Coo!",
-		"special": "delivery", "up": {"hp": 3.5, "atk": 1.4, "def": 0.8, "spd": 1.5, "luck": 0.5}},
+		"special": "delivery", "up": {"hp": 3.5, "atk": 1.4, "def": 0.8, "spd": 1.5, "luck": 0.5, "charm": 0.2}},
 	# slow but hits hard. Doesn't live on a path: for now only the third rat soldier has one (see "brings" in layout.py). "shot" = the part that flies at its target
-	"cannon": {"name": "Tin Cannon", "type": "tin", "role": "Slow and strong", "hp": 23, "atk": 7, "def": 4, "spd": 2, "luck": 3, "rarity": "Uncommon", "cost": {"tin": 3, "wood": 1}, "chases": false, "xp": 6,
+	"cannon": {"name": "Tin Cannon", "type": "tin", "role": "Slow and strong", "hp": 23, "atk": 7, "def": 4, "spd": 2, "luck": 3, "charm": 2, "rarity": "Uncommon", "cost": {"tin": 3, "wood": 1}, "chases": false, "xp": 6,
 		"scene": "res://tin_cannon.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.35, "hit_t": 0.15, "wheels": ["CannonWheels"], "shot": "CannonCork",
 		"drum": [["CannonCord", Vector3(0, -0.66, -0.75), Vector3(0, -0.1, -1), 1.0, 0.12]],
 		"top": 0.7, "shout": "Bang!",
-		"special": "cork", "up": {"hp": 3.8, "atk": 1.5, "def": 0.8, "spd": 0.4, "luck": 0.3}},
+		"special": "cork", "up": {"hp": 3.8, "atk": 1.5, "def": 0.8, "spd": 0.4, "luck": 0.3, "charm": 0.15}},
 	# a stack of letter blocks, sturdy and slow. Doesn't live on a path yet: for now only Marbles has one. Its model has clips of its own for falling apart
-	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "rarity": "Rare", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
+	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "charm": 4, "rarity": "Rare", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
 		"scene": "res://block_golem.glb", "scale": 1.25, "center_z": 0.0, "walk": 0.35, "hit_t": 0.33, "top": 1.0, "shout": "A-B-C!",
-		"special": "collapse", "up": {"hp": 4.2, "atk": 1.4, "def": 1.0, "spd": 0.4, "luck": 0.3}},
+		"special": "collapse", "up": {"hp": 4.2, "atk": 1.4, "def": 1.0, "spd": 0.4, "luck": 0.3, "charm": 0.15}},
 }
 
 ## Everyone can do these two. Each species adds one special attack ("special" in SPECIES).
@@ -112,7 +113,7 @@ const WEAPONS := {
 	"Candy Cane": {"price": 30, "heal": 0.1, "note": "heals 10% each round"},
 }
 
-## Keepsakes from the shop at the station, for the nutcrackers only; they wear one at a time.
+## Keepsakes from the shop in Minute City, for the nutcrackers only; they wear one at a time.
 ##   up = added to their stats, toy_heal = share of full health your toys get back each round, toy_xp = your toys earn this many times the XP
 const KEEPSAKES := {
 	"Old Ribbon": {"price": 20, "up": {"hp": 6}, "note": "+6 Health"},
@@ -160,7 +161,8 @@ const TEAM := {
 	"plush": {"up": "hp", "more": 0.15, "down": "atk", "less": 0.05},
 	"glass": {"up": "luck", "more": 0.5, "down": "def", "less": 0.05},
 }
-const STAT_NAMES := {"hp": "Health", "atk": "Attack", "def": "Defense", "spd": "Speed", "luck": "Luck"}
+const STAT_NAMES := {"hp": "Health", "atk": "Attack", "def": "Defense", "spd": "Speed", "luck": "Luck", "charm": "Charm"}
+const LEVEL_MAX := 50                 ## nobody goes higher, and XP stops counting there
 const SHEET_CHANCE := 0.25            ## chance of another instruction sheet, after the sure one from the first win
 const SECOND_SCRAP := 0.5             ## chance that a toy of two materials also drops its second one
 const ORB_PRICE := 5                  ## gold for one XP orb at the market stall
@@ -257,9 +259,99 @@ func _process(passed: float) -> void:
 func stats(species: String, lv: int) -> Dictionary:
 	var s: Dictionary = SPECIES[species]
 	var out := {}
-	for k in ["hp", "atk", "def", "spd", "luck"]:
+	for k in STATS:
 		out[k] = int(s[k] + s.up[k] * (lv - 1))
 	return out
+
+
+# ---------- quirks: what sets one toy of a kind apart from the next ----------
+# Every toy you own has 2 points more and 2 points less somewhere. A point is worth 1 (Health: 3) and makes that stat grow 10% faster or slower.
+const STATS: Array[String] = ["hp", "atk", "def", "spd", "luck", "charm"]
+const POINT := {"hp": 3, "atk": 1, "def": 1, "spd": 1, "luck": 1, "charm": 1}
+const POINT_GROWTH := 0.1
+
+## Points for each of STATS, for example [0, 2, 0, -1, -1, 0]. No stat goes both ways or drops below 1, and what is low to begin with is less likely to drop.
+func roll_quirk(species: String) -> Array:
+	var points := [0, 0, 0, 0, 0, 0]
+	for i in 2:
+		points[randi() % STATS.size()] += 1
+	for i in 2:
+		var odds := PackedFloat32Array()
+		for k in STATS.size():
+			var base: float = SPECIES[species][STATS[k]]
+			odds.append(0.0 if points[k] > 0 or base + (points[k] - 1) * POINT[STATS[k]] < 1.0 else minf(base / 5.0, 1.0))
+		points[RandomNumberGenerator.new().rand_weighted(odds)] -= 1
+	return points
+
+
+## Is this a quirk that roll_quirk could have made? (It comes from a file.)
+func good_quirk(q) -> bool:
+	if not (q is Array and q.size() == STATS.size() and q.all(func(n): return (n is float or n is int) and n == int(n))):
+		return false
+	var sum := func(s, n): return s + n
+	return q.map(func(n): return maxi(int(n), 0)).reduce(sum) == 2 and q.map(func(n): return mini(int(n), 0)).reduce(sum) == -2
+
+
+## A toy's own stats, before its party changes them.
+func own_stats(t: Dictionary) -> Dictionary:
+	var s: Dictionary = SPECIES[t.species]
+	var out := {}
+	for i in STATS.size():
+		var k := STATS[i]
+		out[k] = maxi(1, int(s[k] + t.quirk[i] * POINT[k] + s.up[k] * (1.0 + t.quirk[i] * POINT_GROWTH) * (t.level - 1) + 0.000001))
+	for m in marks_of(t):
+		for k in m.get("up", {}):
+			out[k] = maxi(out[k] + 1, roundi(out[k] * (1.0 + m.up[k])))
+	return out
+
+
+# ---------- milestones: every ten levels you pick one of two small bonuses for a toy, for good ----------
+## up = share of a stat it gets on top, big and dodge = added to those chances, team = its team boosts are this much stronger,
+## mends = share of full health it gets back each round, quick = rounds its special is ready sooner, wind = stays up once per battle
+const MILESTONES := [
+	[{"name": "Fresh Paint", "note": "+10% Health", "up": {"hp": 0.1}}, {"name": "Oiled Joints", "note": "+10% Speed", "up": {"spd": 0.1}}],
+	[{"name": "Tight Screws", "note": "+10% Attack", "up": {"atk": 0.1}}, {"name": "Extra Glue", "note": "+10% Defense", "up": {"def": 0.1}}],
+	[{"name": "Glitter", "note": "+5% chance of a big hit", "big": 0.05}, {"name": "Polish", "note": "+5% chance to dodge", "dodge": 0.05}],
+	[{"name": "Good Company", "note": "Team boosts 10% stronger", "team": 0.1}, {"name": "Spare Parts", "note": "Mends 3% each round", "mends": 0.03}],
+	[{"name": "Well Wound", "note": "Special ready a round sooner", "quick": 1}, {"name": "Second Wind", "note": "Stays up once per battle", "wind": 1}],
+]
+const MILESTONE_EVERY := 10
+
+
+## The bonuses picked for a toy so far.
+func marks_of(t: Dictionary) -> Array:
+	var picked: Array = t.get("marks", [])
+	return range(picked.size()).map(func(i: int) -> Dictionary: return MILESTONES[i][picked[i]])
+
+
+## What all of a toy's bonuses of one sort come to.
+func perk(t: Dictionary, sort: String) -> float:
+	return marks_of(t).reduce(func(sum: float, m: Dictionary) -> float: return sum + m.get(sort, 0.0), 0.0)
+
+
+## The level of the milestone a toy still has to pick a bonus for, or 0.
+func milestone_due(t: Dictionary) -> int:
+	var n: int = t.get("marks", []).size()
+	return (n + 1) * MILESTONE_EVERY if n < mini(t.level / MILESTONE_EVERY, MILESTONES.size()) else 0
+
+
+## A toy on the other side: nothing out of the ordinary about it but its milestones. picks = the bonuses its owner chose for it; wild ones have any.
+func foe_toy(species: String, lv: int, picks: Array = []) -> Dictionary:
+	var t := {"species": species, "level": lv, "quirk": STATS.map(func(_k): return 0), "marks": []}
+	while milestone_due(t):
+		var n: int = t.marks.size()
+		var pick: int = int(picks[n]) if n < picks.size() else randi() % 2
+		if MILESTONES[n][pick].has("team"):
+			pick = 1 - pick                   # types don't boost each other on that side, so this would do nothing
+		t.marks.append(pick)
+	return t
+
+
+func pick_milestone(t: Dictionary, which: int) -> void:
+	if milestone_due(t):
+		t.marks = t.get("marks", []) + [which]
+		save_game()
+		changed.emit()
 
 
 ## The nutcrackers' stats, with the keepsake they wear.
@@ -346,14 +438,20 @@ func damage(atk: float, def: float) -> int:
 	return maxi(1, roundi(1.6 * atk * atk / (atk + def) * randf_range(0.85, 1.15)))
 
 
-## Chance to dodge: only the faster one can, 2.5% per point of Speed it is ahead.
+## Chance to dodge: 3% for everybody, and 1% more per point of Luck it is ahead.
 func dodge_chance(attacker: Dictionary, target: Dictionary) -> float:
-	return clampf((target.spd - attacker.spd) * 0.025, 0.0, 0.3)
+	return clampf(0.03 + maxf(target.luck - attacker.luck, 0.0) * 0.01, 0.0, 0.3) + target.get("dodge", 0.0)
 
 
-## Chance of a big hit (half as much damage again): 2% per point of Luck.
+## Chance of a big hit (half as much damage again): 1% per point of Luck.
 func big_hit_chance(attacker: Dictionary) -> float:
-	return clampf(attacker.luck * 0.02, 0.0, 0.4)
+	return clampf(attacker.luck * 0.01, 0.0, 0.4) + attacker.get("big", 0.0)
+
+
+## Chance to get away: 75%, and 2% more or less per point of Speed the fastest of yours is ahead of or behind the fastest of theirs. Better with each try.
+func run_chance(yours: Array, theirs: Array, tries: int) -> float:
+	var top := func(side: Array) -> float: return side.map(func(f): return f.stats.spd).max()
+	return clampf(0.75 + (top.call(yours) - top.call(theirs)) * 0.02, 0.4, 1.0) + tries * 0.2
 
 
 func type_name(species: String) -> String:
@@ -371,15 +469,23 @@ func mates(t: Dictionary) -> int:
 	return kin.size() - 1 if kin.any(func(o): return is_same(o, t)) else 0
 
 
+## How much of one stat a toy gains from the others of its type. Its Charm and yours make that stronger: 1% per point, 30% at most.
+func team_boost(t: Dictionary) -> float:
+	var charm: float = own_stats(t).charm + my_stats().charm
+	return TEAM[SPECIES[t.species].type].more * mates(t) * (1.0 + minf(charm * 0.01, 0.3) + perk(t, "team"))
+
+
 ## A toy's stats, with the boost from the others of its type in your party.
 func toy_stats(t: Dictionary) -> Dictionary:
-	var s := stats(t.species, t.level)
+	var s := own_stats(t)
 	var n := mates(t)
 	if n > 0:
 		var b: Dictionary = TEAM[SPECIES[t.species].type]
-		s[b.up] *= 1.0 + b.more * n
+		s[b.up] *= 1.0 + team_boost(t)
 		s[b.down] *= 1.0 - b.less * n
 		s.hp = roundi(s.hp)
+	s.big = perk(t, "big")
+	s.dodge = perk(t, "dodge")
 	return s
 
 
@@ -389,7 +495,7 @@ func team_text() -> String:
 		var n := mates(t)
 		if n > 0:
 			var b: Dictionary = TEAM[SPECIES[t.species].type]
-			return "%s team of %d:  %s +%d%%, %s -%d%%" % [type_name(t.species), n + 1, STAT_NAMES[b.up], roundi(b.more * n * 100), STAT_NAMES[b.down], roundi(b.less * n * 100)]
+			return "%s team of %d:  %s +%d%%, %s -%d%%" % [type_name(t.species), n + 1, STAT_NAMES[b.up], roundi(team_boost(t) * 100), STAT_NAMES[b.down], roundi(b.less * n * 100)]
 	return ""
 
 
@@ -409,7 +515,7 @@ func ready_in(f: Dictionary, id: String) -> int:
 ## Marks a move as used. One extra round, because this round's end already counts one off.
 func spend(f: Dictionary, id: String) -> void:
 	if MOVES[id].has("rest"):
-		f.rest[id] = MOVES[id].rest + 1
+		f.rest[id] = MOVES[id].rest + 1 - f.get("quick", 0)
 
 
 ## True if a goes before b: moves marked "first", then Speed (yours wins ties).
@@ -630,11 +736,13 @@ func roll_wild(second := false) -> String:
 
 func add_xp(amount: int) -> void:
 	xp += amount
-	while xp >= xp_needed(level):
+	while level < LEVEL_MAX and xp >= xp_needed(level):
 		xp -= xp_needed(level)
 		level += 1
 		hp = my_stats().hp
 		levelled_up.emit(level)
+	if level == LEVEL_MAX:
+		xp = 0
 	save_game()
 	changed.emit()
 
@@ -643,15 +751,19 @@ func add_xp(amount: int) -> void:
 func add_toy_xp(t: Dictionary, amount: int) -> bool:
 	var up := false
 	t.xp += amount
-	while t.xp >= xp_needed(t.level):
+	while t.level < LEVEL_MAX and t.xp >= xp_needed(t.level):
 		t.xp -= xp_needed(t.level)
 		t.level += 1
 		up = true
+	if t.level == LEVEL_MAX:
+		t.xp = 0
 	return up
 
 
 func add_toy(species: String, lv: int) -> void:
-	toys.append({"species": species, "level": lv, "xp": 0, "hp": float(stats(species, lv).hp)})
+	var t := {"species": species, "level": lv, "xp": 0, "quirk": roll_quirk(species)}
+	t.hp = float(own_stats(t).hp)
+	toys.append(t)
 	if party.size() < PARTY_MAX:
 		party.append(toys.size() - 1)
 	save_game()
@@ -659,7 +771,7 @@ func add_toy(species: String, lv: int) -> void:
 
 
 func save_game() -> void:
-	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp})      # they rest up between games
+	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", [])})      # they rest up between games
 	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
 			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
 	if text == _written:
@@ -671,6 +783,7 @@ func save_game() -> void:
 
 
 func load_game() -> void:
+	var rolled := false                   # toys from before there were quirks get theirs now, once
 	where = []
 	_written = ""
 	level = 1; xp = 0; bag = []; weapon = ""; gold = 0; worn = ""; orders = 0
@@ -694,7 +807,7 @@ func load_game() -> void:
 	if FileAccess.file_exists(save_path(file)):
 		var d = JSON.parse_string(FileAccess.get_file_as_string(save_path(file)))
 		if d is Dictionary:
-			level = maxi(1, int(d.get("level", 1)))
+			level = clampi(int(d.get("level", 1)), 1, LEVEL_MAX)
 			xp = int(d.get("xp", 0))
 			gold = maxi(0, int(d.get("gold", 0)))
 			orders = clampi(int(d.get("orders", 0)), 0, 3)
@@ -721,8 +834,18 @@ func load_game() -> void:
 					heard.append(int(i))
 			for t in d.get("toys", []):
 				if SPECIES.has(t.species):
-					var lv := maxi(1, int(t.level))
-					toys.append({"species": t.species, "level": lv, "xp": int(t.xp), "hp": float(stats(t.species, lv).hp)})
+					var lv := clampi(int(t.level), 1, LEVEL_MAX)
+					if t.get("quirk") is Array and t.quirk.size() == 5:
+						t.quirk.append(0)     # from before there was Charm
+					var known := good_quirk(t.get("quirk"))
+					rolled = rolled or not known
+					var own := {"species": t.species, "level": lv, "xp": int(t.xp), "quirk": t.quirk.map(func(n): return int(n)) if known else roll_quirk(t.species)}
+					own.marks = []
+					for m in (t.marks if t.get("marks") is Array else []):
+						if milestone_due(own):
+							own.marks.append(clampi(int(m), 0, 1))
+					own.hp = float(own_stats(own).hp)
+					toys.append(own)
 			for i in d.get("party", [d.get("partner", -1)]):      # older saves had a single partner
 				if int(i) >= 0 and int(i) < toys.size() and party.size() < PARTY_MAX and not int(i) in party:
 					party.append(int(i))
@@ -758,6 +881,8 @@ func load_game() -> void:
 					party.assign(party.filter(func(k): return k != i).map(func(k): return k - 1 if k > i else k))
 					_add_scrap({"wood": 4, "tin": 2})
 	hp = my_stats().hp
+	if rolled:
+		save_game()
 
 
 ## A new game in this save file (or the one being played). Whatever was in it is deleted.

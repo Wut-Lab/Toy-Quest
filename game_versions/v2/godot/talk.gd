@@ -4,6 +4,7 @@ extends Node
 
 const Kit := preload("res://ui_kit.gd")
 const Switcher := preload("res://character_switcher.gd")
+const HEARD := 20.0                   ## from further away their words are not shown
 const BUBBLE_WIDTH := 340.0           ## speech wraps at this many pixels
 
 @export var talk_range := 1.4         ## metres between centres (they bump at about 0.65)
@@ -95,7 +96,7 @@ func _process(_delta: float) -> void:
 			nearby = null                 # a door closer by wins
 	for m: Node3D in bubbles:
 		m.set_near(player if m == nearby else null)
-		_place(bubbles[m], m, m.talk_left > 0.0)
+		_place(bubbles[m], m, m.talk_left > 0.0 and player != null and m.global_position.distance_to(player.global_position) < HEARD)
 	var under: bool = nearby != null and nearby.talk_left > 0.0 and not nearby.lessons.is_empty()      # a teacher can be asked while he speaks
 	_place(card, nearby, nearby != null and (under or nearby.talk_left <= 0.0) and not get_node("../Lessons").panel.visible)
 	if under and card.visible:

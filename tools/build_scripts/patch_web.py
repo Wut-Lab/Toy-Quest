@@ -82,7 +82,7 @@ r("const MINI_RAD = 0.22,", '''// creatures that roam the room (the wild train i
 const CREATURES = [{key:'rat', url: LOCAL ? 'rat_soldier.glb' : '/_blob/592edd60ecad520ed5865d363c9718ae'}, {key:'windup_rat', url: LOCAL ? 'windup_mouse.glb' : '/_blob/d309cdb9d6077ad18a186b9615f8a66b'}, {key:'fairy', url: LOCAL ? 'windup_fairy.glb' : '/_blob/ccc1ec09956bc27e3517f3e31bd1f6e2'}, {key:'bear', url: LOCAL ? 'teddy_drummer.glb' : '/_blob/6091f57274f3b3c349b57482cc965cc8'}, {key:'goose', url: LOCAL ? 'glass_goose.glb' : '/_blob/1763ff661dd8939b08b8ec9bd262a360'}];
 const MINI_RAD = 0.22,''')
 r('let orbs = [], xp = 0;', 'let orbs = [];'); r('o.pop = 0; xp++; showXP(true); break;', 'o.pop = 0; addXP(ORB_XP); break;')
-r("$('xpN').textContent = xp;", "$('xpN').textContent = `Lv ${G_.level}   XP ${G_.xp} / ${xpNeeded(G_.level)}`;")
+r("$('xpN').textContent = xp;", "$('xpN').textContent = `Lv ${G_.level}   ${G_.level === LEVEL_MAX ? 'Top level' : `XP ${G_.xp} / ${xpNeeded(G_.level)}`}`;")
 r("items.push(it); showItems(); toast(", "items.push(it); showItems(); saveGame(); toast(")
 i = t.index('const bonkTex = (() => {'); j = t.index('let pops = []'); t = t[:i]+'''const texts = new Map();
 function textTex(text, col){                                  // comic lettering, one texture per wording

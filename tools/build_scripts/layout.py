@@ -216,11 +216,11 @@ add('platform', PLAT['x1'], (PLAT['z0']+PLAT['z1'])/2); add('train', TRACK, 0); 
 for i in range(26): add('track', TRACK, (i-18)*2.4)                                              # from there it swings east, round the town: see "the clock bridge"
 add('station_sign', 71.7, -1.05, 270); box(71.7, -1.05, .2, 1.6, 2.6)
 box(91.95, -10.7, .5, 1.1, 1.3)                                                                   # trunks on the platform (part of its model)
-cob = [(70.6, 79.5, .9, 4.1), (79.5, 86.35, -9.7, 6.0), (86.35, 90.6, 3.05, 5.6), (86.35, 90.6, -9.7, -7.05), (83.2, 86.35, 6.0, 8.2), (86.35, 89.0, 5.6, 8.2), (79.5, 82.95, 6.0, 8.6)]      # the road in, the square, the way to the steps on each side, a nook for the shop stall
+cob = [(70.6, 79.5, .9, 4.1), (79.5, 86.35, -9.7, 6.0), (86.35, 90.6, 3.05, 5.6), (86.35, 90.6, -9.7, -7.05), (83.2, 86.35, 6.0, 8.2), (86.35, 89.0, 5.6, 8.2)]      # the road in, the square, the way to the steps on each side
 for x, z in ((78.9, 5.3), (80.6, -9.2)): add('streetlight', x, z, 0); box(x, z, .3, .3, 5); lamps.append([x, 3.64, z])
 for x, z in ((91.35, 8.9), (91.35, -11.3)): add('streetlight', x, z, 0, y=PLAT['top']); box(x, z, .3, .3, 5); lamps.append([x, round(3.64+PLAT['top'], 2), z])
 for q in (-1, 1): add('wall_lamp', ST[0]-2.55, ST[1]+q*1.08, 270, y=2.02); lamps.append([round(ST[0]-2.99, 2), 2.02, ST[1]+q*1.08])      # either side of the door (low lamps: see village.gd)
-STALL2 = {'x': 87.4, 'z': 7.2, 'hx': 1.2, 'hz': .5, 'top': .8}; add('shop_stall', STALL2['x'], STALL2['z'], 180); box(STALL2['x'], STALL2['z'], STALL2['hx'], STALL2['hz'], STALL2['top']); bench(84.6, 7.2, 180)
+bench(84.6, 7.2, 180)
 bench(82.6, -9.15)
 for x, z, s, k_ in ((85.55, 1.75, .46, 'bush_flower'), (85.55, -5.75, .46, 'bush_flower'), (78.7, -1.4, .46, 'bush_berry'), (74.4, 5.1, .46, 'bush_berry')): add(k_, x, z, rnd.uniform(0, 360), s); box(x, z, .85*s, .72*s, 1.4)
 for x, z, s in ((73.4, 8.2, 1.1), (77.2, 8.3, .95), (85.6, -12.0, .95)): add('tree_apple', x, z, rnd.uniform(0, 360), s); box(x, z, .17, .17, 5)
@@ -296,7 +296,9 @@ ORDERS = {'line': 9.9, 'rats': [[80.35, 10.75], [82.05, 10.75]], 'names': ['Rat 
   'again': "The rat soldiers are just past the square, on the path into the wood.", 'read': "New orders! \"Nobody passes without a duel. One at a time!\" It's from our pal at the tree line.",
   'fight': 'Beat both rat soldiers to open the path', 'duel': ["Orders are orders. En garde!", "Not so fast! It's my turn. En garde!"],
   'lost': ["You win! I'm off to the tree line!", "Retreat! Wait for me!"], 'open': 'The path is open!',
-  'stop': "Halt! Nobody gets past me. And hands off that parcel!", 'last': "So you got past my two pals. Well, this parcel stays with us! En garde!", 'brings': [['windup_rat'], ['windup_rat'], ['windup_rat', 'cannon']], 'hide': "We did our best. He's next!", 'end': "Everybody into the trees! Forget the parcel!", 'gone': 'The rat soldiers ran away and left the parcel!',
+  'stop': "Halt! Nobody gets past me. And hands off that parcel!", 'last': "So you got past my two pals. Well, this parcel stays with us! En garde!", 'brings': [['windup_rat'], ['windup_rat'], ['windup_rat', 'cannon']],
+  # the milestone bonuses of each of those toys, one for every ten levels (0 or 1, see MILESTONES in game_state.gd)
+  'picks': [[[1, 0, 0, 1, 0]], [[1, 1, 1, 1, 1]], [[0, 0, 0, 1, 1], [0, 0, 0, 1, 0]]], 'hide': "We did our best. He's next!", 'end': "Everybody into the trees! Forget the parcel!", 'gone': 'The rat soldiers ran away and left the parcel!',
   # Post's missing parcel. It lies beside the third soldier (at = metres from him) until he has run; Post gives you what is in it (an upgrade).
   # lost = what Post adds to his thanks, ask = until the third one is beaten, left = after that, here = you have it with you; nobody = you took it to the post office on the town square; gift = he opens it; bye = after the big moment, he asks for help with his rounds
   'parcel': {'at': [.85, .1], 'got': 'You picked up a parcel. The label says "To: Post".', 'nobody': 'Nobody is here. Post works on the station platform.', 'upgrade': 'Roller Skates',
@@ -346,7 +348,7 @@ print('Marbles at', MB, 'firs taken out', len(mb_), 'put in', n_)
 npcs.append({'name': 'Marbles', 'color': 'friend', 'size': .92, 'face': 90, 'route': [[MB[0]-.75, MB[1]]], 'line': "Come back when you want to play!", 'home': 'station',
   'greet': "Hello! I'm Marbles. I collect toys too! How about a friendly battle? No hard feelings, whoever wins.", 'again': "You're back! My toys are all wound up. One more friendly battle?",
   'lessons': [{'title': "Let's play!", 'duel': 1}], 'leave': 'Not now',
-  'duel': {'species': 'friend', 'brings': ['train', 'golem'], 'ready': "Hooray! May the best toys win!", 'win': "Well played! That gold is for you. Come back any time!", 'more': "You win again! I'm learning a lot from you.", 'lose': "Good game! I fixed everybody up. Want to try again?", 'run': "That's all right. Maybe later!"}})
+  'duel': {'species': 'friend', 'brings': ['train', 'golem'], 'picks': [[0, 1, 1, 1, 1], [0, 0, 0, 1, 0]], 'ready': "Hooray! May the best toys win!", 'win': "Well played! That gold is for you. Come back any time!", 'more': "You win again! I'm learning a lot from you.", 'lose': "Good game! I fixed everybody up. Want to try again?", 'run': "That's all right. Maybe later!"}})
 add('marble_ring', MB[0]-.25, MB[1]-1.1, 0, y=.026)
 # Post and his box (post.py), at the top of the steps. 'hat' = what he wears on it
 add('post_box', 91.2, 2.05, 40, y=PLAT['top']); box(91.2, 2.05, .40, .40, 1.75)
@@ -411,19 +413,20 @@ HOMES = [
     (-2.35, 1.55, .52, .52, .76), (-3.0, .82, .2, .2, .48), (-1.39, 1.355, .2, .2, .48), (-2.83, 2.40, .2, .2, .48), (3.80, 2.15, .30, .60, .76)], (3.80, -.35, 270), [(0, 2.6, -.1), (2.2, .75, -2.4)])]      # table, three stools, chest
 add('tree_fir', 560+240-3.25, 2.45, 200, .25, 1, .36)
 # ---- the clock bridge: a cobbled road leaves Minute City on the left (as you come in), past the post office, and climbs over the railway, which swings round the town.
-# 'prof' = the height of the road along x: a ramp, a level piece over the track and a ramp down (town_houses.py builds the bridge to it); reg = where you can walk
+# 'prof' = the height of the road along x: a ramp, a level piece over the track and a ramp down (town_houses.py builds the bridge to it); reg = where you can walk; pass = the same for the road on its other side, up to the castle towers
 XB, ZB, BF, BL, BD, BE = 108.5, 69.3, 3.5, 14.0, 4.95, .22                                         # middle; half the level piece, one ramp, height, how much of a ramp is rounded off at each end
 def rise(x):
     s = min(1, max(0, (BF+BL-abs(x))/BL)); v = 1/(1-BE); return BD*(v*s*s/(2*BE) if s < BE else 1-v*(1-s)**2/(2*BE) if s > 1-BE else v*(s-BE/2))
-BRIDGE = {'x': XB, 'z': ZB, 'half': BF+BL, 'hw': 1.9, 'reg': [95.0, 133.0, ZB-3, ZB+3], 'prof': [[round(XB-BF-BL+.7*i, 2), round(rise(.7*i-BF-BL), 3)] for i in range(51)]}
+BRIDGE = {'x': XB, 'z': ZB, 'half': BF+BL, 'hw': 1.9, 'reg': [95.0, 133.0, ZB-3, ZB+3], 'pass': [131.0, 160.0, ZB-8, ZB+8], 'prof': [[round(XB-BF-BL+.7*i, 2), round(rise(.7*i-BF-BL), 3)] for i in range(51)]}
+PE, PG = 155.5, 6.2; XE = PE-1.0                                                                   # the two castle towers: how far along, how far from the middle of the road; where the cobbles end, between them
 rails, z_ = [], 18.0
 while z_ < 118:                                                                                   # the track: a long, gentle bend, then straight on under the bridge
     k_ = pi*min(1, max(0, (z_-18)/44)); a_ = math.atan((XB-TRACK)/2*math.sin(k_)*pi/44); x_ = TRACK+(XB-TRACK)*(.5-.5*cos(k_)); rails.append((x_, z_)); add('track', x_, z_, degrees(a_)); z_ += 2.4*cos(a_)
 # ---- the town square at the end of Station Lane South: the path turns into a cobbled road, which runs round a tower and a clock tower on a green island; the post office stands across the
 # road from it, on the left as you come in (town_houses.py). Two more roads lead off to the west and the south, as far as the trees for now.
-rnd = random.Random(57); TX, TZ = ex, 77.0; SQ, ISLE, RW = 10.5, 4.9, 1.9; PO = (round(TX+SQ+4.3, 2), TZ)      # middle of the tower; half the square, half the island, half a road; the post office
+rnd = random.Random(57); TX, TZ = ex, 77.0; SQ, ISLE, RW = 10.5, 4.9, 1.9; PO = (round(TX+SQ+4.3, 2), TZ); SH = (PO[0], 85.95); LO = (round(TX+6.75, 2), 92.35)      # middle of the tower; half the square, half the island, half a road; the post office; the keepsake shop next to it; the dark brown house next to that, round the corner
 CX, CZ = TX-7.1, TZ-.9; WI, WQ = -11.1, -16.7; WEST, SOUTHEND = TX-22.5, TZ+20.5      # the clock tower stands to the west of the tower; how far the island and the square reach on that side
-road = [(TX-RW, TX+RW, 54.9, TZ-SQ), (TX+WQ, TX+SQ, TZ-SQ, TZ-ISLE), (TX+WQ, TX+SQ, TZ+ISLE, TZ+SQ), (TX+WQ, TX+WI, TZ-ISLE, TZ+ISLE), (TX+ISLE, TX+SQ, TZ-ISLE, TZ+ISLE), (WEST, TX+WQ, TZ-RW, TZ+RW), (TX-RW, TX+RW, TZ+SQ, SOUTHEND), (TX+SQ, PO[0]-3.4, TZ-1.6, TZ+1.6), (TX+SQ, XB-BF-BL, ZB-RW, ZB+RW), (XB+BF+BL, XB+BF+BL+6.0, ZB-RW, ZB+RW)]
+road = [(TX-RW, TX+RW, 54.9, TZ-SQ), (TX+WQ, TX+SQ, TZ-SQ, TZ-ISLE), (TX+WQ, TX+SQ, TZ+ISLE, TZ+SQ), (TX+WQ, TX+WI, TZ-ISLE, TZ+ISLE), (TX+ISLE, TX+SQ, TZ-ISLE, TZ+ISLE), (WEST, TX+WQ, TZ-RW, TZ+RW), (TX-RW, TX+RW, TZ+SQ, SOUTHEND), (TX+SQ, PO[0]-3.4, TZ-1.6, TZ+1.6), (TX+SQ, SH[0]-2.9, SH[1]-3.45, TZ+SQ), (LO[0]-1.3, LO[0]+1.3, TZ+SQ, LO[1]-3.9), (TX+SQ, XB-BF-BL, ZB-RW, ZB+RW), (XB+BF+BL, XE, ZB-RW, ZB+RW)]
 patches += [['cobble', round((a+b)/2, 3), round((c+d)/2, 3), round((b-a)/2, 3), round((d-c)/2, 3), .024, 2.1] for a, b, c, d in road]
 patches += [['dirt', round(TX+a, 2), z, w, l, y, 0] for a, z, w, l, y in ((0, 55.3, 2.9, 2.3, .029), (-.7, 57.4, 1.7, 1.5, .031), (.8, 58.6, 1.3, 1.2, .033), (-.5, 60.2, .8, .9, .035), (.9, 61.6, .6, .7, .029))]      # earth trodden onto the first stones
 patches += [['dirt', round(x, 2), round(z, 2), w, l, .029, 0] for x, z, w, l in ((WEST, TZ, 2.4, 2.7), (TX, SOUTHEND, 2.7, 2.4))]
@@ -432,19 +435,22 @@ def edge(x0, z0, x1, z1, *gaps):                                                
     for a, b in sorted(gaps)+[(e, e)]:
         if a-p > .3: kerbs(*((p, z0, a, z0) if along else (x0, p, x0, a)))
         p = b
-o_ = .05; edge(TX+WQ, TZ-SQ-o_, TX+SQ, TZ-SQ-o_, (TX-RW, TX+RW)); edge(TX+WQ, TZ+SQ+o_, TX+SQ, TZ+SQ+o_, (TX-RW, TX+RW)); edge(TX+WQ-o_, TZ-SQ, TX+WQ-o_, TZ+SQ, (TZ-RW, TZ+RW)); edge(TX+SQ+o_, TZ-SQ, TX+SQ+o_, TZ+SQ, (ZB-RW, ZB+RW), (TZ-1.6, TZ+1.6))
+o_ = .05; edge(TX+WQ, TZ-SQ-o_, TX+SQ, TZ-SQ-o_, (TX-RW, TX+RW)); edge(TX+WQ, TZ+SQ+o_, TX+SQ, TZ+SQ+o_, (TX-RW, TX+RW), (LO[0]-1.3, LO[0]+1.3)); edge(TX+WQ-o_, TZ-SQ, TX+WQ-o_, TZ+SQ, (TZ-RW, TZ+RW)); edge(TX+SQ+o_, TZ-SQ, TX+SQ+o_, TZ+SQ, (ZB-RW, ZB+RW), (TZ-1.6, TZ+1.6), (SH[1]-3.45, TZ+SQ))
 for s in (-1, 1): edge(TX+s*(RW+o_), 61.0, TX+s*(RW+o_), TZ-SQ); edge(TX+s*(RW+o_), TZ+SQ, TX+s*(RW+o_), SOUTHEND-2.2); edge(WEST+2.2, TZ+s*(RW+o_), TX+WQ, TZ+s*(RW+o_))
 edge(TX+WI, TZ-ISLE+o_, TX+ISLE, TZ-ISLE+o_, (CX-1.5, CX+1.5), (TX-1.5, TX+1.5)); edge(TX+WI, TZ+ISLE-o_, TX+ISLE, TZ+ISLE-o_); edge(TX+WI+o_, TZ-ISLE, TX+WI+o_, TZ+ISLE); edge(TX+ISLE-o_, TZ-ISLE, TX+ISLE-o_, TZ+ISLE)
 add('house_tower', TX, TZ, 180); box(TX, TZ, 3.15, 3.15, 6); add('house_clock', CX, CZ, 180); box(CX, CZ, 2.4, 2.4, 6); box(CX-2.7, CZ, .4, 1.3, 6)      # and its bay window
 for s in (-1, 1): box(TX+s*1.03, TZ-4.1, .11, .11, 3)                                              # its porch
 add('house_post', *PO, 270); box(PO[0]-.02, PO[1], 2.98, 2.22, 6); box(PO[0]+.15, PO[1], 1.97, 4.55, 6); box(PO[0]-2.45, PO[1]+3.4, .70, .85, .9)      # its hall, its wings, the parcels under the awning
-for x, z in ((WQ+.75, -1), (WQ+.75, 1), (SQ-.75, 1)): x, z = TX+x, TZ+z*(SQ-.75); add('streetlight', x, z, degrees(math.atan2(TX-x, TZ-z))); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, round(z, 2)])
+add('house_shop', *SH, 270); box(SH[0]+.1, SH[1], 2.6, 2.95, 6); box(SH[0]-2.85, SH[1]-1.93, .42, .85, 2.6); box(SH[0]-2.85, SH[1]+1.93, .42, .85, 2.6)      # and its two show windows
+add('house_lodge', *LO, 180); box(LO[0], LO[1], 4.0, 3.09, 6)
+for q in (-1, 1): box(LO[0]+q*1.7, LO[1]-3.81, .75, .55, 1.4)                                      # its porch
+for x, z in ((WQ+.75, -(SQ-.75)), (WQ+.75, SQ-.75), (SQ-.75, 5.15)): x, z = TX+x, TZ+z; add('streetlight', x, z, degrees(math.atan2(TX-x, TZ-z))); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, round(z, 2)])
 x, z = TX-RW-.75, 60.2; add('streetlight', x, z, 90); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, z])
 def seat_(x, z, rot):                                                                             # a bench that faces along x: 90 = towards the right
     s = 1 if rot == 90 else -1; add('bench', x, z, rot); box(x, z, .25, .95, .45); box(x-.21*s, z, .06, .95, 1.0); benches.append([round(x, 3), round(z, 3), rot])
-seat_(TX+WQ+.75, TZ-5.2, 90); seat_(TX+WQ+.75, TZ+5.2, 90); bench(TX+5.4, TZ+SQ-.75, 180); bench(TX-5.4, TZ+SQ-.75, 180)
+seat_(TX+WQ+.75, TZ-5.2, 90); seat_(TX+WQ+.75, TZ+5.2, 90); bench(TX+3.6, TZ+SQ-.75, 180); bench(TX-5.4, TZ+SQ-.75, 180)
 for x, z, k_, s in ((WI+.7, -4.2, 'bush_flower', .5), (4.2, -4.2, 'bush_flower', .5), (WI+.7, 4.2, 'bush_berry', .5), (-7.1, 4.25, 'bush_flower', .5), (-3.6, 4.2, 'bush_berry', .5), (4.2, 4.2, 'bush_berry', .5), (-3.75, -4.2, 'bush_flower', .5), (2.3, -4.25, 'bush_berry', .42), (0, 4.25, 'bush_flower', .5)): add(k_, TX+x, TZ+z, rnd.uniform(0, 360), s); box(TX+x, TZ+z, .85*s, .72*s, 1.4)
-for z in (-5.4, 5.6): add('bush_flower', PO[0]-2.2, PO[1]+z, rnd.uniform(0, 360), .5); box(PO[0]-2.2, PO[1]+z, .42, .36, 1.4)
+for x, z in ((PO[0]-2.2, PO[1]-5.4), (LO[0]-3.2, LO[1]-3.75), (LO[0]+3.0, LO[1]-3.75)): rnd.uniform(0, 1); add('bush_flower', x, z, 40*x, .5); box(x, z, .42, .36, 1.4)
 # trees all round it, for now. They cast no shadows, or the low sun would never reach the square
 def bridge_box(x, z, hx, hz, top): box(x, z, hx, hz, round(top, 2) if round(top, 2) != 6 else 6.01)      # (6 = a house, see village.gd)
 for i in range(25):                                                                               # its railings
@@ -455,12 +461,13 @@ for i in range(6):                                                              
     x = XB-BF-BL+7*i
     for s in (-1, 1): y = round(rise(x-XB)+1.06, 3); add('streetlight', x, ZB+s*2.07, 0, .8, y=y); lamps.append([round(x, 2), round(y+3.64*.8, 2), round(ZB+s*2.07, 2)])
 add('house_bridge', XB, ZB)
-XE = XB+BF+BL+6.0; box(XE+.9, ZB, .3, 3.0, 1.4); patches.append(['dirt', XE, ZB, 2.4, 2.7, .029, 0])      # and its far end, for now
-for a in range(5): add('bush_berry' if a % 2 else 'bush_flower', XE+.7, ZB-2.5+1.25*a, rnd.uniform(0, 360), .6)
-for s in (-1, 1): edge(XB+BF+BL, ZB+s*(RW+o_), XE-1.6, ZB+s*(RW+o_)); edge(TX+SQ+.2, ZB+s*(RW+o_), XB-BF-BL-.2, ZB+s*(RW+o_))
+pass_z = lambda x: ZB+1.2*sin(min(1, max(0, (x-PE)/(X0-PE)))*2*pi)                                 # straight to the towers; the road beyond winds a little
+exec(open(r'C:\BlenderAndAI\tools\build_scripts\mountain_shape.py').read()); HX = 145.0                # (X0 = the foot of the mountains); the two houses in front of the towers
+for s in (-1, 1): edge(XB+BF+BL, ZB+s*(RW+o_), XE-2.6, ZB+s*(RW+o_), (HX-GAP, HX+GAP)); edge(TX+SQ+.2, ZB+s*(RW+o_), XB-BF-BL-.2, ZB+s*(RW+o_))
 SIGN = (TX+3.9, 60.4); add('town_sign', *SIGN, 180); box(*SIGN, 1.6, .2, 2.6)
-patches.append(['turf', 140, 86, 30, 34, 0, 2.3])                                                # the ground goes on over there
-def paved(x, z, gap): return any(a-gap < x < b+gap and c-gap < z < d+gap for a, b, c, d in road+[(PO[0]-4.6, PO[0]+3.0, PO[1]-5.4, PO[1]+5.4), (TX+SQ, XE, ZB-2.2, ZB+2.2), (SIGN[0]-1, SIGN[0]+1, 57, SIGN[1])]+[(x-1.2, x+1.2, z-1.2, z+1.2) for x, z in rails])
+patches += [['turf', 140, 86, 30, 34, 0, 2.3], ['turf', 212, 86, 42, 34, 0, 2.3], ['turf', 182, 27, 72, 25, 0, 2.3], ['turf', 212, 136, 42, 16, 0, 2.3]]                                                # the ground goes on over there
+for i in range(11): x = XE-.3+2.5*i; patches.append(['dirt', round(x, 2), round(pass_z(x)+.12*(-1)**i, 2), 2.5, 2.3, .029+.001*(i % 4), 0])      # trodden earth, through between the towers and on to the mountains
+def paved(x, z, gap): return any(a-gap < x < b+gap and c-gap < z < d+gap for a, b, c, d in road+[(PO[0]-4.6, PO[0]+3.0, PO[1]-5.4, PO[1]+5.4), (TX+SQ, XE, ZB-2.2, ZB+2.2), (SH[0]-4.6, SH[0]+2.8, SH[1]-3.3, SH[1]+3.3), (LO[0]-4.4, LO[0]+4.4, TZ+SQ, LO[1]+3.4), (SIGN[0]-1, SIGN[0]+1, 57, SIGN[1])]+[(x-1.2, x+1.2, z-1.2, z+1.2) for x, z in rails])
 got = [(p[0], p[1]) for p in put['tree_fir']+wood_ if p[0] > 40 and p[1] > 45]
 def firs_round(n, x0, x1, z0, z1, gap, solid_, far=99):
     k_ = t = 0
@@ -473,7 +480,7 @@ for z in range(5): x_, z_ = WEST-1.3-.7*(z % 2), TZ-3.0+1.5*z; got.append((x_, z
 for x in range(5): x_, z_ = TX-3.0+1.5*x, SOUTHEND+1.3+.7*(x % 2); got.append((x_, z_)); wood_.append([round(x_, 2), round(z_, 2), 70*x, 1.25, 1]); box(x_, z_, .17, .17, 5)
 box(WEST-.9, TZ, .3, 3.6, 1.4); box(TX, SOUTHEND+.9, 3.6, .3, 1.4)
 for a in range(6): add('bush_berry' if a % 2 else 'bush_flower', WEST-.8, TZ-3+1.2*a, rnd.uniform(0, 360), .6); add('bush_flower' if a % 2 else 'bush_berry', TX-3+1.2*a, SOUTHEND+.8, rnd.uniform(0, 360), .6)
-print('town firs', firs_round(130, TOWN['x0']+.5, TOWN['x1']-.5, 57.6, TOWN['z1']-.5, 1.8, True, 6.0), firs_round(45, TOWN['x0']+.5, TOWN['x1']-.5, 57.6, TOWN['z1']-.5, 2.2, True), firs_round(105, 41, 107, 57.6, 112, 2.3, False), firs_round(130, 97, 146, 50, 96, 2.2, False), firs_round(25, 91, 112, 24, 52, 2.2, False), 'middle', TX, TZ, 'post office', PO)
+print('town firs', firs_round(130, TOWN['x0']+.5, TOWN['x1']-.5, 57.6, TOWN['z1']-.5, 1.8, True, 6.0), firs_round(45, TOWN['x0']+.5, TOWN['x1']-.5, 57.6, TOWN['z1']-.5, 2.2, True), firs_round(105, 41, 107, 57.6, 112, 2.3, False), firs_round(130, 97, 132, 50, 96, 2.2, False), firs_round(25, 91, 112, 24, 52, 2.2, False), 'middle', TX, TZ, 'post office', PO)
 t = n = 0
 while n < 360 and t < 9000:
     t += 1; x, z = rnd.uniform(TOWN['x0']+2, TOWN['x1']-1), rnd.uniform(57, TOWN['z1']-1); isle = TX+WI+.2 < x < TX+ISLE-.2 and abs(z-TZ) < ISLE-.2
@@ -481,6 +488,36 @@ while n < 360 and t < 9000:
     n += 1; add('grass_flowers' if rnd.random() < .2 else 'grass_tuft', x, z, rnd.uniform(0, 360), rnd.uniform(.7, 1.3))
 def in_way(x, z, gap):                                                                            # the track (a wider view of it from the bridge), the bridge, and the way you look at the sign as you come in
     return any(hypot(x-a, z-b) < gap+(1.2 if gap > 3 and abs(b-ZB) < 28 else 0) for a, b in rails) or TX+SQ-.3 < x < XE and abs(z-ZB) < gap or gap > 3 and TX+1.5 < x < TX+6.4 and 50.5 < z < 61.8
+# ---- the road to the mountain pass: firs on both sides, fewer and fewer of them, more and more boulders; at its end two castle towers with a sentry in each and a barrier between them.
+# The mountains stand behind it (mountain_shape.py, mountains.py)
+rp = random.Random(77); far_ = []; add('mountain', X0, MZ); add('snow', X0, MZ)
+for s, h in ((-1, 'house_cottage'), (1, 'house_round')):                                          # a house on either side, just before the towers
+    hw, fr, bk = SIZE[h]; f = 0 if s < 0 else 180; add(h, HX, ZB+s*(FRONT+fr), f); box(HX, ZB+s*(FRONT+fr+(bk-fr+.62)/2), hw, (fr-.62+bk)/2, 6); paths.append([HX, round(ZB+s*(RW+FRONT-.1)/2, 3), f, round(FRONT-.1-RW, 2)])
+    for q in (-1, 1): x, z = HX+q*(hw-.9), ZB+s*(FRONT-.35); add('bush_flower' if q*s < 0 else 'bush_berry', x, z, 40*q, .5); box(x, z, .42, .36, 1.4)
+    x, z = HX-5.4, ZB+s*2.75; add('streetlight', x, z, 0 if s < 0 else 180); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, round(z, 2)])
+def spot(n, x0, x1, z0, z1, gap, ok, what):
+    k_ = t = 0
+    while k_ < n and t < 5000:
+        t += 1; x, z = rp.uniform(x0, x1), rp.uniform(z0, z1)
+        if ok(x, z) and all(hypot(x-u, z-v) > gap for u, v in far_) and all(hypot(x-PE, z-ZB-s*PG) > 4.4 for s in (-1, 1)) and not (abs(x-HX) < 5.6 and abs(z-ZB) < 13): k_ += 1; far_.append((x, z)); what(x, z)
+    return k_
+off_ = lambda x, z: abs(z-pass_z(x))
+def rock(x, z, s, kind=None): k_ = kind or 'rock_snow' if x > PE+3 else rp.choice(('rock_round', 'rock_round', 'rock_tall')); add(k_, x, z, rp.uniform(0, 360), s, rp.uniform(.85, 1.2)); abs(z-ZB) < 9 and x < 170 and box(x, z, .72*s, .64*s, (1.6 if k_ == 'rock_tall' else 1.0)*s)
+def fir(x, z):
+    y = float(height(x, z)); wood_.append([round(x, 2), round(z, 2), round(rp.uniform(0, 360), 1), round(rp.uniform(1.0, 1.45), 2), 1]) if y < .02 and x < PE+2 else add('tree_snow', x, z, rp.uniform(0, 360), rp.uniform(.9, 1.4), 1, round(max(0, y-.15), 2)); abs(z-ZB) < 9 and x < 170 and box(x, z, .17, .17, 5)
+for x, d, s in ((134.5, 3.7, .8), (137.6, -3.9, .9), (160.2, 3.6, 1.0), (161.8, -3.5, 1.2)): far_.append((x, pass_z(x)+d)); rock(x, pass_z(x)+d, s)
+print('pass: rocks', spot(24, 148, 173, ZB-14, ZB+14, 1.8, lambda x, z: off_(x, z) > 3.4+(x < PE) and not (PE-8 < x < PE and abs(z-ZB) < 9.5) and rp.random() < (x-143)/20, lambda x, z: rock(x, z, rp.uniform(.6, 1.7))), 'firs', spot(22, 131.5, 141, ZB-9, ZB+9, 1.9, lambda x, z: off_(x, z) > 4.6, fir), 'in the snow', spot(26, 158, 173, ZB-16, ZB+16, 2.3, lambda x, z: off_(x, z) > 4.2, fir), 'behind', spot(110, 131.5, 172, ZB-30, ZB+28, 2.2, lambda x, z: abs(z-ZB) > (9 if x < 148 else 11), fir),
+    'on the slopes', spot(60, 172, 215, ZB-60, ZB+60, 2.6, lambda x, z: abs(z-way(x)) > 5 and .1 < height(x, z) < 11 and hypot(*np.subtract((height(x+.5, z), height(x, z+.5)), height(x, z)))*2 < 1.1, fir))
+for s in (-1, 1):
+    z = ZB+s*PG; add('house_castle', PE, z, 270-s*30); [box(PE, z, a, b, 6) for a, b in ((2.65, 1.5), (1.5, 2.65), (2.15, 2.15))]      # each looks a little towards the road
+    d_ = radians(270-s*30); who = {-1: ('Rook', 'red', "Halt! Oh, it's you. Nobody goes up the mountain pass today. The snow is up to my hat. The real kind!"), 1: ('Bastion', 'green', "The road climbs from here, all the way up into the mountains. Rook and I keep an eye on it. Mostly on the snacks.")}[s]
+    npcs.append({'name': who[0], 'color': who[1], 'size': 1.0, 'face': 270-s*30, 'route': [[round(PE+2.5*sin(d_), 2), round(z+2.5*cos(d_), 2)]], 'line': who[2], 'home': 'station', 'y': .31, 'pin': 1}); lamps.append([round(PE+2.1*sin(d_), 2), 2.65, round(z+2.1*cos(d_), 2)])
+add('house_bar', PE+.6, ZB, 270, .86); box(PE+.6, ZB, .25, 3.4, 1.6)                                # closed for now
+t = n = 0
+while n < 220 and t < 9000:
+    t += 1; x, z = rp.uniform(127, 160), rp.uniform(ZB-9, ZB+9)
+    if off_(x, z) < 2.3 or abs(x-HX) < 1 and off_(x, z) < FRONT or near(x, z, .15) or any(hypot(x-PE, z-ZB-s*PG) < 3.3 for s in (-1, 1)): continue
+    n += 1; add('grass_flowers' if rp.random() < .15 else 'grass_tuft', x, z, rp.uniform(0, 360), rp.uniform(.7, 1.3))
 wood_[:] = [p for p in wood_ if not in_way(p[0], p[1], 3.3)]                                       # nothing in the way of the track and the bridge
 for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if not in_way(p[0], p[1], 2.0)]
 gone3 = {(p[0], p[1]) for p in put['tree_fir'] if in_way(p[0], p[1], 3.3)}; put['tree_fir'] = [p for p in put['tree_fir'] if (p[0], p[1]) not in gone3]; boxes[:] = [q for q in boxes if (q[0], q[1]) not in gone3 or q[2] != .17]
@@ -491,7 +528,7 @@ def room(n, key, model, hx, hz, solid, lights, seat=None, ways={}, stairs=()):
     x0 = 1040+120*n; lamps.extend([x0+x, y, z] for x, y, z in lights)
     for x, z, a, b, top in solid: box(x0+x, z, a, b, top)
     if seat: x, z, turn, back = seat; benches.append([x0+x, z, turn]); box(x0+x, z, .28, .95, .45); back and box(x0+x+(.25 if x > 0 else -.25), z, .08, .95, 1.0)
-    return {'x': x0, 'z': 0, 'hx': hx, 'hz': hz, 'tall': 3.7 if key == 'PostOffice' else 3.5, 'tune': 'town', 'model': model, 'home': key, 'ways': ways, 'stairs': list(stairs)}
+    return {'x': x0, 'z': 0, 'hx': hx, 'hz': hz, 'tall': {'PostOffice': 3.7, 'Shop': 3.6}.get(key, 3.5), 'tune': 'town', 'model': model, 'home': key, 'ways': ways, 'stairs': list(stairs)}
 flight = lambda x, z, rot, up, off, way, to: {'at': [x, z], 'rot': rot, 'up': up, 'off': off, 'in': way if up > 0 else '', 'out': '' if up > 0 else way, 'to': to}
 TOWNROOMS = [
   room(0, 'PostOffice', 'post_inside', 4.8, 3.5, [(0, -3.23, 2.2, .29, 3), (0, -.62, 2.08, .38, 1.06), (3.0, -2.85, .72, .4, .8), (-.55, -1.65, .21, .21, .56), (4.5, .55, .31, 1.4, 2.6), (3.55, 2.55, .65, .5, 1.2),      # pigeonholes, counter, sacks, stool, parcels, cart
@@ -503,6 +540,10 @@ TOWNROOMS = [
     [flight(1.85, -2.675, 90, -1, .75, 'Hall stairs', 'Tower'), flight(-2.975, 1.75, 0, 1, .75, 'Library stairs', 'Lookout')]),
   room(3, 'Lookout', 'tower3_inside', 3.3, 3.0, [(-2.78, -.58, .58, 1.2, 1.1), (-.55, -2.55, .66, .37, .9), (-.55, -1.85, .21, .21, .5), (1.75, -1.35, .42, .42, 1.4), (1.35, 2.72, .2, .2, 1.2)],      # the way down, chart table, stool, telescope, flags
     [(-.9, 2.7, .9), (1.6, 2.7, -.3)], (3.0, -1.75, 270, 0), {'Front': ''}, [flight(-2.775, -1.75, 180, -1, .65, 'Library stairs', 'Library')])]      # its door, to the walk outside, is locked for now
+TOWNROOMS[-1:] = [TOWNROOMS[-1], room(4, 'Shop', 'shop_inside', 4.0, 3.3, [(0, -.55, 2.18, .40, 1.1), (2.72, -.55, .47, .37, 1.5), (0, -3.07, 2.65, .26, 2.7), (3.82, -.85, .20, 1.0, 2.2), (3.35, 2.05, .40, .40, 1.7), (-3.55, -.95, .38, 1.1, 1.2), (-3.45, -2.55, .33, .30, .9), (-1.95, 1.45, .50, .50, 1.1)],      # counter, till, shelves, hats, mirror, gift table, presents, round table
+    [(-1.5, 2.75, .7), (1.5, 2.75, .7)], None, {'Front': 'Shop'})]
+npcs.append({'name': 'Gregg', 'color': 'gregg', 'size': 1.0, 'face': 0, 'route': [[1040+120*4+.43, -1.55]], 'line': 'Welcome, welcome!', 'home': 'inside', 'y': .55, 'pin': 1})      # the shopkeeper, on a step behind it
+STALL2 = {'x': 1040+120*4, 'z': -.55, 'hx': 2.18, 'hz': .40, 'top': 1.1}      # the counter where the keepsakes are sold (shop.gd, shop.js)
 # ---- how a game begins: the red one in front of their house, looking down the road; the other two on a bench under the apple tree, on the way into the village
 bench(-8.2, -6.7)
 START = {'at': [-17.7, -3.1], 'face': 85, 'bench': len(benches)-1}
@@ -549,6 +590,7 @@ for d in doors:
 doors[-1]['in'] = 'Front'; doors.append({'house': 'house_station', 'at': list(ST), 'rot': 90, 'wall': 2.315, 'front': 9, 'top': PLAT['top'], 'hw': 0, 'stand': 3.15, 'leaf': 'StationRearDoor', 'behind': 1, 'in': 'Back'})
 doors += [{'house': 'house_tower', 'at': [TX, TZ], 'rot': 180, 'wall': 3.325, 'front': 4.5, 'top': .2, 'hw': .9, 'stand': 4.3, 'leaf': 'TowerDoor', 'in': 'Tower'},
   {'house': 'house_post', 'at': list(PO), 'rot': 270, 'wall': 3.225, 'front': 4.2, 'top': .2, 'hw': 1.0, 'stand': 4.0, 'leaf': 'PostDoor', 'in': 'PostOffice'},
+  {'house': 'house_shop', 'at': list(SH), 'rot': 270, 'wall': 2.725, 'front': 3.9, 'top': .2, 'hw': 1.0, 'stand': 3.75, 'leaf': 'ShopDoor', 'in': 'Shop'},
   {'house': 'house_clock', 'at': [round(CX, 2), CZ], 'rot': 180, 'wall': 2.575, 'front': 3.95, 'top': .2, 'hw': .9, 'stand': 3.7, 'leaf': 'ClockDoor'}]      # locked: no room inside yet
 
 json.dump({'start': START, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'south': SOUTH, 'town': TOWN, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))

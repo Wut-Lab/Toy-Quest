@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## The market stall. Three random things from its stock lie on the counter, just for show: they change
 ## whenever you come back from the path or from indoors. Next to it the action key (E) opens the shop,
-## with a tab for each kind of goods. The stall at the station works the same way and sells keepsakes (_keepsakes). To add a tab: add it to TABS and give it rows in _refresh().
+## with a tab for each kind of goods. The counter in the keepsake shop in Minute City works the same way (_keepsakes). To add a tab: add it to TABS and give it rows in _refresh().
 
 const Kit := preload("res://ui_kit.gd")
 const Map := preload("res://village/village_map.gd")
@@ -18,7 +18,7 @@ const ORB_XP := 2                             ## what one orb is worth
 const TABS := ["Weapons", "Supplies"]
 
 var player: Node3D
-var station := false                     # he is at the station's stall, not at the village's
+var in_keepsakes := false                     # he is at the counter of the keepsake shop, not at the village's stall
 var near := false                     # E opens the shop
 var panel: PanelContainer
 var list: VBoxContainer
@@ -28,6 +28,7 @@ var tab := 0
 var shown: Array[String] = ["", "", ""]       # an item's name, "orb" or nothing
 var _orbs: Array[Node3D] = [null, null, null]
 var _was_far := false
+var _greeted := false                 # Gregg says hello once a visit
 
 
 func _ready() -> void:
@@ -105,6 +106,14 @@ func restock(anew: bool) -> void:
 
 # ---------- opening it ----------
 
+## The keepsake shop's keeper. He stands behind the counter, where nobody can come close enough to talk to him with E.
+func _gregg(text: String) -> void:
+	get_node("../Talk").say(_gregg_node(), "Gregg: " + text, 3.5)
+
+
+func _gregg_node() -> Node3D:
+	return get_node("../Village/Gregg")
+
 func _process(_delta: float) -> void:
 	if player == null:
 		return
@@ -114,16 +123,21 @@ func _process(_delta: float) -> void:
 		restock(true)
 	_was_far = far
 	var other: Dictionary = Map.data.stall2
-	station = absf(p.x - other.x) < absf(p.x - STALL.x)
-	var mid := Vector3(other.x, other.top, other.z) if station else STALL
-	var half := Vector2(other.hx, other.hz) if station else HALF
+	in_keepsakes = absf(p.x - other.x) < absf(p.x - STALL.x)
+	var mid := Vector3(other.x, other.top, other.z) if in_keepsakes else STALL
+	var half := Vector2(other.hx, other.hz) if in_keepsakes else HALF
 	var d := Vector2(maxf(absf(p.x - mid.x) - half.x, 0.0), maxf(absf(p.z - mid.z) - half.y, 0.0)).length()
 	near = d < REACH and get_node("../Talk").nearby == null and not get_node("../Doors").busy
+	if in_keepsakes and near and not _greeted:
+		_greeted = true
+		_gregg("Welcome, welcome! Every keepsake on this counter has a story. Have a look!")
+	elif d > 20.0:
+		_greeted = false
 	if panel.visible and d > REACH:
 		toggle()                          # he walked away
 	var cam := get_viewport().get_camera_3d()
 	var at := mid + Vector3(0, 1.0, 0)
-	card.visible = near and not panel.visible and cam != null and not cam.is_position_behind(at)
+	card.visible = near and not panel.visible and not (in_keepsakes and _gregg_node().talk_left > 0.0) and cam != null and not cam.is_position_behind(at)
 	if card.visible:
 		card.reset_size()
 		card.position = (cam.unproject_position(at) - Vector2(card.size.x * 0.5, card.size.y)) \
@@ -162,7 +176,7 @@ func _refresh() -> void:
 		list.remove_child(c)
 		c.queue_free()
 	var head := HBoxContainer.new()
-	var title := Kit.label("Station Shop" if station else "Market Stall", 24)
+	var title := Kit.label("Keepsake Shop" if in_keepsakes else "Market Stall", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(Kit.label("Your gold: %d    " % Game.gold, 18))
@@ -173,7 +187,7 @@ func _refresh() -> void:
 	shelf = HBoxContainer.new()
 	shelf.alignment = BoxContainer.ALIGNMENT_CENTER
 	shelf.add_theme_constant_override("separation", 10)
-	if station:
+	if in_keepsakes:
 		_keepsakes()
 		return
 	var tabs := HBoxContainer.new()
@@ -196,7 +210,9 @@ func _refresh() -> void:
 				_row(n, Game.WEAPONS[n].note, "In your bag", false, buy_item.bind(n))
 	else:
 		var note := "Gives %d XP   -   %d left" % [ORB_XP, orbs_left()]
-		if orbs_left() > 0:
+		if Game.level == Game.LEVEL_MAX:
+			_row("XP Orb", note, "Top level", false, buy_orb)
+		elif orbs_left() > 0:
 			_offer("XP Orb", note, Game.ORB_PRICE, buy_orb)
 		else:
 			_row("XP Orb", note, "Sold out", false, buy_orb)
@@ -212,7 +228,7 @@ func _refresh() -> void:
 	panel.reset_size()
 
 
-## The station's stall: things for the nutcrackers to wear.
+## The keepsake shop: things for the nutcrackers to wear.
 func _keepsakes() -> void:
 	list.add_child(shelf)
 	for n: String in Game.KEEPSAKES:
@@ -232,7 +248,7 @@ func _offer(title: String, note: String, amount: int, what: Callable) -> void:
 
 func _row(title: String, note: String, action: String, on: bool, what: Callable) -> void:
 	var strip := PanelContainer.new()
-	strip.custom_minimum_size.x = 146 if station else 172
+	strip.custom_minimum_size.x = 146 if in_keepsakes else 172
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.35, 0.22, 0.08, 0.09)
 	sb.set_corner_radius_all(10)
@@ -277,6 +293,7 @@ func buy_keepsake(n: String) -> void:
 	if Game.buy_keepsake(n):              # this also saves
 		Sound.play("buy")
 		get_node("../Inventory").show_toast("%s added to your bag" % n)
+		_gregg("Good choice! It suits you.")
 
 
 func buy_consumable(n: String) -> void:
@@ -285,6 +302,8 @@ func buy_consumable(n: String) -> void:
 
 
 func buy_orb() -> void:
+	if Game.level == Game.LEVEL_MAX:      # it would be wasted
+		return
 	for i in Map.data.orbs.size():
 		if not i in Game.orbs_taken:
 			if Game.buy_orb(i):
