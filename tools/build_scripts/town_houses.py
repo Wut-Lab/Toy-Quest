@@ -1,11 +1,11 @@
 # More buildings for the town square, dressed like the village: the post office, a three-story tower (their rooms: town_rooms.py), a clock tower, a clock bridge, the shop,
-# and at the foot of the mountains a castle tower with a sentry's nook and the barrier between two of them.
-# blender -b --factory-startup --python town_houses.py -- kit post|tower|clock|bridge|shop|castle|bar          -> assets\models\post_office.glb, tower.glb, clock_tower.glb or clock_bridge.glb and their pictures (post_office_*.png ...)
+# four double houses and a tall narrow one, a market hall, a clock repair shop with a steeple, and at the foot of the mountains a castle tower with a sentry's nook and the barrier between two of them.
+# blender -b --factory-startup --python town_houses.py -- kit post|tower|clock|bridge|shop|castle|bar|pair1|pair2|pair3|pair4|tall|numbers|market|mender          -> assets\models\post_office.glb, tower.glb, clock_tower.glb or clock_bridge.glb and their pictures (post_office_*.png ...)
 # Built at toy size like the houses in world.py (front faces -Y), then enlarged. Doors are parts of their own, hinged at their own origin.
 import sys, os
 if 'kit' not in sys.argv: sys.argv.append('kit')
 exec(open(r'C:\BlenderAndAI\tools\build_scripts\station.py', encoding='utf8').read().split('\n# ------------------------------------------------ the train.')[0])
-FILES = {'post': 'post_office', 'tower': 'tower', 'clock': 'clock_tower', 'bridge': 'clock_bridge', 'shop': 'shop', 'castle': 'castle_tower', 'bar': 'pass_bar'}; WHO = next((k for k in FILES if k in sys.argv), 'post'); FILE = FILES[WHO]; Z0 = .05; g = []
+FILES = {'post': 'post_office', 'tower': 'tower', 'clock': 'clock_tower', 'bridge': 'clock_bridge', 'shop': 'shop', 'castle': 'castle_tower', 'bar': 'pass_bar', 'pair1': 'pair_house_1', 'pair2': 'pair_house_2', 'pair3': 'pair_house_3', 'pair4': 'pair_house_4', 'tall': 'tall_house', 'numbers': 'house_numbers', 'market': 'market', 'mender': 'clock_shop'}; WHO = next((k for k in FILES if k in sys.argv), 'post'); FILE = FILES[WHO]; Z0 = .05; g = []
 PAPERW = mat('PaperWhite', (.92, .89, .80), 0, .7)
 
 # ------------------------------------------------ what they are made of
@@ -309,8 +309,174 @@ if WHO == 'bar':
     g += [line((s*.20, -.03, .27), (s*.20, -.03, .20), .005, GOLD) for s in (1, -1)]+[box((0, -.035, .155), (.62, .026, .125), GREEN, .008), box((0, -.036, .221), (.65, .034, .012), GOLD, .003), box((0, -.036, .089), (.65, .034, .012), GOLD, .003), xform(text('Mountain Pass', .078, PAPERW, .010), T3((0, -.052, .155)))]
     part('BarBody', g, root); SHOTS = (('front', (-3, -10, 3), (0, 0, 1.2)),)
 
+# ================================================ the double houses of the second square: two homes under one roof, each with its own door, number and paint
+if 'pair' in WHO:
+    NR = int(WHO[-1]); HW, F0, B0 = .76, -.48, .48; Y = F0; GREEN2 = wood('GreenDeep', (.055, .29, .125), .30); BLUE2 = wood('BlueDeep', (.075, .21, .47), .30)
+    REDS, GREENS, BLUES = (RED, RED2, RED), (GREEN, GREEN2, GREEN), (BLUE, BLUE2, BLUE); ACROSS = RZ(pi/2)
+    LEFT, RIGHT = {1: (BLUE, YEL), 2: (RED, GREEN), 3: (YEL, RED), 4: (GREEN, BLUE)}[NR]; E1, E2 = {1: (.76, 1.26), 2: (.78, 1.30), 3: (.76, 1.20), 4: (.76, 1.24)}[NR]; EL = 1.46 if NR == 3 else E2      # house 3: its left half is taller
+    XD = {1: (-.21, .21), 2: (-.55, .55), 3: (-.55, .21), 4: (-.55, .55)}[NR]; XW = {1: (-.57, .57), 2: (-.20, .20), 3: (-.19, .57), 4: (-.20, .20)}[NR]                      # the doors and the windows beside them
+    g += [box((0, 0, Z0/2), (2*HW+.16, B0-F0+.16, Z0), GREY, .014)]
+    for s, m, top in ((-1, LEFT, EL), (1, RIGHT, E2)):
+        a_, b_ = (-HW, 0) if s < 0 else (0, HW); up = CREAM if NR != 3 or s > 0 else BLUE
+        g += walls(a_, b_, F0, B0, Z0, E1, m, 6)+walls(a_, b_, F0, B0, E1, top, up, 5 if top < 1.4 else 6)+belt(a_, b_, F0, B0, E1, CREAM if up != CREAM else RED if NR != 2 else BLUE, .05)
+        for x in ((a_, b_) if s < 0 else (b_,)):                                                 # corner posts, and one between the two homes
+            for y in (F0, B0): z1 = max(top, EL if x == 0 else 0); g += [rod((x, y, (Z0+z1)/2), .040, z1-Z0, CREAM, seg=24)]+[rod((x, y, z), .050, .05, GOLD, seg=20) for z in (Z0+.03, z1-.03)]
+        # its door, with a number over it, a step and a lamp
+        x = XD[s > 0]; nm = 'Pair%d%sDoor' % (NR, 'Left' if s < 0 else 'Right'); g += put(door(nm, root, .26, .49, Z0, Y, {1: RED, 2: BLUE, 3: GREEN, 4: YEL}[NR] if s < 0 else {1: GREEN, 2: YEL, 3: BLUE, 4: RED}[NR], True), T3((x, 0, 0)))
+        bpy.data.objects[nm].location.x += x; g += [box((x, Y-.13, .020), (.40, .17, .040), GREY, .012), box((x, Y-.23, .010), (.48, .10, .020), GREY, .008)]
+        g += put([disc(.047, -.022, .01, GOLD, .003, 24), disc(.040, -.030, .0, PAPERW, .003, 24)], T3((x, Y-.262, .600)))      # (the figure on it is a piece of its own, so that a house can stand in the town more than once: see 'numbers')
+        if NR != 1: g += lamp_(x+(.205 if NR in (2, 4) and s < 0 or NR == 3 else -.205), Y-.075, .50)
+        g += put(window(.19, .26, None, {1: RED, 2: YEL, 3: BLUE, 4: RED}[NR]), T3((XW[s > 0], Y, .43)))
+        # sides and back
+        for y in (-.23, .23): g += put(window(.15, .24, CREAM), T3((s*HW, y, .43)) @ RZ(s*pi/2))+put(window(.15, .22, LEFT if s < 0 else RIGHT), T3((s*HW, y, (E1+E2)/2+.01)) @ RZ(s*pi/2))
+        g += put(window(.18, .24, CREAM), T3((s*.38, B0, .43)) @ RZ(pi))+put(window(.18, .22, GREEN), T3((s*.38, B0, (E1+E2)/2+.01)) @ RZ(pi))
+    def hood(x, w, z=.735, L=.27, a=radians(30)):                                                # a little roof over a door
+        return put(slope((Y+.01, z), a, L, w, w, sh={1: REDS, 2: BLUES, 3: GREENS, 4: REDS}[NR], under=RED2), T3((x, 0, 0)))
+    def dormer(x, y, z, sh, m, r=.075):                                                          # a round window in a gable of its own, looking out of the roof
+        return put([box((0, .13, 0), (.27, .34, .30), m, .010)]+put(gable(.135, -.06, .30, 0, radians(40), .045, sh=sh, wall=m), T3((0, .0, .15)))+put(porthole(r), T3((0, -.045, .03))), T3((x, y, z)))
+    if NR == 1:                                                                                   # twins: two gables side by side, one porch for both doors
+        for s, m in ((-1, YEL), (1, BLUE)):
+            g += gable(.38, F0, B0, E2, radians(50), .055, T3((s*.38, 0, 0)), m, sh=REDS)+put(porthole(.075), T3((s*.38, F0, E2+.15)))+put(window(.22, .26, GREEN if s < 0 else RED), T3((s*.38, F0, 1.03)))
+        g += [box((0, Y-.130, E2+.010), (.125, .075, .115), CREAM, .010), box((0, Y-.130, E2-.055), (.140, .085, .018), GOLD, .004)]      # a plain block where the two roofs meet
+        g += hood(0, .86)+[q for x in (-.40, 0, .40) for q in (rod((x, Y-.215, .32), .022, .58, CREAM, seg=20), rod((x, Y-.215, .05), .032, .05, GOLD, seg=20), rod((x, Y-.215, .585), .030, .03, GOLD, seg=20))]
+        g += [box((0, Y-.215, .610), (.86, .045, .035), CREAM, .006)]+lamp_(0, Y-.10, .50)
+    if NR == 2:                                                                                   # one broad roof with two dormers, a balcony for both and a chimney with a gold top
+        g += gable(.48, -HW, HW, E2, radians(44), .075, ACROSS, YEL, sh=BLUES)+dormer(-.38, -.35, E2+.235, BLUES, RED)+dormer(.38, -.35, E2+.235, BLUES, GREEN)
+        g += hood(-.55, .40, .76)+hood(.55, .40, .76)+[q for s in (1, -1) for q in put(window(.17, .26, RED if s < 0 else GREEN), T3((s*.55, F0, 1.06)))+put(window(.17, .26), T3((s*.17, F0, 1.06)))]
+        g += [box((0, Y-.07, .835), (.66, .17, .035), CREAM, .006), box((0, Y-.07, .812), (.62, .15, .014), GOLD, .003), box((0, Y-.140, 1.000), (.66, .024, .022), RED, .006)]+[q for s in (1, -1) for q in (box((s*.318, Y-.07, 1.000), (.024, .16, .022), RED, .006), rod((s*.318, Y-.140, .925), .020, .17, RED, seg=16), sphere((s*.318, Y-.140, 1.030), .026, GOLD, 1, 12))]
+        g += [rod(((k-4)*.064, Y-.140, .92), .008, .15, CREAM, seg=10, b=0) for k in range(9)]+[xform(box((0, 0, 0), (.032, .13, .034), WALNUT, .005), T3((x, Y-.055, .770)) @ R3(-.7, 4, 'X')) for x in (-.27, 0, .27)]
+        T_ = E2+.48*math.tan(radians(44)); g += walls(-.075, .075, .02, .17, T_-.20, T_+.17, CREAM, 4)+[box((0, .095, T_+.185), (.20, .20, .035), RED, .008), box((0, .095, T_+.165), (.18, .18, .012), GOLD, .003)]
+    if NR == 3:                                                                                   # a tall half with a gable and a star, a low half with a dormer
+        g += gable(.38, F0, B0, EL, radians(52), .055, T3((-.38, 0, 0)), YEL, sh=GREENS)+put([disc(.105, -.024, .01, BLUE, .005, 32), ring(.103, .010, -.022, GOLD, 32), xform(star(.080, -.036, -.018, GOLD), Matrix())], T3((-.38, F0, EL+.17)))
+        g += gable(.48, -HW, .0, E2, radians(42), .075, ACROSS, CREAM, sh=GREENS)+dormer(.40, -.35, E2+.225, GREENS, RED)
+        g += put(window(.15, .30, YEL), T3((-.38, F0, 1.12)))+[q for x in (.21, .57) for q in put(window(.17, .22, None, GREEN), T3((x, F0, 1.00)))]+hood(-.55, .38)+hood(.21, .38)
+        T_ = EL+.38*math.tan(radians(52)); g += [rod((-.38, 0, T_+.16), .010, .26, GOLD, seg=10, b=0), sphere((-.38, 0, T_+.30), .020, GOLD, 1, 10), prism([(-.37, T_+.17), (-.37, T_+.27), (-.17, T_+.27), (-.215, T_+.22), (-.17, T_+.17)], -.004, .004, RED, .001)]      # a flag
+    if NR == 4:                                                                                  # a broad roof with one big gable in the middle, and a round window in it
+        g += gable(.48, -HW, HW, E2, radians(42), .075, ACROSS, CREAM, sh=REDS)+put(walls(-.32, .32, -.075, .10, E1+.03, E2, YEL, 5)+gable(.32, -.075, .42, E2, radians(46), .050, sh=REDS, wall=YEL), T3((0, Y, 0)))
+        g += [box((0, Y-.110, E2-.004), (.665, .110, .080), CREAM, .008), box((0, Y-.110, E2-.050), (.68, .12, .014), GOLD, .003)]      # over the edge of the roof behind it
+        g += [box((0, Y-.040, E1+.020), (.70, .12, .035), CREAM, .006), box((0, Y-.040, E1-.004), (.66, .10, .014), GOLD, .003)]+put(porthole(.070), T3((0, Y-.075, E2+.115)))
+        g += [q for x in (-.155, .155) for q in put(window(.17, .26, None, GREEN if x < 0 else BLUE), T3((x, Y-.075, 1.045)))]+[q for s in (1, -1) for q in put(window(.17, .26, BLUE if s < 0 else GREEN), T3((s*.555, Y, 1.02)))]
+        g += hood(-.55, .38)+hood(.55, .38)
+    part('PairBody%d' % NR, g, root); SHOTS = (('front', (-7.5, -21, 6.5), (0, 0, 4.4)), ('back', (13, 17, 9), (0, 0, 4.2)))
+
+# ================================================ the tall house in the middle of the second square: three narrow stories, a bay with a balcony on top, a steep roof and a dove that shows the wind
+if WHO == 'tall':
+    GREEN2 = wood('GreenDeep', (.055, .29, .125), .30); GREENS = (GREEN, GREEN2, GREEN); HW, F0, B0 = .56, -.40, .40; Y = F0; E1, E2, E3 = .76, 1.24, 1.70
+    g += [box((0, 0, Z0/2), (2*HW+.16, B0-F0+.16, Z0), GREY, .014)]+walls(-HW, HW, F0, B0, Z0, E1, RED, 6)+walls(-HW, HW, F0, B0, E1, E2, CREAM, 5)+walls(-HW, HW, F0, B0, E2, E3, BLUE, 5)
+    g += posts(-HW, HW, F0, B0, Z0, E3, CREAM)+belt(-HW, HW, F0, B0, E1, YEL, .05)+belt(-HW, HW, F0, B0, E2, RED, .05)
+    a = radians(60); IN = .25; L = IN/cos(a); up = IN*math.tan(a)                                 # the roof: steep on all four sides, flat on top
+    for q in range(4):
+        hw, dp = (HW, -F0) if q % 2 == 0 else (-F0, HW); Q = RZ(q*pi/2); wx, wy = hw+.07, dp+.07; g += slope((-wy+IN, E3+.03+up), a, L, 2*(wx-IN), 2*wx, Q, GREENS); g.append(xform(line((-wx, -wy, E3+.045), (-wx+IN, -wy+IN, E3+.045+up), .022, CREAM), Q))
+    RT = E3+.03+up; tx, ty = HW+.07-IN, -F0+.07-IN; g += [box((0, 0, RT), (2*tx+.05, 2*ty+.05, .05), CREAM, .010), box((0, 0, RT+.03), (2*tx+.02, 2*ty+.02, .014), GOLD, .003)]+[q for x in (-tx, tx) for y in (-ty, ty) for q in (rod((x, y, RT+.065), .012, .07, CREAM, seg=12), sphere((x, y, RT+.115), .026, GOLD, 1, 12))]
+    g += [rod((0, 0, RT+.16), .011, .28, GOLD, seg=12, b=0), sphere((0, 0, RT+.07), .032, GOLD, 1, 12)]+[box((0, 0, RT+.20), (.24, .012, .012), GOLD, .002), box((0, 0, RT+.20), (.012, .24, .012), GOLD, .002)]+put(dove(1.15, GOLD), T3((0, 0, RT+.31)))
+    for q in (0, 2): g += put([box((0, .13, 0), (.27, .30, .30), YEL, .010)]+put(gable(.135, -.06, .26, 0, radians(42), .045, sh=GREENS, wall=YEL), T3((0, 0, .15)))+put(porthole(.075), T3((0, -.045, .03))), RZ(q*pi/2) @ T3((0, F0-.030, E3+.20)))      # a dormer, front and back
+    # the bay, two stories high, with a balcony on top of it
+    X, D_ = -.24, .13; g += [q for z0, z1, m in ((Z0, E1, GREEN), (E1, E2, YEL)) for q in walls(X-.20, X+.20, Y-D_, Y+.02, z0, z1, m, 5)]+[rod((X+s*.20, Y-D_, (Z0+E2)/2), .026, E2-Z0, CREAM, seg=16) for s in (1, -1)]
+    g += [box((X, Y-D_/2, z), (.45, D_+.06, .035), CREAM, .006) for z in (E1, E2+.012)]+[box((X, Y-D_/2, E2-.012), (.43, D_+.04, .014), GOLD, .003)]
+    for z, h in ((.43, .30), (1.00, .27)): g += [q for s in (1, -1) for q in put(window(.13, h, None, RED if z < .5 else None), T3((X+s*.092, Y-D_, z)))]
+    g += [box((X, Y-D_-.015, E2+.185), (.45, .022, .022), RED, .006)]+[box((X+s*.215, Y-D_/2-.005, E2+.185), (.022, D_, .022), RED, .006) for s in (1, -1)]+[q for s in (1, -1) for q in (rod((X+s*.215, Y-D_-.015, E2+.11), .018, .17, RED, seg=14), sphere((X+s*.215, Y-D_-.015, E2+.215), .024, GOLD, 1, 12))]+[rod((X+(k-3)*.060, Y-D_-.015, E2+.105), .008, .15, CREAM, seg=10, b=0) for k in range(7)]
+    # the door with its little roof, step, lamp and number
+    x = .25; g += put(door('TallDoor', root, .27, .50, Z0, Y, YEL, True), T3((x, 0, 0))); bpy.data.objects['TallDoor'].location.x += x; g += [box((x, Y-.13, .020), (.42, .17, .040), GREY, .012), box((x, Y-.23, .010), (.50, .10, .020), GREY, .008)]
+    g += put(slope((Y+.01, .745), radians(30), .27, .42, .42, sh=GREENS, under=RED2), T3((x, 0, 0)))+lamp_(x+.21, Y-.075, .50)+put([disc(.047, -.022, .01, GOLD, .003, 24), disc(.040, -.030, .0, PAPERW, .003, 24)], T3((x, Y-.262, .600)))
+    g += put(window(.19, .26, GREEN), T3((.27, Y, 1.00)))+[q for x_, m in ((-.24, YEL), (.27, YEL)) for q in put(window(.18, .25, m), T3((x_, Y, 1.47+.02*(x_ < 0))))]
+    for s in (1, -1):
+        for z, m in ((.43, CREAM), (1.00, GREEN), (1.47, YEL)): g += [q for y in (-.18, .18) for q in put(window(.13, .24, m), T3((s*HW, y, z)) @ RZ(s*pi/2))]+put(window(.17, .24, m), T3((s*.27, B0, z)) @ RZ(pi))
+    part('TallBody', g, root); SHOTS = (('front', (-7.5, -23, 7.0), (0, 0, 5.6)), ('back', (13, 19, 10), (0, 0, 5.6)))
+
+# ================================================ the market hall: stalls full of fruit and vegetables under striped awnings, a skylight story on top and an apple that shows the wind
+if WHO == 'market':
+    GREEN2 = wood('GreenDeep', (.055, .29, .125), .30); GREENS = (GREEN, GREEN2, GREEN); HX, F0, B0, E1 = .86, -.44, .46, .86; Y = F0
+    APPLE, LEAFY, ORANGE, PLUM, EARTH, CRUST, CHEESE = [mat('Mk'+n, c, 0, r) for n, c, r in (('Apple', (.55, .035, .025), .35), ('Leaf', (.16, .36, .07), .6), ('Orange', (.80, .27, .02), .5), ('Plum', (.16, .04, .20), .4), ('Potato', (.42, .27, .12), .8), ('Crust', (.52, .25, .07), .7), ('Cheese', (.85, .58, .14), .5))]
+    g += [box((0, 0, Z0/2), (2*HX+.16, B0-F0+.16, Z0), GREY, .014)]+walls(-HX, HX, F0, B0, Z0, E1, YEL, 6)+posts(-HX, HX, F0, B0, Z0, E1, CREAM)+belt(-HX, HX, F0, B0, E1, CREAM, .05)
+    # a low roof all round, and out of its middle a story of windows with a roof of its own
+    a = radians(38); IN = .30; L = IN/cos(a)
+    for q in range(4):
+        hw, dp = (HX, (B0-F0)/2) if q % 2 == 0 else ((B0-F0)/2, HX); Q = T3((0, (F0+B0)/2, 0)) @ RZ(q*pi/2); wx, wy = hw+.08, dp+.08; g += slope((-wy+IN, E1+.03+IN*math.tan(a)), a, L, 2*(wx-IN), 2*wx, Q, GREENS); g.append(xform(line((-wx, -wy, E1+.045), (-wx+IN, -wy+IN, E1+.045+IN*math.tan(a)), .022, CREAM), Q))
+    C_ = (F0+B0)/2; RT = E1+.03+IN*math.tan(a); tx, ty = HX+.08-IN, (B0-F0)/2+.08-IN; E2 = RT+.24
+    g += walls(-tx, tx, C_-ty, C_+ty, RT-.06, E2, CREAM, 4)+belt(-tx, tx, C_-ty, C_+ty, RT+.012, RED, .030)+[rod((x, y, (RT+E2)/2), .028, E2-RT+.04, CREAM, seg=16) for x in (-tx, tx) for y in (C_-ty, C_+ty)]
+    for s in (1, -1): g += [q_ for x in (-.45, -.15, .15, .45) for q_ in put(window(.17, .13), T3((0, C_, 0)) @ RZ(0 if s > 0 else pi) @ T3((x, -ty, RT+.135)))]
+    g += put(gable(ty, -tx, tx, E2, radians(40), .075, ACROSS_ := RZ(pi/2), CREAM, sh=GREENS), T3((0, C_, 0)))
+    TP = E2+ty*math.tan(radians(40))+.06; g += [box((0, C_, TP+.03), (.17, .17, .14), CREAM, .010), box((0, C_, TP+.105), (.20, .20, .016), GOLD, .003), rod((0, C_, TP+.17), .010, .13, GOLD, seg=12)]+[xform(lathe('apple', [(1e-4, .012), (.03, 0), (.062, .030), (.072, .070), (.055, .108), (.022, .112), (1e-4, .095)], RED, 24), T3((0, C_, TP+.215))), rod((0, C_, TP+.340), .006, .05, OAK, seg=8), xform(prism([(0, 0), (.035, .022), (.075, .012), (.04, -.012)], -.004, .004, GREEN, .001), T3((0, C_, TP+.345)))]
+    # the name, on a gable of its own over the door
+    g += put(gable(.36, -.16, .12, .985, radians(40), .055, sh=GREENS, wall=RED), T3((0, Y, 0)))+[box((0, Y-.022, .90), (.74, .30, .17), RED, .010), box((0, Y-.024, .982), (.78, .33, .016), GOLD, .003), box((0, Y-.024, .815), (.78, .33, .016), GOLD, .003)]+put([xform(text('Market', .145, PAPERW, .012), T3((0, -.177, .897)))]+put(porthole(.060), T3((0, -.166, 1.09))), T3((0, Y, 0)))
+    # the door, and lamps beside it
+    g += door('MarketDoor', root, .28, .51, Z0, Y, GREEN, True)+[box((0, Y-.13, .020), (.44, .17, .040), GREY, .012), box((0, Y-.23, .010), (.54, .10, .020), GREY, .008)]
+    for s in (1, -1): g += lamp_(s*.195, Y-.075, .52)
+    # what lies in the boxes
+    def heap(x, y, z, w, d, r, m, squash=1, jit=0): return [sphere((x+(i-(n-1)/2)*2.05*r+(j % 2)*r*.5, y+(j-(k-1)/2)*1.9*r, z+r*.7+(r*1.1 if q else 0)), r, m, squash, 9) for n, k in ((max(1, int(w/(2.05*r))), max(1, int(d/(1.9*r)))),) for q in (0, 1) for i in range(n-q) for j in range(k-q)]
+    def crate(x, y, z, w, d, what): return put([box((0, 0, .008), (w, d, .016), OAK, .002)]+[box((0, s*d/2, .030), (w, .010, .050), PINE, .002) for s in (1, -1)]+[box((s*w/2, 0, .030), (.010, d, .050), PINE, .002) for s in (1, -1)]+what, T3((x, y, z)) @ R3(.30, 4, 'X'))
+    cabbage = lambda x, y, z, r: [sphere((x, y, z+r*.8), r, LEAFY, .9, 12)]+[xform(disc(r*.80, -.004, .004, LEAFY, .001, 10), T3((x+r*.72*cos(b), y+r*.72*sin(b), z+r*.75)) @ RZ(b+pi/2) @ R3(-.35, 4, 'X')) for b in (.3, 1.6, 2.9, 4.2, 5.4)]
+    carrot = lambda x, y, z, b: [xform(lathe('carrot', [(1e-4, 0), (.010, .030), (.017, .080), (.012, .092), (1e-4, .094)], ORANGE, 10), T3((x, y, z)) @ RZ(b) @ R3(pi/2, 4, 'X'))]+[xform(rod((0, 0, 0), .005, .05, LEAFY, seg=6), T3((x, y, z)) @ RZ(b+q) @ R3(pi/2, 4, 'X') @ T3((0, 0, .115))) for q in (-.2, .2)]
+    pumpkin = lambda x, y, z, r: [xform(sphere((0, 0, 0), r*.62, ORANGE, 1.25, 12), T3((x+r*.45*cos(k*pi/3), y+r*.45*sin(k*pi/3), z+r*.72))) for k in range(6)]+[rod((x, y, z+r*1.5), r*.13, r*.35, LEAFY, seg=8)]
+    loaf = lambda x, y, z, l, b=0: [xform(sphere((0, 0, 0), .034, CRUST, 1, 12), T3((x, y, z+.026)) @ RZ(b) @ Matrix.Diagonal((l/.068, 1, .85, 1)))]+[xform(box((0, 0, 0), (.006, .040, .004), CHEESE, 0), T3((x, y, z+.0535-3*abs(q)*.034)) @ RZ(b) @ T3((q, 0, 0)) @ RZ(.5)) for q in (-l*.20, 0, l*.20)]
+    for s in (1, -1):                                      # a stall on either side of the door
+        X, W_ = s*.545, .58; T_ = .205; yb = Y-.15
+        g += [box((X, yb, T_), (W_, .27, .022), OAK, .005), box((X, yb-.005, T_/2+.01), (W_-.05, .22, T_-.02), RED if s < 0 else GREEN, .006)]+[box((X+(k-2)*.108, yb-.118, T_/2+.01), (.085, .012, T_-.06), CREAM, .003) for k in range(5)]
+        for x in (X-W_/2+.02, X+W_/2-.02): g += [rod((x, Y-.330, .30), .017, .59, CREAM, seg=16), rod((x, Y-.330, .025), .024, .05, GOLD, seg=16), sphere((x, Y-.330, .60), .022, GOLD, 1, 10)]
+        n = 9; w = (W_+.06)/n; aw = math.atan2(.17, .36)
+        for k in range(n): m = (RED if s < 0 else GREEN) if k % 2 == 0 else PAPERW; x = X-(W_+.06)/2+w*(k+.5); g += [xform(box((0, 0, 0), (w, .40, .012), m, .003), T3((x, Y-.18, .665)) @ R3(aw, 4, 'X')), xform(disc(w/2, -.006, .006, m, .002, 14), T3((x, Y-.366, .578)))]
+        # on the wall behind: shelves, and hooks with something hanging from them
+        g += [box((X, Y-.012, .44), (W_-.06, .020, .27), CREAM, .004), box((X, Y-.045, .355), (W_-.08, .070, .012), OAK, .002)]
+        if s < 0:
+            g += crate(X-.19, yb, T_+.045, .17, .20, heap(0, 0, .012, .16, .19, .019, APPLE))+crate(X, yb, T_+.045, .17, .20, heap(0, 0, .012, .16, .19, .021, ORANGE))+crate(X+.19, yb, T_+.045, .17, .20, heap(0, 0, .012, .16, .19, .017, PLUM))
+            g += [xform(lathe('jar', [(1e-4, 0), (.024, 0), (.027, .010), (.027, .050), (.018, .062), (1e-4, .062)], m, 14), T3((X-.20+.10*k, Y-.045, .361))) for k, m in enumerate((APPLE, CHEESE, PLUM, LEAFY, ORANGE))]+[rod((X-.20+.10*k, Y-.045, .430), .021, .014, GOLD, seg=14) for k in range(5)]
+            g += [xform(sphere((0, 0, 0), .020, m, 1.1, 10), T3((X-.21+.030*k+.0, Y-.050, .535-.018*(k % 2)))) for k, m in enumerate((EARTH, CREAM)*7)]+[box((X, Y-.045, .562), (.50, .010, .008), OAK, .001)]
+            g += pumpkin(X-.36, Y-.42, 0, .075)+pumpkin(X-.20, Y-.43, 0, .055)
+        else:
+            g += crate(X-.19, yb, T_+.045, .17, .20, cabbage(-.040, .04, .014, .040)+cabbage(.040, .035, .014, .040)+cabbage(-.036, -.045, .014, .038)+cabbage(.042, -.045, .014, .036))+crate(X, yb, T_+.045, .17, .20, [q_ for k in range(6) for q_ in carrot(-.062+.025*k, .035, .030+.012*(k % 2), .06*(k-2.5))])
+            g += [box((X+.19, yb, T_+.018), (.18, .22, .014), PINE, .003)]+loaf(X+.15, yb-.05, T_+.025, .11, 1.4)+loaf(X+.21, yb-.05, T_+.025, .11, 1.7)+loaf(X+.18, yb+.055, T_+.025, .13)
+            g += [xform(lathe('cheese', [(1e-4, 0), (.050, 0), (.055, .008), (.055, .034), (.050, .042), (1e-4, .042)], CHEESE, 20), T3((X-.17, Y-.050, .361)))]+loaf(X-.03, Y-.045, .361, .12)+loaf(X+.10, Y-.045, .361, .10)+[xform(lathe('jug', [(1e-4, 0), (.022, 0), (.032, .025), (.020, .055), (.024, .070), (1e-4, .066)], BLUE, 14), T3((X+.21, Y-.045, .361)))]
+            for k in range(5): x = X-.21+.105*k; g += [rod((x, Y-.050, .545), .003, .03, OAK, seg=6)]+[xform(sphere((0, 0, 0), .010, (APPLE, LEAFY)[k % 2], 2.2, 8), T3((x+.013*cos(b), Y-.050+.013*sin(b), .515))) for b in (0, 2.1, 4.2)]
+            g += [xform(lathe('sack', [(1e-4, 0), (.050, 0), (.062, .035), (.056, .095), (.062, .110), (1e-4, .098)], KR, 14), T3((X+.21, Y-.42, 0))) for KR in (mat('MkSack', (.46, .33, .18), 0, .9),)]+put(heap(0, 0, 0, .09, .09, .017, EARTH), T3((X+.21, Y-.42, .092)))+[xform(lathe('bin', [(1e-4, 0), (.052, 0), (.064, .10), (1e-4, .10)], OAK, 16), T3((X+.05, Y-.425, 0)))]+[xform(lathe('hoop', [(r_, z-.005), (r_+.005, z), (r_, z+.005)], GOLD, 16), T3((X+.05, Y-.425, 0))) for r_, z in ((.055, .022), (.063, .080))]+put(heap(0, 0, 0, .10, .10, .019, APPLE), T3((X+.05, Y-.425, .095)))
+    for s in (1, -1): g += [q_ for y in (-.18, .20) for q_ in put(window(.18, .26, RED), T3((s*HX, y, .47)) @ RZ(s*pi/2))]
+    for x in (-.55, 0, .55): g += put(window(.20, .26, GREEN), T3((x, B0, .47)) @ RZ(pi))
+    part('MarketBody', g, root); SHOTS = (('front', (-8.0, -21, 6.0), (0, 0, 3.7)), ('stall', (4.8, -9.5, 2.9), (1.6, -2.4, 1.7)), ('back', (13, 18, 11), (0, 0, 3.7)))
+
+# ================================================ the clock repair shop: a steeple with a clock on each side, a cuckoo clock beside the door, clocks in the window, and a second door at the back
+if WHO == 'mender':
+    BLUE2 = wood('BlueDeep', (.075, .21, .47), .30); BLUES = (BLUE, BLUE2, BLUE); HX, F0, B0, E1 = .64, -.46, .46, .88; Y = F0; A_ = radians(42); O = Matrix.Identity(4)
+    g += [box((0, 0, Z0/2), (2*HX+.16, B0-F0+.16, Z0), GREY, .014)]+walls(-HX, HX, F0, B0, Z0, E1, CREAM, 6)+posts(-HX, HX, F0, B0, Z0, E1, RED)+belt(-HX, HX, F0, B0, E1, RED, .05)+gable(HX, F0, B0, E1, A_, .075, wall=CREAM, sh=BLUES)
+    # the steeple, over the front: straddles the roof, clocks on four sides, an open belfry with cogs, and a pointed roof
+    SW, SY = .235, F0+.215; T1 = E1+.05; T2 = 1.88; T3_ = 2.10
+    g += walls(-SW, SW, SY-SW, SY+SW, T1, T2, RED, 8)+[rod((x, y, (T1+T2)/2), .030, T2-T1, CREAM, seg=18) for x in (-SW, SW) for y in (SY-SW, SY+SW)]+belt(-SW, SW, SY-SW, SY+SW, 1.40, CREAM, .040)+belt(-SW, SW, SY-SW, SY+SW, T2, CREAM, .045)
+    for q in range(4): g += put(clock_face(0), T3((0, SY, 1.640)) @ RZ(q*pi/2) @ T3((0, -SW, 0)) @ Matrix.Diagonal((.66, .72, .66, 1)))
+    g += put(porthole(.085), T3((0, SY-SW, 1.17)))
+    g += [box((x, y, (T2+T3_)/2+.02), (.050, .050, T3_-T2), CREAM, .006) for x in (-SW+.03, SW-.03) for y in (SY-SW+.03, SY+SW-.03)]+[box((0, SY, T3_+.02), (2*SW+.06, 2*SW+.06, .040), CREAM, .006), box((0, SY, T3_+.045), (2*SW+.09, 2*SW+.09, .014), GOLD, .003)]
+    g += put(gear(.115, -.018, .018, YEL, 12), T3((-.035, SY, T2+.115)))+put(gear(.070, -.018, .018, GREEN, 9), T3((.130, SY, T2+.155)))+[rod((0, SY, T2+.02), .012, .02, GOLD)]
+    a = radians(70); wd = SW+.055; H_ = wd*math.tan(a)
+    for q in range(4): Q = T3((0, SY, 0)) @ RZ(q*pi/2); g += slope((-.006, T3_+.05+H_), a, wd/cos(a), 0, 2*wd, Q, BLUES); g.append(xform(line((-wd, -wd, T3_+.060), (0, 0, T3_+.060+H_), .015, CREAM), Q))
+    TP = T3_+.05+H_; g += [rod((0, SY, TP+.09), .010, .22, GOLD, seg=12), sphere((0, SY, TP+.015), .032, GOLD, 1, 14)]+put(gear(.070, -.010, .010, GOLD, 10, GOLD), T3((0, SY, TP+.235)))
+    # the name on a long board
+    g += [box((0, Y-.022, .790), (2*HX-.02, .040, .125), GREEN, .010)]+[box((0, Y-.024, z), (2*HX+.02, .052, .014), GOLD, .003) for z in (.856, .724)]+[xform(text('Clock Repair', .112, PAPERW, .012), T3((0, Y-.047, .790)))]
+    # the door in the middle, with a little roof
+    g += door('RepairsDoor', root, .27, .50, Z0, Y, RED, True)+[box((0, Y-.13, .020), (.42, .17, .040), GREY, .012), box((0, Y-.23, .010), (.52, .10, .020), GREY, .008)]+lamp_(-.195, Y-.075, .52)
+    # to the right of it a cuckoo clock as big as a cupboard
+    X = .405; g += put([box((0, -.055, 0), (.23, .11, .24), OAK, .006), prism([(-.115, .118), (.115, .118), (0, .222)], -.110, 0, OAK, .003)]+[xform(box((0, 0, 0), (.200, .165, .018), GREEN, .003), T3((s*.074, -.070, .176)) @ R3(s*.735, 4, 'Y')) for s in (1, -1)]
+        +[disc(.080, -.120, -.10, GOLD, .003, 28), disc(.070, -.126, -.10, PAPERW, .002, 28)]+[xform(box((0, -.128, .057), (.006, .004, .014), BLUE, 0), R3(k*pi/6, 4, 'Y')) for k in range(12)]+[xform(prism([(-w, -.012), (w, -.012), (0, l)], -.134, -.128, RED2, 0), R3(b, 4, 'Y')) for w, l, b in ((.007, .038, (10+1/6)*pi/6), (.005, .058, pi/3))]+[disc(.009, -.138, -.12, GOLD, .001, 12)]
+        +[box((0, -.112, .136), (.060, .012, .062), HOLE, .002)]+[xform(box((s*.018, 0, 0), (.036, .006, .062), RED, .002), T3((s*.030, -.116, .136)) @ RZ(-s*1.1)) for s in (1, -1)]+[box((0, -.125, .106), (.075, .050, .008), OAK, .002)]
+        +[xform(sphere((0, 0, 0), .020, YEL, 1.15, 12), T3((0, -.140, .134))), sphere((0, -.150, .160), .015, YEL, 1, 12), xform(lathe('beak', [(.005, 0), (1e-4, .016)], RED, 8), T3((0, -.163, .159)) @ R3(pi/2, 4, 'X')), box((0, -.112, .137), (.012, .040, .012), GOLD, .001)]
+        +[xform(sphere((0, 0, 0), .024, GREEN, 1, 10), T3((s*.105, -.112, .105)) @ Matrix.Diagonal((1.3, .5, .6, 1))) for s in (1, -1)]+[box((0, -.06, -.125), (.255, .135, .014), GREEN, .003)]
+        +[q_ for s, l in ((-1, .165), (1, .105)) for q_ in (rod((s*.050, -.06, -.13-l/2), .0035, l, GOLD, seg=6, b=0), xform(lathe('cone', [(1e-4, 0), (.012, .008), (.021, .035), (.018, .055), (.008, .072), (1e-4, .074)], OAK, 12), T3((s*.050, -.06, -.13-l-.070))))]
+        +[rod((0, -.045, -.20), .0035, .14, GOLD, seg=6, b=0), disc(.027, -.052, -.036, GOLD, .002, 18) and xform(disc(.027, -.052, -.036, GOLD, .002, 18), T3((0, 0, -.28)))], T3((X, Y, .46)))
+    # to the left a show window: a lit box with clocks on two shelves
+    X, W_, D_ = -.415, .33, .13; g += [box((X, Y-D_/2, .115), (W_, D_, .13), RED, .008), box((X, Y-D_-.004, .115), (W_-.06, .010, .070), CREAM, .004), box((X, Y-.004, .37), (W_-.02, .014, .38), GLOW, 0), box((X, Y-D_/2, .185), (W_+.02, D_+.02, .018), GOLD, .004), box((X, Y-D_/2, .570), (W_+.02, D_+.02, .030), RED, .006), box((X, Y-.042, .385), (W_-.03, .066, .012), OAK, .002)]
+    g += [box((X+u*(W_/2-.011), Y-D_+.012, .38), (.022, .022, .37), GOLD, .003) for u in (1, -1)]+[box((X, Y-D_+.012, .385), (W_, .012, .010), GOLD, .001), box((X, Y-D_+.012, .38), (.010, .012, .37), GOLD, .001)]
+    dial = lambda r, y: [disc(r, y-.006, y+.004, GOLD, .001, 20), disc(r*.84, y-.009, y, PAPERW, .001, 20), *(xform(box((0, y-.011, l/2-.002), (.005, .003, l), INKY, 0), R3(k*2*pi, 4, 'Y')) for k, l in (((10+1/6)/12, r*.46), (1/6, r*.64)))]      # ten past ten
+    g += put([box((0, 0, .055), (.075, .045, .11), BLUE, .004), prism([(-.046, .108), (.046, .108), (0, .150)], -.026, .026, RED, .002)]+put(dial(.030, -.025), T3((0, 0, .068))), T3((X-.085, Y-.055, .194)))+put([rod((s*.018, 0, .008), .005, .016, GOLD, seg=8) for s in (1, -1)]+[disc(.042, -.020, .020, GREEN, .004, 24)]+put(dial(.036, -.022), O)[:0]+put(dial(.036, -.022), T3((0, 0, 0)))+[sphere((s*.022, 0, .046), .014, GOLD, .8, 10) for s in (1, -1)], T3((X+.075, Y-.055, .240)))
+    g += put([prism([(-.060, 0), (.060, 0), (.045, .02), (.036, .065), (0, .098), (-.036, .065), (-.045, .02)], -.022, .022, OAK, .003)]+put(dial(.028, -.024), T3((0, 0, .052))), T3((X-.080, Y-.045, .392)))+put([box((0, 0, .008), (.085, .045, .016), GOLD, .002), box((0, 0, .055), (.060, .036, .080), RED, .003), box((0, 0, .100), (.075, .044, .012), GOLD, .002), sphere((0, 0, .118), .013, GOLD, 1, 10)]+put(dial(.024, -.020), T3((0, 0, .058))), T3((X+.075, Y-.045, .392)))
+    # sides, and the back with its own door
+    for s in (1, -1): g += [q_ for y in (-.20, .20) for q_ in put(window(.19, .27, BLUE), T3((s*HX, y, .47)) @ RZ(s*pi/2))]
+    BK = RZ(pi); g += put(door('RepairsRearDoor', root, .27, .50, Z0, Y, GREEN, True)+[box((0, Y-.13, .020), (.42, .17, .040), GREY, .012), box((0, Y-.23, .010), (.52, .10, .020), GREY, .008)]+lamp_(.195, Y-.075, .52)+[q_ for x in (-.40, .40) for q_ in put(window(.19, .27, BLUE), T3((x, Y, .47)))]+put(porthole(.10), T3((0, Y, 1.10)))+slope((Y+.01, .745), radians(30), .22, .42, .42, sh=BLUES, under=RED2), BK)
+    d_ = bpy.data.objects['RepairsRearDoor']; d_.location = BK @ d_.location; d_.rotation_euler.z = pi
+    part('RepairsBody', g, root); SHOTS = (('front', (-8.5, -29, 8.0), (0, 0, 7.0)), ('door', (.6, -9.0, 2.7), (.1, -2.3, 2.3)), ('back', (11, 24, 11), (0, 0, 6.6)))
+
+# ================================================ the figures on the number plates of the double houses and the tall one: placed like the house itself, moved sideways to the door
+if WHO == 'numbers':
+    for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18): e_ = empty('number_%d' % n); e_.parent = root; part('Figure%d' % n, put([xform(text(str(n), .062 if n < 10 else .052, BLUE, .010), T3((0, -.034, 0)))], T3((0, -.742, .600))), e_)
+    SHOTS = ()
+
 # ------------------------------------------------ enlarged, saved, and looked at with somebody beside it
-for o in root.children_recursive: o.location *= K*UP; o.data.transform(Matrix.Scale(K*UP, 4))
+for o in root.children_recursive: o.location *= K*UP; o.data and o.data.transform(Matrix.Scale(K*UP, 4))
 bpy.context.view_layer.update(); ALL = [root]+list(root.children_recursive)
 for o in [o for o in S.objects if o not in ALL]: bpy.data.objects.remove(o)
 P = [o.matrix_world @ v.co for o in ALL if o.data for v in o.data.vertices]; print('SIZE', [(round(min(p[i] for p in P), 2), round(max(p[i] for p in P), 2)) for i in range(3)], 'tris', {o.name: sum(len(p.vertices)-2 for p in o.data.polygons) for o in ALL if o.data})
@@ -321,11 +487,11 @@ def guest(file, M):                                        # only for the pictur
     before = set(S.objects); bpy.ops.import_scene.gltf(filepath=OUT+r'\assets\models'+'\\'+file); new = [o for o in S.objects if o not in before]
     for o in [o for o in new if o.parent is None]: o.matrix_world = M @ o.matrix_world
     return new
-guest(r'slim\nutcracker_mini_%s.glb' % {'post': 'blue', 'tower': 'red', 'clock': 'green', 'bridge': 'red', 'shop': 'red', 'castle': 'blue', 'bar': 'green'}[WHO], T3({'post': (-1.75, -4.9, 0), 'tower': (-2.6, -5.2, 0), 'clock': (-2.3, -4.6, 0), 'bridge': (-1.0, 0, 4.98), 'shop': (-1.9, -4.7, 0), 'castle': (0, -2.05, .22), 'bar': (-1.2, -1.8, 0)}[WHO]) @ RZ(-.3) @ Matrix.Scale(7.6, 4)); S.frame_set(1)
+guest(r'slim\nutcracker_mini_%s.glb' % {'post': 'blue', 'tower': 'red', 'clock': 'green', 'bridge': 'red', 'shop': 'red', 'castle': 'blue', 'bar': 'green'}.get(WHO, 'red'), T3({'post': (-1.75, -4.9, 0), 'tower': (-2.6, -5.2, 0), 'clock': (-2.3, -4.6, 0), 'bridge': (-1.0, 0, 4.98), 'shop': (-1.9, -4.7, 0), 'castle': (0, -2.05, .22), 'bar': (-1.2, -1.8, 0)}.get(WHO, (-2.9, -4.6, 0))) @ RZ(-.3) @ Matrix.Scale(7.6, 4)); S.frame_set(1)
 S.world = bpy.data.worlds.new('W'); S.world.use_nodes = True; b_ = S.world.node_tree.nodes['Background'].inputs; b_[0].default_value = (.50, .58, .72, 1); b_[1].default_value = .7
 def aim(o, loc, tgt): o.location = loc; o.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(o); return o
 l = bpy.data.lights.new('Sun', 'SUN'); l.energy = 3; l.angle = .06; l.color = (1, .84, .66); aim(bpy.data.objects.new('Sun', l), (-9, -13, 11), (0, 0, 0)); bpy.ops.mesh.primitive_plane_add(size=160); bpy.context.object.data.materials.append(mat('Lawn', (.16, .30, .10), 0, .9))
-S.render.engine = 'CYCLES'; S.view_settings.view_transform = 'AgX'; S.render.resolution_x, S.render.resolution_y = (1000, 800) if WHO in ('post', 'shop', 'bar') else (800, 1000); S.cycles.samples = 32; S.cycles.use_denoising = True
+S.render.engine = 'CYCLES'; S.view_settings.view_transform = 'AgX'; S.render.resolution_x, S.render.resolution_y = (1000, 800) if WHO in ('post', 'shop', 'bar') or 'pair' in WHO or WHO in ('tall', 'market') else (800, 1000); S.cycles.samples = 32; S.cycles.use_denoising = True
 p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
 for d in p.devices: d.use = d.type != 'CPU'
 S.cycles.device = 'GPU'

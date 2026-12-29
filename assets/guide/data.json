@@ -1081,6 +1081,22 @@
    "home": "inside",
    "y": 0.55,
    "pin": 1.0
+  },
+  {
+   "name": "Tin",
+   "color": "tin",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     1637.65,
+     -0.95
+    ]
+   ],
+   "line": "The big clock on the square? Stuck at ten past ten, as long as I can remember. So I set all of mine to match.",
+   "home": "inside",
+   "y": 0.48,
+   "pin": 1.0
   }
  ],
  "orders": {

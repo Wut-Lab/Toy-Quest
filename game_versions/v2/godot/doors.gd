@@ -2,7 +2,7 @@ extends Node3D
 ## The doors of the houses. Come up to one and the action key (E) opens it: he steps out of its way, it swings open and he walks in.
 ## The station's two doors, on the square and on the platform, lead into its waiting room (station_inside.glb) and out again; the
 ## log house on the square has a room of its own too (house_inside.glb), and so do the players' own house and the three homes on the
-## village's east road (homes.py), and the post office and the tower on the town square (town_rooms.py). The tower's floors are rooms of
+## village's east road (homes.py), and the post office, the tower and the shops of the town (town_rooms.py). The tower's floors are rooms of
 ## their own, joined by stairs: those work like a door without a leaf. Every other house is locked. All rooms stand far away in the same world. Light and sky follow
 ## whoever you are controlling.
 
@@ -10,7 +10,8 @@ const Map := preload("res://village/village_map.gd")
 const Insides := {"station_inside": preload("res://station_inside.glb"), "house_inside": preload("res://house_inside.glb"),
 		"pip_inside": preload("res://pip_inside.glb"), "maple_inside": preload("res://maple_inside.glb"), "figgy_inside": preload("res://figgy_inside.glb"),
 		"ours_inside": preload("res://ours_inside.glb"), "post_inside": preload("res://post_inside.glb"),
-		"tower1_inside": preload("res://tower1_inside.glb"), "tower2_inside": preload("res://tower2_inside.glb"), "tower3_inside": preload("res://tower3_inside.glb"), "shop_inside": preload("res://shop_inside.glb")}
+		"tower1_inside": preload("res://tower1_inside.glb"), "tower2_inside": preload("res://tower2_inside.glb"), "tower3_inside": preload("res://tower3_inside.glb"), "shop_inside": preload("res://shop_inside.glb"),
+		"clockshop_inside": preload("res://clockshop_inside.glb")}
 const Switcher := preload("res://character_switcher.gd")
 
 const INDOORS := 200.0                ## from this x on you are in one of the rooms
@@ -75,6 +76,7 @@ func _house_door(d: Dictionary, kit: Node) -> void:
 	var leaf := kit.find_child(d.house, true, false).find_children(d.get("leaf", "*Door"), "Node3D", true, false)[0].duplicate() as Node3D
 	if d.has("behind"):                   # a door at the back: turned round, it is like any other
 		leaf.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * leaf.transform
+	leaf.position.x -= d.get("side", 0.0)      # one of two doors: this node stands in front of it, not in the middle of the house
 	house.add_child(leaf)
 	doors.append({"leaf": leaf, "at": house.position, "rot": house.rotation.y, "wall": d.wall, "stand": d.stand, "front": d.front,
 			"top": d.top, "in": d.get("in", ""), "out": ""})

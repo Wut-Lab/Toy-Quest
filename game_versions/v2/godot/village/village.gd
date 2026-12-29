@@ -19,6 +19,7 @@ const MINIS := {
 	"guide": preload("res://nutcracker_mini_guide.tscn"),
 	"friend": preload("res://nutcracker_mini_friend.tscn"),
 	"gregg": preload("res://nutcracker_mini_gregg.tscn"),
+	"tin": preload("res://nutcracker_mini_tin.tscn"),
 }
 
 var arenas: Array[Node3D] = []        # one battle screen per kind of place, only visible during a battle there
@@ -233,6 +234,7 @@ func _solids() -> void:
 	var far: float = Map.data.east[0]     # the path runs on to here, in a lane this wide to each side
 	var lane: float = Map.data.east[1]
 	_box(body, 0, 0, 110, 110, -1.0, 0.0)
+	_box(body, 75, (100 + Map.data.town.z1) / 2, 35, (Map.data.town.z1 - 100) / 2 + 1, -1.0, 0.0)      # the far end of the town
 	_box(body, STAGE.x, STAGE.z, 20, 20, -1.0, 0.0)
 	_box(body, -h - 0.5, 0, 0.5, h + 1, -1.0, 9.0)
 	_box(body, far + 0.5, 0, 0.5, lane + 1, -1.0, 9.0)
