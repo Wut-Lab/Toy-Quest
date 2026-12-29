@@ -2,8 +2,9 @@ extends Node3D
 ## The doors of the houses. Come up to one and the action key (E) opens it: he steps out of its way, it swings open and he walks in.
 ## The station's two doors, on the square and on the platform, lead into its waiting room (station_inside.glb) and out again; the
 ## log house on the square has a room of its own too (house_inside.glb), and so do the players' own house and the three homes on the
-## village's east road (homes.py), the test room (testroom.py), and the post office, the tower and the shops of the town (town_rooms.py). The tower's floors are rooms of
-## their own, joined by stairs: those work like a door without a leaf. So does the dark forest behind Clock Repair, but there you just walk in. Every other house is locked. All rooms stand far away in the same world. Light and sky follow
+## village's east road (homes.py), and the post office, the tower and the shops of the town (town_rooms.py). The tower's floors are rooms of
+## their own, joined by stairs: those work like a door without a leaf. So does the dark forest
+## behind Clock Repair (forest.py), but there you just walk in; it is a "room" without walls. Every other house is locked. All rooms stand far away in the same world. Light and sky follow
 ## whoever you are controlling.
 
 const Map := preload("res://village/village_map.gd")
@@ -11,7 +12,7 @@ const Insides := {"station_inside": preload("res://station_inside.glb"), "house_
 		"pip_inside": preload("res://pip_inside.glb"), "maple_inside": preload("res://maple_inside.glb"), "figgy_inside": preload("res://figgy_inside.glb"),
 		"ours_inside": preload("res://ours_inside.glb"), "post_inside": preload("res://post_inside.glb"),
 		"tower1_inside": preload("res://tower1_inside.glb"), "tower2_inside": preload("res://tower2_inside.glb"), "tower3_inside": preload("res://tower3_inside.glb"), "shop_inside": preload("res://shop_inside.glb"),
-		"clockshop_inside": preload("res://clockshop_inside.glb"), "testroom_inside": preload("res://testroom_inside.glb")}
+		"clockshop_inside": preload("res://clockshop_inside.glb"), "forest_inside": preload("res://forest_inside.glb")}
 const Switcher := preload("res://character_switcher.gd")
 
 const INDOORS := 200.0                ## from this x on you are in one of the rooms
@@ -37,7 +38,7 @@ var _here := -1                       # which of them you are in
 var _far := 0.0                       # how far the camera sees outdoors
 var _outdoors: Environment
 var _indoors: Environment
-var _cool: Environment                 # for a room with "light": "cool", like the test room
+var _dark: Environment                # for a place with "light": "dark": the forest
 @onready var sky: WorldEnvironment = $"../WorldEnvironment"
 @onready var sun: DirectionalLight3D = $"../KeyLight"
 @onready var _sun_out := [sun.rotation, sun.light_energy, sun.light_color]
@@ -129,10 +130,15 @@ func _build_light() -> void:
 	_indoors.glow_bloom = 0.0
 	_indoors.glow_blend_mode = _outdoors.glow_blend_mode
 	_indoors.glow_hdr_threshold = 1.0
-	_cool = _indoors.duplicate()
-	_cool.background_color = Color(0.8, 0.83, 0.86)
-	_cool.ambient_light_color = Color(0.85, 0.9, 0.95)
-	_cool.ambient_light_energy = 0.45
+	_dark = _indoors.duplicate()
+	_dark.background_color = Color(0.035, 0.055, 0.085)
+	_dark.ambient_light_color = Color(0.52, 0.64, 0.95)
+	_dark.ambient_light_energy = 0.42
+	_dark.fog_enabled = true
+	_dark.fog_light_color = Color(0.035, 0.055, 0.085)
+	_dark.fog_density = 0.065
+	_dark.fog_sky_affect = 0.0
+	_dark.glow_intensity = 0.8
 
 
 func _build_inside(size: Dictionary) -> void:
@@ -162,8 +168,9 @@ func _build_inside(size: Dictionary) -> void:
 		var z: float = size.hz if n == "Front" else -size.hz
 		doors.append({"leaf": _station.find_child(n + "Door", true, false), "at": _station.position + Vector3(0, 0, z), "rot": PI if n == "Front" else 0.0,
 				"wall": 0.12, "stand": 0.95, "front": 0.0, "top": 0.0, "in": "", "out": size.ways[n]})
-	for n: String in size.get("gates", {}):
-		_gate(_station.position + Vector3(0, 0, size.hz if n == "Front" else -size.hz), PI if n == "Front" else 0.0, "", size.gates[n])
+	for n: String in size.get("gates", {}):      # [x, z, the way you face as you come out of it]
+		var g: Array = size.gates[n]
+		_gate(_station.position + Vector3(g[0], 0, g[1]), deg_to_rad(g[2]), "", n)
 	for s: Dictionary in size.get("stairs", []):
 		doors.append({"leaf": null, "at": _station.position + Vector3(s.at[0], 0, s.at[1]), "rot": deg_to_rad(s.rot), "wall": 0.0, "stand": 0.55,
 				"front": 0.0, "top": 0.0, "climb": STEEP * s.up, "off": s.off, "in": s.in, "out": s.out})
@@ -285,11 +292,11 @@ func _surroundings(indoors: bool) -> void:
 	if _far == 0.0:
 		_far = eye.far
 	eye.far = 80.0 if indoors else _far     # the village is out there somewhere: don't see it past a hidden wall
-	var cool: bool = _here >= 0 and _rooms[_here].size.get("light", "") == "cool"
-	sky.environment = _cool if cool else _indoors if indoors else _outdoors
+	var dark: bool = _here >= 0 and _rooms[_here].size.get("light", "") == "dark"
+	sky.environment = _dark if dark else _indoors if indoors else _outdoors
 	sun.rotation = Vector3(deg_to_rad(-60), deg_to_rad(25), 0) if indoors else _sun_out[0]
-	sun.light_energy = 0.6 if indoors else _sun_out[1]
-	sun.light_color = Color(0.96, 0.98, 1.0) if cool else Color(1.0, 0.86, 0.68) if indoors else _sun_out[2]
+	sun.light_energy = 0.4 if dark else 0.6 if indoors else _sun_out[1]
+	sun.light_color = Color(0.62, 0.74, 1.0) if dark else Color(1.0, 0.86, 0.68) if indoors else _sun_out[2]
 
 
 func _go(d: Dictionary) -> void:

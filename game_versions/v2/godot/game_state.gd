@@ -130,10 +130,14 @@ const UPGRADES := {
 	"Roller Skates": {"pace": 1.4, "note": "walk and run 40% faster", "from": "Post, for bringing back his parcel", "model": "res://roller_skates.glb"},
 }
 
-## Things you use up, sold at the market stall. They work in battle (it takes your turn) and from the Bag.
+## Things you use up. They work in battle (it takes your turn) and from the Bag.
+##   price = what the market stall asks for it; without one it can't be bought
 ##   mend = share of full health it gives back to one of your side (no help for a toy that is out of action)
+##   wake = only for a toy that is out of action: gets it up again, with this share of its full health
+##   from = where to find it, if not at the stall (for the Game Guide)
 const CONSUMABLES := {
 	"Patch Kit": {"price": 8, "mend": 0.25, "note": "restores 25% of one fighter's Health"},
+	"Spare Spring": {"wake": 0.25, "note": "gets a knocked-out toy up with 25% Health", "from": "The treasure chest in the dark forest"},
 }
 const HOLD := 9                       ## the most you can carry of each
 
@@ -182,6 +186,7 @@ var keepsakes: Array[String] = []     # the ones you own
 var upgrades: Array[String] = []      # the permanent ones you own
 var parcel := false                   # you carry the parcel that the rat soldiers left behind (see village/orders.gd)
 var consumables := {}                 ## how many you have of each, by name
+var chests: Array[String] = []        ## the treasure chests you have opened, by id (see chests.gd)
 var mail := ""                        ## who the letter is for that you carry on Post's rounds
 var mail_day := 0                     ## the day you got the last one (see today)
 var worn := ""                         # the one the nutcrackers wear
@@ -394,15 +399,33 @@ func buy_consumable(n: String) -> bool:
 	return true
 
 
-## Hurt, but not out of action.
-func can_mend(health: float, most: float) -> bool:
+## Would this do somebody any good? For most things: hurt, but not out of action.
+func can_use(n: String, health: float, most: float, toy: bool) -> bool:
+	if CONSUMABLES[n].has("wake"):
+		return toy and health < 1.0
 	return health >= 1.0 and ceilf(health) < most
 
 
 ## Takes one out of the bag. Returns the health it brings somebody to.
 func use_up(n: String, health: float, most: float) -> float:
 	consumables[n] -= 1
+	if CONSUMABLES[n].has("wake"):
+		return ceilf(most * CONSUMABLES[n].wake)
 	return minf(health + ceilf(most * CONSUMABLES[n].mend), most)
+
+
+## Empties a treasure chest into the bag. Returns the thing there is no room for, if any: then it stays shut.
+func open_chest(chest: Dictionary) -> String:
+	for n: String in chest.holds:
+		if consumables.get(n, 0) + chest.holds.count(n) > HOLD:
+			return n
+	for n: String in chest.holds:
+		consumables[n] = consumables.get(n, 0) + 1
+	gold += int(chest.gold)
+	chests.append(chest.id)
+	save_game()
+	changed.emit()
+	return ""
 
 
 ## Today as a number, by the player's own clock and calendar.
@@ -772,7 +795,7 @@ func add_toy(species: String, lv: int) -> void:
 func save_game() -> void:
 	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", [])})      # they rest up between games
 	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
 	if text == _written:
 		return
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
@@ -790,6 +813,7 @@ func load_game() -> void:
 	upgrades.clear()
 	parcel = false
 	consumables.clear()
+	chests.clear()
 	mail = ""
 	mail_day = 0
 	heard.clear()
@@ -825,6 +849,9 @@ func load_game() -> void:
 			parcel = d.get("parcel", false) == true and 2 in soldiers
 			for k: String in CONSUMABLES:
 				consumables[k] = clampi(int(d.get("consumables", {}).get(k, 0)), 0, HOLD)
+			for k in d.get("chests", []):
+				if k is String and not k in chests:
+					chests.append(k)
 			mail = str(d.get("mail", ""))
 			mail_day = int(d.get("mail_day", 0))
 			worn = d.get("worn", "") if d.get("worn", "") in keepsakes else ""

@@ -43,6 +43,7 @@ func _ready() -> void:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_floors(Map.data.patches, ground, self)
 	_bridge_road(ground)
+	_hills(ground)
 	for a in Map.data.arenas:
 		_arena(a, kit, ground)
 	_solids()
@@ -66,6 +67,10 @@ func _ready() -> void:
 		else:
 			lamp.light_energy = 2.5
 			lamp.omni_range = 8.0
+		if l.size() > 3:                      # a glowing mushroom in the dark forest
+			lamp.light_color = Color(0.2, 1.0, 0.86) if l[3] == 1 else Color(0.6, 0.35, 1.0)
+			lamp.light_energy = 1.7
+			lamp.omni_range = 5.5
 		add_child(lamp)
 	for n in Map.data.npcs:
 		_denizen(n, kit)
@@ -147,6 +152,34 @@ func _floor(f: Array, mat: Material) -> MeshInstance3D:
 	m.mesh = st.commit()
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return m
+
+
+## Low, round hills of turf that you can walk over: [x, z, radius, height, metres per tile].
+func _hills(ground: Node) -> void:
+	for h: Array in Map.data.hills:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var n := 20
+		for i in n * n:
+			for c in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				var x: float = h[0] + h[2] * (2.0 * (i % n + c[0]) / n - 1.0)
+				@warning_ignore("integer_division")
+				var z: float = h[1] + h[2] * (2.0 * (i / n + c[1]) / n - 1.0)
+				st.set_smooth_group(0)
+				st.set_uv(Vector2(x, z) / h[4])
+				st.add_vertex(Vector3(x, Map.hill(x, z) - (0.004 if Map.hill(x, z) == 0.0 else 0.0), z))
+		st.generate_normals()
+		st.generate_tangents()
+		for part: MeshInstance3D in ground.find_children("*", "MeshInstance3D", true, false):
+			for i in part.mesh.get_surface_count():
+				if part.mesh.surface_get_material(i).resource_name.to_lower().begins_with("turf"):
+					st.set_material(part.mesh.surface_get_material(i))
+		var m := MeshInstance3D.new()
+		m.name = "Hill"
+		m.mesh = st.commit()
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+		m.create_trimesh_collision()
 
 
 ## The cobbles that climb over the clock bridge, on the same stones as the roads.

@@ -488,6 +488,7 @@ seat_(42.3, 86.3, 90); bench(45.4, YARD[2]+1.0); add('streetlight', 45.4, 81.4, 
 for x, z in ((42.9, 88.8), (42.6, 75.6)): add('tree_apple', x, z, 30*x); box(x, z, .3, .3, 5)
 for x, z, r in ((48.3, 74.6, 8), (48.2, 75.6, 40)): add('crate', x, z, r, 1.5); box(x, z, .5, .5, .63)      # what the market has no room for
 patches += [['dirt', round(CS[0]-4.6, 2), CS[1], 1.6, 1.5, .019, 0]]+[['dirt', x, z, 1.9, 1.7, y, 0] for x, z, y in ((44.9, 84.4, .021), (43.4, 82.6, .023), (41.6, 81.0, .017))]
+add('rock_round', 39.05, 73.7, 65, 1.15); box(39.05, 73.7, .95, .74, 5)      # and a boulder where the fence stops short of the trees
 for x, z, k_ in ((47.2, 89.2, 'bush_flower'), (47.9, 81.9, 'bush_berry')): add(k_, x, z, 40*x, .5); box(x, z, .42, .36, 1.4)
 for i in range(12):                                                                               # a hedge along its far side, with an opening for the path; behind it a clearing, so that the camera sees past the trees
     z = 73.9+1.4*i
@@ -642,6 +643,7 @@ for i in range(44):
 ring[:] = ring[:ring_own]+wood_
 # their rooms (town_rooms.py). 'stairs' = where a flight begins, seen from the middle of the room: rot = the way you come off it, up = 1 or -1, off = how far from it you arrive;
 # 'in' and 'out' pair the two ends like those of a door, 'to' = the room at its other end
+exec(open(r'C:\BlenderAndAI\tools\build_scripts\forest_shape.py', encoding='utf8').read())
 def room(n, key, model, hx, hz, solid, lights, seat=None, ways={}, stairs=()):
     x0 = 1040+120*n; lamps.extend([x0+x, y, z] for x, y, z in lights)
     for x, z, a, b, top in solid: box(x0+x, z, a, b, top)
@@ -662,7 +664,34 @@ TOWNROOMS[-1:] = [TOWNROOMS[-1], room(4, 'Shop', 'shop_inside', 4.0, 3.3, [(0, -
     [(-1.5, 2.75, .7), (1.5, 2.75, .7)], None, {'Front': 'Shop'}),
   room(5, 'ClockShop', 'clockshop_inside', 4.2, 3.4, [(-2.35, -.30, 1.5, .32, 1.1), (-2.35, -.95, .65, .28, .48), (-2.45, -3.14, 1.55, .27, 1.8), (2.35, -3.10, 1.27, .28, 2.7), (3.74, -.15, .42, 1.27, 1.15), (2.95, -.15, .21, .21, .56), (3.25, 2.72, .70, .42, 1.7), (2.08, 3.22, .22, .15, 1.3), (-3.55, .72, .32, .32, 1.1)],      # counter, step, drawers, tall clocks, workbench, stool, spare dial and its hands, small table
     [(-2.35, 2.42, .35), (2.45, 2.42, .75)], (-3.70, 1.95, 90, 1), {'Front': 'ClockShop', 'Back': 'ClockShopBack'}),
-  {**room(6, 'TestRoom', 'testroom_inside', 6.0, 6.0, [(-3.4, 1.4, .8, .8, .5), (3.2, 1.0, 1.2, .8, .8)], [], None, {}), 'gates': {'Front': 'ForestIn', 'Back': 'ForestOut'}, 'tall': 4.5, 'tune': 'path', 'light': 'cool'}]      # the old test room, for now: you come to it through the dark forest (testroom.py)
+  {**room(6, 'DarkForest', 'forest_inside', FH, FH, [], [], None, {}), 'gates': {k: list(v) for k, v in FGATES.items()}, 'tall': 14, 'tune': 'path', 'light': 'dark'}]      # not a room but a wood, a place of its own (forest_shape.py, forest.py)
+FX = 1040+120*6; at_ = lambda x: FX+x; patches.append(['turf', FX, 0, 34, 34, 0, 2.3])
+for w_ in FWAYS:                                                                                  # its paths, trodden earth
+    for (a_, b_), (c_, d_) in zip(w_, w_[1:]):
+        n_ = max(1, round(hypot(c_-a_, d_-b_)/1.25))
+        for i in range(n_): patches.append(['dirt', round(at_(a_+(c_-a_)*i/n_), 2), round(b_+(d_-b_)*i/n_, 2), 1.55, 1.45, round(.012+.003*(len(patches) % 5), 3), 0])
+rf = random.Random(6)
+for x, z in FWALL: add('tree_fir', at_(x), z, rf.uniform(0, 360), rf.uniform(.95, 1.3)); box(at_(x), z, 1.3, 1.3, 8)      # (8 = the camera stays out of them too)
+for x, z in FTREES: add('tree_fir', at_(x), z, rf.uniform(0, 360), rf.uniform(1.15, 1.75))
+for x, z, s, turn, sx, k in FROCKS: fmossy(x, z) or add(k, at_(x), z, turn, s, sx); box(at_(x), z, .72*s*sx, .66*s, round(1.05*s+fhill(x, z), 2))      # (the mossy ones are in forest_inside.glb)
+for x, z, turn, *_ in FCHESTS.values(): c_, s_ = abs(cos(radians(turn))), abs(sin(radians(turn))); box(at_(x), z, .47*c_+.30*s_, .47*s_+.30*c_, .62)
+# treasure chests, opened once each: what they hold (names in CONSUMABLES) and how much gold. In the room's model they are called Chest + id: Lid turns about its hinge, Loot0, Loot1... rise out of it (gold last)
+chests = [{'id': k, 'home': 'DarkForest', 'x': at_(x), 'z': z, 'rot': turn, 'holds': holds_, 'gold': gold_} for k, (x, z, turn, holds_, gold_) in FCHESTS.items()]
+hills = [[at_(FHILL[0]), *FHILL[1:], 2.3]]                                                        # round, low hills of turf: x, z, radius, height, metres per tile. You can walk over them
+x, z, turn, l, w = FLEAN; c_, s_ = cos(radians(turn)), sin(radians(turn))
+for i in range(5): u = .25+.55*i; box(at_(x+u*c_), z+u*s_, .28*abs(c_)+w*abs(s_), .28*abs(s_)+w*abs(c_), round(.8+.42*i, 2))      # its lower part; the rest lies above the boulders
+for x, z, turn, l, w in FLOGS:
+    for i in (-1, 0, 1): c_, s_ = cos(radians(turn)), sin(radians(turn)); box(at_(x+i*l/3*c_), z-i*l/3*s_, l/6*c_+w*abs(s_), l/6*abs(s_)+w, round(1.75*w, 2))
+for x, z, turn, s, k in FSHROOMS: lamps.append([round(at_(x), 2), round(.5*s+fhill(x, z), 2), round(z, 2), k+1])      # (a fourth number: not a lamp but a mushroom, 1 = blue-green, 2 = violet)
+for x, z, turn in FGATES.values():                                                                # beside and behind the two ways out
+    c_, s_ = cos(radians(turn)), sin(radians(turn))
+    for u, v, p, q in ((-2.75, -1.6, .95, 1.6), (2.75, -1.6, .95, 1.6), (0, -2.6, 2.6, .6)): box(at_(x+u*c_+v*s_), z-u*s_+v*c_, abs(p*c_)+abs(q*s_), abs(p*s_)+abs(q*c_), 8)
+for i in range(420):
+    x, z = rf.uniform(-FH, FH), rf.uniform(-FH, FH); e_ = fedge(x, z)
+    if -1.1 < e_ < .5 and fway(x, z) > 1.3 and all(hypot(x-q[0], z-q[1]) > .75*q[2] for q in FROCKS) and not _log(x, z): add('grass_flowers' if rf.random() < .06 else 'grass_tuft', at_(x), z, rf.uniform(0, 360), rf.uniform(.7, 1.25), 1, round(fhill(x, z), 3))
+for i in range(150):                                                                              # and on the hill
+    a_, d_ = rf.uniform(0, 2*pi), FHILL[2]*rf.uniform(.2, 1.05); x, z = FHILL[0]+d_*cos(a_), FHILL[1]+d_*sin(a_)
+    if all(hypot(x-q[0], z-q[1]) > .75*q[2] for q in FROCKS) and hypot(x-FITEM[0], z-FITEM[1]) > .7 and all(hypot(x-q[0], z-q[1]) > .85 for q in FCHESTS.values()) and fway(x, z) > .9: add('grass_flowers' if rf.random() < .08 else 'grass_tuft', at_(x), z, rf.uniform(0, 360), rf.uniform(.6, 1.15), 1, round(fhill(x, z), 3))
 npcs.append({'name': 'Gregg', 'color': 'gregg', 'size': 1.0, 'face': 0, 'route': [[1040+120*4+.43, -1.55]], 'line': 'Welcome, welcome!', 'home': 'inside', 'y': .55, 'pin': 1})      # the shopkeeper, on a step behind it
 npcs.append({'name': 'Tin', 'color': 'tin', 'size': 1.0, 'face': 0, 'route': [[1040+120*5-2.35, -.95]], 'line': "The big clock on the square? Stuck at ten past ten, as long as I can remember. So I set all of mine to match.", 'home': 'inside', 'y': .48, 'pin': 1})      # he mends clocks
 STALL2 = {'x': 1040+120*4, 'z': -.55, 'hx': 2.18, 'hz': .40, 'top': 1.1}      # the counter where the keepsakes are sold (shop.gd, shop.js)
@@ -718,10 +747,10 @@ doors += [{'house': 'house_tower', 'at': [TX, TZ], 'rot': 180, 'wall': 3.325, 'f
   {'house': 'house_mender', 'at': list(CS), 'rot': 90, 'wall': 2.525, 'front': 3.7, 'top': .2, 'hw': 1.0, 'stand': 3.55, 'leaf': 'RepairsDoor', 'in': 'ClockShop'},
   {'house': 'house_mender', 'at': list(CS), 'rot': 270, 'wall': 2.525, 'front': 3.7, 'top': .2, 'hw': 1.0, 'stand': 3.55, 'leaf': 'RepairsRearDoor', 'behind': 1, 'in': 'ClockShopBack', 'to': 'ClockShop'},
   # no doors: you walk into the dark forest, and come out of it somewhere else. trip = how near its edge you are taken in
-  *({'gate': 1, 'house': '', 'at': [x, z], 'y': y, 'rot': rot, 'wall': 0, 'front': 0, 'top': 0, 'hw': 0, 'stand': 0, 'trip': .65, 'off': 1.7, 'in': way, 'to': 'TestRoom'} for x, z, y, rot, way in ((TX_, TZ_, 0, 90, 'ForestIn'), (UX, LZ, LH, 180, 'ForestOut')))]      # locked: no room inside yet
+  *({'gate': 1, 'house': '', 'at': [x, z], 'y': y, 'rot': rot, 'wall': 0, 'front': 0, 'top': 0, 'hw': 0, 'stand': 0, 'trip': .65, 'off': 1.7, 'in': way, 'to': 'DarkForest'} for x, z, y, rot, way in ((TX_, TZ_, 0, 90, 'ForestIn'), (UX, LZ, LH, 180, 'ForestOut')))]      # locked: no room inside yet
 doors += [{'house': 'house_pair%d' % k, 'at': [*beside(x, z, rot, s_)], 'rot': rot, 'wall': 2.625, 'front': 3.8, 'top': .2, 'hw': 1.0, 'stand': 3.65, 'leaf': 'Pair%d%sDoor' % (k, w_), 'side': s_} for k, x, z, rot, _n, xd in PAIRS for w_, s_ in zip(('Left', 'Right'), xd)]+[{'house': 'house_tall', 'at': [*beside(x, z, rot, 1.25)], 'rot': rot, 'wall': 2.225, 'front': 3.4, 'top': .2, 'hw': 1.05, 'stand': 3.3, 'leaf': 'TallDoor', 'side': 1.25} for x, z, rot, _n in TALLS]      # side = how far from the middle of the house; locked as well
 
-json.dump({'start': START, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
+json.dump({'start': START, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
 bad = [(n['name'], r) for n in npcs for r in n['route'] if any(abs(r[0]-b[0]) < b[2]+.3 and abs(r[1]-b[1]) < b[3]+.3 for b in boxes)]
 print({k: len(v) for k, v in put.items()}, 'boxes', len(boxes), 'dirt', len(dirt), 'npcs', len(npcs), 'blocked npcs', bad)
 hs = [b for b in boxes if b[4] == 6]; print('house overlaps', [(i, j) for i in range(len(hs)) for j in range(i) if abs(hs[i][0]-hs[j][0]) < hs[i][2]+hs[j][2] and abs(hs[i][1]-hs[j][1]) < hs[i][3]+hs[j][3]])

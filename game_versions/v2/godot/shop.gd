@@ -216,7 +216,7 @@ func _refresh() -> void:
 			_offer("XP Orb", note, Game.ORB_PRICE, buy_orb)
 		else:
 			_row("XP Orb", note, "Sold out", false, buy_orb)
-		for n: String in Game.CONSUMABLES:
+		for n: String in Game.CONSUMABLES.keys().filter(func(k: String) -> bool: return Game.CONSUMABLES[k].has("price")):
 			var c: Dictionary = Game.CONSUMABLES[n]
 			var got: int = Game.consumables.get(n, 0)
 			var text := "%s\nYou have %d" % [c.note, got]

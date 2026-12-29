@@ -279,7 +279,7 @@ func _refresh() -> void:
 				_material(m)
 	if list.get_child_count() == 0:
 		var none := _label(["No weapons yet. The market stall in the village sells them.", "No keepsakes yet. The keepsake shop in Minute City sells them.",
-				"No upgrades yet. You earn them at big moments in the story.", "Nothing to use yet. The market stall in the village sells Patch Kits.", "No blueprints yet. Beat a wild toy to get its blueprint."][tab], 17)
+				"No upgrades yet. You earn them at big moments in the story.", "Nothing to use yet. The market stall in the village sells Patch Kits, and treasure chests hold things too.", "No blueprints yet. Beat a wild toy to get its blueprint."][tab], 17)
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		list.add_child(none)
 	elif tab >= 4:
@@ -352,7 +352,7 @@ func _patient(title: String, pic: String, health: float, most: float, t: Diction
 	var b := _button("Use", 17)
 	b.custom_minimum_size.x = 104
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.disabled = not Game.can_mend(health, most)
+	b.disabled = not Game.can_use(using, health, most, not t.is_empty())
 	b.pressed.connect(_mend.bind(t))
 	_strip(title, "Health  %d / %d" % [ceili(health), roundi(most)] if health >= 1.0 else "Out of action, resting", pic).add_child(b)
 

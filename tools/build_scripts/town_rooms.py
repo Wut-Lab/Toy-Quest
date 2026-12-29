@@ -6,7 +6,7 @@ def dress(name, w, low, high, rail, gap=0, plaster=PLASTER, edge=GOLD):      # b
     for a, b in ((-w/2, -gap), (gap, w/2)):
         n = max(1, round((b-a)/.32)); q += [bx((a+(b-a)*(k+.5)/n, -.015, .62), ((b-a)/n-.018, .05, 1.0), low if k % 2 else high) for k in range(n)]+[bx(((a+b)/2, -.05, z), (b-a, t, h), m) for z, h, t, m in ((.08, .16, .10, rail), (1.16, .09, .12, rail), (1.215, .025, .13, edge))]
     on(name, 0, 0, q+[bx((0, -.05, H-.08), (w, .10, .16), rail), bx((0, -.055, H-.175), (w, .11, .03), edge)])
-def all_walls(*a, front=.80, **k): dress('Back', 2*W, *a, **k); dress('Front', 2*W, *a, gap=front, **k); dress('Right', 2*D, *a, **k); dress('Left', 2*D, *a, **k)
+def all_walls(*a, front=.80, back=0, **k): dress('Back', 2*W, *a, gap=back, **k); dress('Front', 2*W, *a, gap=front, **k); dress('Right', 2*D, *a, **k); dress('Left', 2*D, *a, **k)
 def pack(x, y, z, w, d, h, m, tie=CREAM, a=0): return put([bx((0, 0, h/2), (w, d, h), m, .01), bx((0, 0, h/2), (.035, d+.012, h+.012), tie), bx((0, 0, h/2), (w+.012, .035, h+.012), tie)]+[sphere((s*.05, 0, h+.02), .045, tie, .5, 6) for s in (1, -1)], T3((x, y, z)) @ RZ(a))
 def letter(M, w=.24, h=.15, m=PAPER, seal=RED): return put([bx((0, 0, .004), (w, h, .008), m), prism([(-w*.46, h*.44), (w*.46, h*.44), (0, -h*.06)], -.012, -.008, CREAM, 0) and cyl((0, -h*.02, .010), h*.13, .008, seal, 'Z', 10)], M)      # lying flat
 def books(x0, x1, y, z, r, tall=.30):                      # a row of books, now and then one that leans
@@ -225,7 +225,7 @@ if WHO == 'shop':
 
 # ================================================ the clock repair shop: Tin's counter on the left under a wall of clocks, his workbench on the right, and a way through to the back door
 if WHO == 'clockshop':
-    all_walls(BLUE, BLUE, WALNUT, plaster=PLASTER)
+    all_walls(BLUE, BLUE, WALNUT, back=.80, plaster=PLASTER)
     keep_, board = board, lambda *a: []; WAYS = [front_door(RED, RED2), doorway('Back', 'Back', GREEN, PINEG2, '')]; board = keep_
     for w_, x in (('Front', 2.6), ('Front', -2.6), ('Left', -1.45), ('Right', -2.35)): on(w_, x, 1.42, window_(1.0, 1.35))
     # Pieces of clocks. Every one of them says ten past ten, like the tower on the square; facing -Y, middle of the dial at 0, 0

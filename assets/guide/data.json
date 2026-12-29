@@ -517,6 +517,11 @@
    "price": 8,
    "mend": 0.25,
    "note": "restores 25% of one fighter's Health"
+  },
+  "Spare Spring": {
+   "wake": 0.25,
+   "note": "gets a knocked-out toy up with 25% Health",
+   "from": "The treasure chest in the dark forest"
   }
  },
  "materials": {

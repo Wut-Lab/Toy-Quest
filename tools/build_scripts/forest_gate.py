@@ -1,5 +1,5 @@
 # A way into a dark forest: firs that lean over a path, and behind them layers of darkness, so that the path fades to black. Origin = on the ground where you walk in, front faces -Y, 3.6 m deep.
-# Used by ridge.py (both ends of the way behind Clock Repair) and testroom.py; run after station.py's head.
+# Used by ridge.py (both ends of the way behind Clock Repair) and forest.py; run after station.py's head.
 def shade_mat():                                           # black, with soft edges
     n = 256; v, u = (np.mgrid[0:n, 0:n]+.5)/n; a = smoothstep_((1-np.hypot((u-.5)/.5, np.maximum(0, v-.35)/.65))/.55)*.62; i = bpy.data.images.new('shade', n, n, alpha=True); p = np.zeros((n, n, 4)); p[..., 3] = a; i.pixels = p.ravel().tolist(); i.filepath_raw = TEX+'shade.png'; i.file_format = 'PNG'; i.save()
     m = mat('Shade', (0, 0, 0), 0, 1); nt = m.node_tree; b = next(q for q in nt.nodes if q.type == 'BSDF_PRINCIPLED'); t = nt.nodes.new('ShaderNodeTexImage'); t.image = i; nt.links.new(t.outputs['Color'], b.inputs['Base Color']); nt.links.new(t.outputs['Alpha'], b.inputs['Alpha']); b.inputs['Specular IOR Level'].default_value = 0; m.surface_render_method = 'BLENDED'; return m

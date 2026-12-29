@@ -385,7 +385,7 @@ func _choose() -> Array:
 			_show_signs(range(up.size()).map(func(i): return [up[i], "%d\n▼" % (i + 1), Color(1.0, 0.85, 0.4)]))
 		else:
 			_show_plan()
-		_menu(which, who)
+		_menu(which, who, move)
 		var act: String = await chosen
 		if act == "run":
 			return [act]
@@ -474,6 +474,11 @@ func _mend(n: String, f: Dictionary) -> void:
 	var before: float = f.hp
 	_set_hp(f, Game.use_up(n, f.hp, f.stats.hp))
 	message.text = "You use a %s on %s." % [n, "yourself" if f == me else "your " + f.name]
+	if before <= 0.0:                         # wound up again: nothing is left of what was wrong with it
+		f.merge({"charged": false, "guard": false, "dizzy": 0.0, "down": 0}, true)
+		f.body.play("Rebuild" if f.erase("heap") else "Idle")
+		_fill(f, false)
+		message.text = "Your %s is wound up and back on its feet!" % f.name
 	_pop("+%d" % ceili(f.hp - before), f.at + Vector3(0, f.top, 0), Color(0.5, 1.0, 0.6))
 	Sound.play("heal")
 	await _pause(1.0)
@@ -885,7 +890,7 @@ func _fill(f: Dictionary, instant: bool) -> void:
 
 
 ## "main" = Fight / Toys / Bag / Run, "bag" = things to use up, "patients" = which of yours gets it, "toys" = pick a party member, "moves" = what who can do, "targets" = one of theirs, "off" = nothing to choose now.
-func _menu(which: String, who := {}) -> void:
+func _menu(which: String, who := {}, using := "") -> void:
 	_waiting = which != "off"
 	grid.visible = _waiting                  # a clear view while the moves play out
 	if which == "off":
@@ -933,7 +938,7 @@ func _menu(which: String, who := {}) -> void:
 	if which == "patients":
 		var team := [me] + my_toys
 		for i in team.size():
-			_button(i, "%d  %s\n%s" % [i + 1, "You" if i == 0 else team[i].name, "%d / %d" % [ceili(team[i].hp), int(team[i].stats.hp)] if team[i].hp > 0.0 else "out of action"], str(i), Game.can_mend(team[i].hp, team[i].stats.hp), Game.MATERIALS.get(Game.SPECIES[team[i].species].type, Game.OWNER).color)
+			_button(i, "%d  %s\n%s" % [i + 1, "You" if i == 0 else team[i].name, "%d / %d" % [ceili(team[i].hp), int(team[i].stats.hp)] if team[i].hp > 0.0 else "out of action"], str(i), Game.can_use(using, team[i].hp, team[i].stats.hp, i > 0), Game.MATERIALS.get(Game.SPECIES[team[i].species].type, Game.OWNER).color)
 		_button(team.size(), "%d  Back" % (team.size() + 1), "back", true)
 		return
 	var fit := my_toys.any(func(f): return f.hp > 0.0 and f.down == 0)

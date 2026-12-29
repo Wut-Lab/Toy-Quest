@@ -1409,7 +1409,7 @@ r("c = [Math.max(q.x0+r, Math.min(q.x1-r, x)), Math.max(0, Math.min(q.z1-r, z))]
 r("for (const o of [a, b, c]){", "for (const o of [a, b, c, d_]){")
 r("  if (duel){ duel.t -= dt; if (duel.t <= 0)", "  const past = p.x < INDOORS && p.z > o.line2; if (past) p.z = o.line2;\n  if (duel){ duel.t -= dt; if (duel.t <= 0)")
 r("!bar.length && quiet && guards[2]", "!bar.length && quiet && (past || guards[2]"); r("distanceTo(p) < 3.2){ warned = 12;", "distanceTo(p) < 3.2)){ warned = 12;")
-for _k, _id in {'postin':'16a82c8be31c2ebd5c1d330f05750a04', 'tower1':'74762e6084cfb4e19f3c580100cb7d47', 'tower2':'c021e37b5994525f2a15e2db1aec2b9a', 'tower3':'ef5d746b3162aec6c8084f1179230bde', 'shopin':'6a817da91e2d468f119bc23460f41354', 'clockin':'87c72aa040699dbede205397fe3b2176'}.items(): r('@'+_k+'@', _id)
+for _k, _id in {'postin':'16a82c8be31c2ebd5c1d330f05750a04', 'tower1':'74762e6084cfb4e19f3c580100cb7d47', 'tower2':'c021e37b5994525f2a15e2db1aec2b9a', 'tower3':'ef5d746b3162aec6c8084f1179230bde', 'shopin':'6a817da91e2d468f119bc23460f41354', 'clockin':'c382713d3041787fada5346a8e6a0545'}.items(): r('@'+_k+'@', _id)
 # ---- the clock bridge, east of the square: its road climbs over the railway (VIL.bridge: prof = the height along x, reg = where you can walk)
 r("const INDOORS = 100;", "const INDOORS = 200;"); r("p.z > VIL.town.z0;", "p.z > VIL.town.z0 || onBridge(p);"); r("const onSecond = p =>", "const onBridge = p => [VIL.bridge.reg, VIL.bridge.pass, VIL.lanes.woods, VIL.lanes.yard].some(b => p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3]);      // or on the road beyond it, to the mountain pass, or on one of the other two paths out of the town\nconst onSecond = p =>")
 r("Math.max(w.z0+r, Math.min(w.z1-r, z))];", "Math.max(w.z0+r, Math.min(w.z1-r, z))], [e_, f_, ...g_] = [VIL.bridge.reg, VIL.bridge.pass, VIL.lanes.woods, VIL.lanes.yard].map(v => [Math.max(v[0]+r, Math.min(v[1]-r, x)), Math.max(v[2]+r, Math.min(v[3]-r, z))]);"); r("for (const o of [a, b, c, d_]){", "for (const o of [a, b, c, d_, e_, f_, ...g_]){")
@@ -1492,18 +1492,62 @@ function fillBoard(room){
 function watchParcel(){
   if (here?.home === 'PostOffice' && here.node) fillBoard(here.node);
 """)
-# ---- the dark forest behind Clock Repair and on the ledge above Ridge Line Road: no doors, you just walk in and come out somewhere else; for now by way of the old test room (testroom.py), which has cool light
-r("ClockShop: {url: LOCAL ? 'clockshop_inside.glb'", "TestRoom: {url: LOCAL ? 'testroom_inside.glb' : '/_blob/298d648c0910df009802379c85df27ca'}, ClockShop: {url: LOCAL ? 'clockshop_inside.glb'")
+# ---- the dark forest behind Clock Repair and on the ledge above Ridge Line Road: no doors, you just walk in and come out somewhere else; for now by way of a wood of its own (forest.py), a "room" without walls
+r("ClockShop: {url: LOCAL ? 'clockshop_inside.glb'", "DarkForest: {url: LOCAL ? 'forest_inside.glb' : '/_blob/bf473801cd73755efbf7e809bb172fed'}, ClockShop: {url: LOCAL ? 'clockshop_inside.glb'")
 r("return new THREE.Vector3(d.x + x*c + z*s, d.climb ?", "return new THREE.Vector3(d.x + x*c + z*s, d.y ? d.y : d.climb ?"); r("g.position.set(d.x, 0, d.z); g.rotation.y = d.rot;", "g.position.set(d.x, d.y || 0, d.z); g.rotation.y = d.rot;")
 r("if (b.top === 6){", "if (b.top >= 6){"); r("if (b.top !== 6 && ey", "if (b.top < 6 && ey")
-r("scene.background = now ? srgb(.2,.13,.09) : o.sky;", "const cool = w?.light === 'cool'; scene.background = cool ? srgb(.8,.83,.86) : now ? srgb(.2,.13,.09) : o.sky;")
-r("sun.color.copy(now ? srgb(1,.86,.68) : o.sun);", "sun.color.copy(cool ? srgb(.96,.98,1) : now ? srgb(1,.86,.68) : o.sun);"); r("hemi.color.copy(now ? srgb(1,.88,.72) : o.up); hemi.groundColor.copy(now ? srgb(.62,.48,.36) : o.down);", "hemi.color.copy(cool ? srgb(.92,.96,1) : now ? srgb(1,.88,.72) : o.up); hemi.groundColor.copy(cool ? srgb(.7,.74,.78) : now ? srgb(.62,.48,.36) : o.down);")
-r("  for (const s of inRoom.stairs ?? []) DOORS.push(", "  for (const n in inRoom.gates ?? {}) DOORS.push({gate: 1, x: inRoom.x, z: inRoom.z + (n === 'Front' ? inRoom.hz : -inRoom.hz), rot: n === 'Front' ? Math.PI : 0, wall: 0, stand: 0, front: 0, top: 0, hw: 0, trip: .65, off: 1.7, out: inRoom.gates[n]});\n  for (const s of inRoom.stairs ?? []) DOORS.push(")
+r("scene.background = now ? srgb(.2,.13,.09) : o.sky;", "const dark = w?.light === 'dark'; scene.background = dark ? srgb(.05,.075,.11) : now ? srgb(.2,.13,.09) : o.sky;")
+r("scene.fog.density = now ? 0 : o.fog; scene.environmentIntensity = now ? .35 : o.env;", "scene.fog.density = dark ? .065 : now ? 0 : o.fog; scene.fog.color.copy(dark ? srgb(.05,.075,.11) : o.haze); scene.environmentIntensity = dark ? .06 : now ? .35 : o.env;"); r("OUTDOORS = {sky: scene.background,", "OUTDOORS = {haze: scene.fog.color.clone(), sky: scene.background,")
+r("sun.color.copy(now ? srgb(1,.86,.68) : o.sun);", "sun.color.copy(dark ? srgb(.62,.74,1) : now ? srgb(1,.86,.68) : o.sun);"); r("hemi.color.copy(now ? srgb(1,.88,.72) : o.up); hemi.groundColor.copy(now ? srgb(.62,.48,.36) : o.down);", "hemi.color.copy(dark ? srgb(.52,.64,.95) : now ? srgb(1,.88,.72) : o.up); hemi.groundColor.copy(dark ? srgb(.10,.13,.16) : now ? srgb(.62,.48,.36) : o.down);")
+r("  for (const s of inRoom.stairs ?? []) DOORS.push(", "  for (const n in inRoom.gates ?? {}) DOORS.push({gate: 1, x: inRoom.x + inRoom.gates[n][0], z: inRoom.z + inRoom.gates[n][1], rot: inRoom.gates[n][2]*Math.PI/180, wall: 0, stand: 0, front: 0, top: 0, hw: 0, trip: .65, off: 1.7, out: n});\n  for (const s of inRoom.stairs ?? []) DOORS.push(")
 r("  for (const d of DOORS){ const s = doorSpot(d, 0, d.stand), far", """  for (const d of DOORS) if (d.gate){                      // the dark forest takes him in as he walks into it
     const dx = p.x-d.x, dz = p.z-d.z, c = Math.cos(d.rot), s = Math.sin(d.rot), out = dx*s + dz*c; if (Math.abs(dx*c - dz*s) < 1.6 && out < d.trip && out > -1 && Math.abs(p.y - (d.y || 0)) < .6 && player.moving && Math.cos(player.heading - d.rot) < -.3){ goThrough(d); return; }
   }
   for (const d of DOORS) if (!d.gate){ const s = doorSpot(d, 0, d.stand), far""")
 r("doorRun = true; doorTo = null; Snd.play('door');\n  const room = d.to ?? d.in, stairs = !!d.climb;", "doorRun = true; doorTo = null; if (!d.gate) Snd.play('door');\n  const room = d.to ?? d.in, stairs = !!d.climb || !!d.gate;      // nothing to open there")
+r("sun.intensity = now ? 1.2 : o.sunI;", "sun.intensity = dark ? .5 : now ? 1.2 : o.sunI;"); r("hemi.intensity = now ? 1 : o.hemiI;", "hemi.intensity = dark ? .8 : now ? 1 : o.hemiI;")
+# the mushrooms there share the lamps' five lights, in colours of their own, and have no halo
+r("  VIL.lamps.forEach((l, i) => {\n    const h = new THREE.Sprite(halo); h.position.fromArray(l); h.scale.setScalar(l[1] > 3 ? 1.7 : 1.1); scene.add(h);", "  VIL.lamps.forEach((l, i) => {\n    if (!l[3]){ const h = new THREE.Sprite(halo); h.position.fromArray(l); h.scale.setScalar(l[1] > 3 ? 1.7 : 1.1); scene.add(h); }")
+r("const p = free.pop(); p.lamp = l; p.position.fromArray(l); }", "const p = free.pop(); p.lamp = l; p.position.fromArray(l); p.color.copy(l[3] === 1 ? srgb(.35,1,.9) : l[3] ? srgb(.72,.5,1) : srgb(1,.84,.62)); }")
+r("(p.lamp[1] > 3 ? 26 : 5)*", "(p.lamp[3] ? 7 : p.lamp[1] > 3 ? 26 : 5)*")
+# ---- low, round hills of turf that you can walk over (Godot: _hills in village.gd)
+r("function layBridge(mat){", """function hillAt(x, z){
+  for (const [hx, hz, rad, top] of VIL.hills){ const d = Math.hypot(x - hx, z - hz)/rad; if (d < 1) return top*(d < .4 ? 1 : .5 + .5*Math.cos(Math.PI*(d - .4)/.6)); }
+  return 0;
+}
+function layHills(mat){
+  for (const [hx, hz, rad, , tile] of VIL.hills){
+    const geo = new THREE.PlaneGeometry(rad*2, rad*2, 20, 20).rotateX(-Math.PI/2).translate(hx, 0, hz), p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++){ const y = hillAt(p.getX(i), p.getZ(i)); p.setY(i, y || -.004); uv.setXY(i, p.getX(i)/tile, p.getZ(i)/tile); }
+    if (mat.vertexColors) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count*4).fill(1), 4));
+    geo.computeVertexNormals(); const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; scene.add(m);
+  }
+}
+function layBridge(mat){""")
+r("layBridge(mats.cobble);", "layBridge(mats.cobble); layHills(mats.turf);")
+r("  for (const q of VIL.raised) if (x < q.x1", "  const hill = hillAt(x, z); if (hill) return hill;\n  for (const q of VIL.raised) if (x < q.x1")
+# ---- the Spare Spring, which gets a toy up that is out of action, and treasure chests (chests.js)
+r("""'Patch Kit':{price:8, mend:.25, note:"restores 25% of one fighter's Health"}}, HOLD""", """'Patch Kit':{price:8, mend:.25, note:"restores 25% of one fighter's Health"}, 'Spare Spring':{wake:.25, note:'gets a knocked-out toy up with 25% Health'}}, HOLD""")
+r("// mend = share of full health it gives back to one of your side (no help for a toy that is out of action)\n", "// price = at the market stall (without one it can't be bought); mend = share of full health it gives back to one of your side (no help for a toy that is out of action); wake = only for such a toy: gets it up with this share\n")
+r("canMend = (health, most) => health >= 1 && Math.ceil(health) < most;", "canUse = (n, health, most, toy) => CONSUMABLES[n].wake ? toy && health < 1 : health >= 1 && Math.ceil(health) < most;")
+r("G_.consumables[n]--; return Math.min(", "G_.consumables[n]--; return CONSUMABLES[n].wake ? Math.ceil(most*CONSUMABLES[n].wake) : Math.min(")
+r("b.disabled = !canMend(hp, most);", "b.disabled = !canUse(using, hp, most, i > 1);")
+r("...Object.entries(CONSUMABLES).map(([k, c], i)", "...Object.entries(CONSUMABLES).filter(([, c]) => c.price).map(([k, c], i)")
+r("sells Patch Kits.', 'No blueprints", "sells Patch Kits, and treasure chests hold things too.', 'No blueprints")
+r("canMend(f.hp, f.stats.hp), f.hp > 0", "canUse(using, f.hp, f.stats.hp, i > 0), f.hp > 0")
+r("pickAction = (which, who) => new Promise(ok => { choose = ok; menu(which, who); });", "pickAction = (which, who, using) => new Promise(ok => { choose = ok; menu(which, who, using); });      // using: the consumable picked"); r("await pickAction(which, who);", "await pickAction(which, who, move);"); r("function menu(which, who){", "function menu(which, who, using){")
+r("  say(`You use a ${n} on ${f === B.me ? 'yourself' : 'your ' + f.name}.`);", """  say(`You use a ${n} on ${f === B.me ? 'yourself' : 'your ' + f.name}.`);
+  if (before <= 0){ Object.assign(f, {charged:false, guard:false, dizzy:0, down:0}); f.body.play(f.heap ? 'Rebuild' : 'Idle'); f.heap = false; fillCard(f); say(`Your ${f.name} is wound up and back on its feet!`); }      // nothing is left of what was wrong with it
+ """)
+r("consumables:{}, mail:'', mailDay:0, orders:0,", "consumables:{}, chests:[], mail:'', mailDay:0, orders:0,"); r("parcel:false, consumables:{}, mail:'', mailDay:0,", "parcel:false, consumables:{}, chests:[], mail:'', mailDay:0,")
+r("consumables:G_.consumables, mail:G_.mail,", "consumables:G_.consumables, chests:G_.chests, mail:G_.mail,"); r("  G_.mail = person(d.mail) ?", "  G_.chests = VIL.chests.map(c => c.id).filter(k => d.chests?.includes(k));\n  G_.mail = person(d.mail) ?")
+r("function findSeat(){", open(BS+r'\chests.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
+r("useShop() || useDoor() || useSeat()", "useShop() || useDoor() || openChest() || useSeat()", 2); r("findDoor(); findSeat();", "findDoor(); findSeat(); findChest();")
+r("  if (seatTo){ TALK.label = 'Sit';", "  if (talkTo || atStall || doorTo) chestTo = null; if (chestTo){ seatTo = null; TALK.label = 'Open chest'; doorHead.root.position.set(chestTo.x, 0, chestTo.z); }\n  if (seatTo){ TALK.label = 'Sit';")
+r("  doorTo || seatTo ? placeOver($('talk'), doorHead, doorTo ? 1.95 : 1.25, true)", "  doorTo || seatTo || chestTo ? placeOver($('talk'), doorHead, doorTo ? 1.95 : chestTo ? 1.15 : 1.25, true)")
+r("seatTo ? 'Sit' : 'Bonk';", "seatTo ? 'Sit' : chestTo ? 'Unlock' : 'Bonk';"); r("Sit:'Sit on the bench',", "Sit:'Sit on the bench', Unlock:'Open the treasure chest',")
+r("$('bBonk').textContent = doing;", "$('bBonk').textContent = doing === 'Unlock' ? 'Open' : doing;")
+r("updateCard(); updateTalk(); }", "updateCard(); updateTalk(); stepChests(real); }")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re
@@ -1519,7 +1563,7 @@ _s.copy(r'C:\BlenderAndAI\assets\models\paper_dove.glb', V2+r'\paper_dove.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\tin_cannon.glb', V2+r'\tin_cannon.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\station_inside.glb', V2+r'\station_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\house_inside.glb', V2+r'\house_inside.glb')
-for _k in ('pip', 'maple', 'figgy', 'ours', 'post', 'tower1', 'tower2', 'tower3', 'shop', 'clockshop', 'testroom'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
+for _k in ('pip', 'maple', 'figgy', 'ours', 'post', 'tower1', 'tower2', 'tower3', 'shop', 'clockshop', 'forest'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\block_golem.glb', V2+r'\block_golem.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\friend.glb', V2+r'\friend.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\post_kit.glb', V2+r'\post_kit.glb')

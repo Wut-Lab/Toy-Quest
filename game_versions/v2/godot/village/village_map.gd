@@ -43,6 +43,15 @@ static func camera_room(from: Vector3, way: Vector3, most: float) -> float:
 	return best
 
 
+## How high the ground is on one of the low hills (0 beside them).
+static func hill(x: float, z: float) -> float:
+	for h in data.hills:
+		var d: float = Vector2(x - h[0], z - h[1]).length() / h[2]
+		if d < 1.0:
+			return h[3] * (1.0 if d < 0.4 else 0.5 + 0.5 * cos(PI * (d - 0.4) / 0.6))
+	return 0.0
+
+
 ## Is there room for something here?
 static func is_free(x: float, z: float, gap: float) -> bool:
 	for b in boxes:

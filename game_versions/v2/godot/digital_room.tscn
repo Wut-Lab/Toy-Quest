@@ -21,6 +21,7 @@
 
 [ext_resource type="Script" path="res://doors.gd" id="23_doors"]
 [ext_resource type="Script" path="res://benches.gd" id="24_benches"]
+[ext_resource type="Script" path="res://chests.gd" id="40_chests"]
 [ext_resource type="Script" path="res://shop.gd" id="25_shop"]
 [ext_resource type="Script" path="res://quality.gd" id="26_quality"]
 [ext_resource type="Script" path="res://lessons.gd" id="27_lessons"]
@@ -160,6 +161,9 @@ script = ExtResource("23_doors")
 
 [node name="Benches" type="Node" parent="."]
 script = ExtResource("24_benches")
+
+[node name="Chests" type="Node" parent="."]
+script = ExtResource("40_chests")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
