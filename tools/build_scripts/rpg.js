@@ -6,7 +6,7 @@ const SPECIES = {
     chases:true, drops:['wood','tin'], xp:8, scale:1, cz:0, walk:.4, hitT:.58, top:1.15},
   train: {name:'Toy Train', type:'wood', role:'Tough', special:'steam', hp:30, atk:5, def:7, spd:2, luck:2, up:{hp:5, atk:1.1, def:1.4, spd:.4, luck:.2},
     rarity:'Common', cost:{wood:2, tin:1}, xp:6, scale:.6, cz:.43, walk:.35, hitT:.2, top:.7},
-  windup_rat: {name:'Wind-up Rat', type:'tin', role:'Quick and lucky', special:'nip', hp:15, atk:5, def:2, spd:11, luck:8, up:{hp:3, atk:1.3, def:.6, spd:1.7, luck:.8},
+  windup_rat: {name:'Wind-up Rat', type:'tin', role:'Quick and lucky', special:'nip', hp:18, atk:6, def:2, spd:11, luck:8, up:{hp:3, atk:1.3, def:.6, spd:1.7, luck:.8},
     rarity:'Common', cost:{tin:2}, xp:3, scale:1, cz:0, walk:.55, hitT:.2, top:.7, key:'MouseKey', keyAxis:[0,1,0], wheels:['MouseWheels_Front','MouseWheels_Back']},
   fairy: {name:'Trumpet Fairy', type:'paper', role:'Hard hitter', special:'high_note', hp:20, atk:9, def:3, spd:6, luck:5, up:{hp:3.5, atk:1.9, def:.8, spd:1, luck:.5},
     rarity:'Rare', cost:{paper:3, tin:2}, xp:6, scale:1, cz:0, walk:.45, hitT:.2, top:1, key:'FairyKey', keyAxis:[0,0,1], wings:['FairyWing_L','FairyWing_R'], hover:.16, shout:'Toot!'},
@@ -27,7 +27,7 @@ const BATTLE_MOVES = {
   thrust: {name:'Spear Thrust', note:'Goes through Defense', power:1.2, pierce:.6, rest:3},
   steam: {name:'Full Steam', note:'Defense adds to the hit', power:1, defToo:.5, rest:3},
   nip: {name:'Double Nip', note:'Two quick bites', power:.75, hits:2, rest:2},
-  high_note: {name:'High Note', note:'Hits all of them', power:.65, all:true, sure:true, rest:3},
+  high_note: {name:'High Note', note:'Hits all of them', power:.6, all:true, sure:true, rest:3},
   rally: {name:'Rally Beat', note:'Hits and heals your side', power:.8, heal:.15, rest:3},
   goose_chase: {name:'Wild Goose Chase', note:'Hard peck, makes dizzy', power:1.1, dizzy:.5, rest:3}};
 const WEAPONS = {Sword:{atk:3, note:'+3 Attack'}, Scepter:{toyAtk:3, note:'+3 Attack for your toys'}, 'Candy Cane':{heal:.1, note:'heals 10% each round'}};
@@ -41,7 +41,7 @@ const PARTY_MAX = 3, BRINGS = {rat:{toys:['windup_rat'], chance:.7}}, WILD = ['r
 const ORB_XP = 2, REGEN = .05, RESPAWN = 15, SEE = 2.6, TOUCH = .72;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const statsOf = (s, lv) => { const o = {}; for (const k of STATS) o[k] = Math.floor(SPECIES[s][k] + SPECIES[s].up[k]*(lv-1) + 1e-6); return o; };
-const xpNeeded = lv => 10*lv, LEVEL_MAX = 50;                // nobody goes higher, and XP stops counting there
+const xpNeeded = lv => 15*lv, LEVEL_MAX = 50;                // nobody goes higher, and XP stops counting there
 const dodgeChance = (a, t) => clamp((t.luck - a.luck)*.01, 0, .3);        // only the luckier one can
 const bigChance = a => clamp(a.luck*.01, 0, .4);
 const movesOf = s => [...COMMON, SPECIES[s].special];

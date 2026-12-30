@@ -40,7 +40,7 @@ func _start() -> void:
 	if _who.global_position.distance_to(b.current_player().global_position) > 4.0:      # you walked off
 		_who = null
 		return
-	_foe = b._wild(_who.duel.species)
+	_foe = b._wild(_who.duel.species, b.level_like_yours())
 	_foe.path = 1
 	_foe.brings = _who.duel.brings
 	_foe.picks = _who.duel.picks

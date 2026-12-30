@@ -97,8 +97,8 @@
    "name": "Wind-up Rat",
    "type": "tin",
    "role": "Quick and lucky",
-   "hp": 15,
-   "atk": 5,
+   "hp": 18,
+   "atk": 6,
    "def": 2,
    "spd": 11,
    "luck": 8,
@@ -207,8 +207,8 @@
    "name": "Paper Dove",
    "type": "paper",
    "role": "Quick messenger",
-   "hp": 20,
-   "atk": 6,
+   "hp": 22,
+   "atk": 7,
    "def": 3,
    "spd": 10,
    "luck": 5,
@@ -290,7 +290,7 @@
    "name": "Cog Soldier",
    "type": "tin",
    "role": "All-rounder",
-   "hp": 26,
+   "hp": 25,
    "atk": 7,
    "def": 5,
    "spd": 6,
@@ -483,7 +483,7 @@
   "high_note": {
    "name": "High Note",
    "note": "Hits all of them",
-   "power": 0.65,
+   "power": 0.6,
    "all": true,
    "sure": true,
    "rest": 3
@@ -505,7 +505,7 @@
   "delivery": {
    "name": "Special Delivery",
    "note": "Lands first, never misses",
-   "power": 0.8,
+   "power": 1.0,
    "first": true,
    "sure": true,
    "rest": 3
@@ -520,7 +520,7 @@
   "broad_slash": {
    "name": "Broad Slash",
    "note": "Hits two at once",
-   "power": 0.9,
+   "power": 0.8,
    "two": true,
    "rest": 3
   },
@@ -726,6 +726,24 @@
    "windup_rat",
    "cannon",
    "swan"
+  ]
+ ],
+ "levels": [
+  [
+   1.0,
+   3.0
+  ],
+  [
+   3.0,
+   6.0
+  ],
+  [
+   3.0,
+   6.0
+  ],
+  [
+   4.0,
+   8.0
   ]
  ],
  "tickets": {
@@ -1324,6 +1342,11 @@
     "windup_rat",
     "cannon"
    ]
+  ],
+  "levels": [
+   4.0,
+   4.0,
+   6.0
   ],
   "picks": [
    [

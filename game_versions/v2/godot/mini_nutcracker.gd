@@ -2,6 +2,8 @@ extends CharacterBody3D
 ## A denizen of the village: stands at its house or walks a short path, stops for a moment when you come close,
 ## and turns to you and answers when you talk to it (see talk.gd).
 
+const SmoothLoop := preload("res://smooth_loop.gd")
+
 @export var line := "Hi!"             ## what it says
 @export var walk_speed := 0.3         ## m/s - matches the stride of the short legs
 @export var turn_rate := 1.6          ## radians per second
@@ -47,7 +49,7 @@ func _ready() -> void:
 	wait = randf_range(0.3, 1.5)
 	anim = model.find_children("*", "AnimationPlayer", true, false)[0]
 	for n in ["Idle", "Walk"]:
-		anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+		SmoothLoop.apply(anim.get_animation(n), n == "Walk")
 	anim.play("Idle")
 	anim.seek(randf() * 2.0)
 	_pick_target()

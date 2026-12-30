@@ -30,7 +30,7 @@ const SPECIES := {
 		"scene": "res://toy_train.glb", "scale": 0.6, "center_z": 0.43, "walk": 0.35, "hit_t": 0.2,
 		"special": "steam", "up": {"hp": 5, "atk": 1.1, "def": 1.4, "spd": 0.4, "luck": 0.2, "charm": 0.15}},
 	# small, quick and fragile; roams wild, and rat soldiers often bring some along
-	"windup_rat": {"name": "Wind-up Rat", "type": "tin", "role": "Quick and lucky", "hp": 15, "atk": 5, "def": 2, "spd": 11, "luck": 8, "charm": 3, "rarity": "Common", "cost": {"tin": 2}, "chases": false, "xp": 3,
+	"windup_rat": {"name": "Wind-up Rat", "type": "tin", "role": "Quick and lucky", "hp": 18, "atk": 6, "def": 2, "spd": 11, "luck": 8, "charm": 3, "rarity": "Common", "cost": {"tin": 2}, "chases": false, "xp": 3,
 		"scene": "res://windup_mouse.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.55, "hit_t": 0.2,
 		"key": "MouseKey", "wheels": ["MouseWheels_Front", "MouseWheels_Back"],
 		"special": "nip", "up": {"hp": 3, "atk": 1.3, "def": 0.6, "spd": 1.7, "luck": 0.8, "charm": 0.2}},
@@ -55,7 +55,7 @@ const SPECIES := {
 		"top": 0.9, "shout": "HONK!",
 		"special": "goose_chase", "up": {"hp": 3.2, "atk": 1.5, "def": 0.7, "spd": 1.3, "luck": 0.6, "charm": 0.1}},
 	# light and fast. Its wings swing like the drumsticks do, "pace" times as fast
-	"dove": {"name": "Paper Dove", "type": "paper", "role": "Quick messenger", "hp": 20, "atk": 6, "def": 3, "spd": 10, "luck": 5, "charm": 5, "rarity": "Common", "cost": {"paper": 2}, "chases": false, "xp": 3,
+	"dove": {"name": "Paper Dove", "type": "paper", "role": "Quick messenger", "hp": 22, "atk": 7, "def": 3, "spd": 10, "luck": 5, "charm": 5, "rarity": "Common", "cost": {"paper": 2}, "chases": false, "xp": 3,
 		"scene": "res://paper_dove.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.5, "hit_t": 0.2, "hover": 0.14, "pace": 2.2,
 		"drum": [["DoveWing_L", Vector3(0.91, 0.41, 0), Vector3(0.95, -0.3, 0), 1.0, 0.7], ["DoveWing_R", Vector3(-0.91, 0.41, 0), Vector3(-0.95, -0.3, 0), 1.0, 0.7]],
 		"top": 0.85, "shout": "Coo!",
@@ -75,7 +75,7 @@ const SPECIES := {
 		"top": 0.95, "shout": "Tick-tock!",
 		"special": "swan_song", "up": {"hp": 2.7, "atk": 2.0, "def": 0.5, "spd": 1.0, "luck": 0.5, "charm": 0.2}},
 	# made of cogs, and good at everything. Only the great clock's chest has its blueprint (see draw_prize). It strides, levels its needle to strike, and gets stuck for a moment now and then
-	"cog_soldier": {"name": "Cog Soldier", "type": "tin", "role": "All-rounder", "hp": 26, "atk": 7, "def": 5, "spd": 6, "luck": 4, "charm": 4, "rarity": "Rare", "cost": {"tin": 4, "wood": 1}, "chases": false, "xp": 6,
+	"cog_soldier": {"name": "Cog Soldier", "type": "tin", "role": "All-rounder", "hp": 25, "atk": 7, "def": 5, "spd": 6, "luck": 4, "charm": 4, "rarity": "Rare", "cost": {"tin": 4, "wood": 1}, "chases": false, "xp": 6,
 		"scene": "res://cog_soldier.glb", "scale": 1.15, "center_z": 0.0, "walk": 0.45, "hit_t": 0.42, "key": "SoldierKey", "key_axis": Vector3.BACK, "gears": {"SoldierGear1": 1.0, "SoldierGear2": -1.4, "SoldierGear3": 1.8},
 		"legs": ["SoldierLeg_L", "SoldierLeg_R"], "blade": "SoldierArm_R", "jams": true,
 		"top": 0.9, "shout": "Click-clack!",
@@ -103,7 +103,7 @@ const COMMON: Array[String] = ["bonk", "brace"]
 ##   slow = whoever it hits is slowed (see SLOW),
 ##   shot = fired from where it stands, without walking up,
 ##   heal = everyone still standing on its own side gets back this share of full health,
-##   falls = it falls apart on its target, and spends the whole next round putting itself back together ("rebuild"),
+##   falls = it falls apart on its target, and sits out the whole next round to put itself back together; the others carry on ("rebuild" = nobody else is left to),
 ##   dizzy = whoever it hits has this chance to miss with their next attack.
 ## Brace has "guard" instead: half damage this round and a stronger next hit.
 ## rest = rounds the move needs to wind back up after use. "note" is what the button says.
@@ -114,12 +114,12 @@ const MOVES := {
 	"thrust": {"name": "Spear Thrust", "note": "Goes through Defense", "power": 1.2, "pierce": 0.6, "rest": 3},
 	"steam": {"name": "Full Steam", "note": "Defense adds to the hit", "power": 1.0, "def_too": 0.5, "rest": 3},
 	"nip": {"name": "Double Nip", "note": "Two quick bites", "power": 0.75, "hits": 2, "rest": 2},
-	"high_note": {"name": "High Note", "note": "Hits all of them", "power": 0.65, "all": true, "sure": true, "rest": 3},
+	"high_note": {"name": "High Note", "note": "Hits all of them", "power": 0.6, "all": true, "sure": true, "rest": 3},
 	"rally": {"name": "Rally Beat", "note": "Hits and heals your side", "power": 0.8, "heal": 0.15, "rest": 3},
 	"goose_chase": {"name": "Wild Goose Chase", "note": "Hard peck, makes dizzy", "power": 1.1, "dizzy": 0.5, "rest": 3},
-	"delivery": {"name": "Special Delivery", "note": "Lands first, never misses", "power": 0.8, "first": true, "sure": true, "rest": 3},
+	"delivery": {"name": "Special Delivery", "note": "Lands first, never misses", "power": 1.0, "first": true, "sure": true, "rest": 3},
 	"cork": {"name": "Cork Shot", "note": "A big shot from afar", "power": 1.5, "shot": true, "rest": 3},
-	"broad_slash": {"name": "Broad Slash", "note": "Hits two at once", "power": 0.9, "two": true, "rest": 3},
+	"broad_slash": {"name": "Broad Slash", "note": "Hits two at once", "power": 0.8, "two": true, "rest": 3},
 	"slow_time": {"name": "Slow Time", "note": "Slows them all down", "power": 0.6, "all": true, "sure": true, "slow": true, "rest": 3},
 	"swan_song": {"name": "Swan Song", "note": "Stronger the more it's hurt", "power": 1.1, "hurt": 0.9, "rest": 3},
 	"collapse": {"name": "Collapse", "note": "Huge, then rebuilds a turn", "power": 2.1, "falls": true, "hit_t": 0.52, "rest": 3},
@@ -533,7 +533,7 @@ func fix_up() -> void:
 
 
 func xp_needed(lv: int) -> int:
-	return 10 * lv
+	return 15 * lv
 
 
 func damage(atk: float, def: float) -> int:
@@ -675,12 +675,12 @@ func pick_move(f: Dictionary) -> String:
 
 
 ## What the other side will do this round: {who, move, at}. Settled before you choose, so you can see it coming.
-## Any of theirs may step up and go for any of yours. They like to take turns and to spread their hits; toy owners
+## Any of theirs in one piece may step up and go for any of yours. They like to take turns and to spread their hits; toy owners
 ## look harder for a good target (a type they beat, or someone nearly worn out) than wild toys do.
 func plan_round(theirs: Array, yours: Array) -> Dictionary:
 	var up := theirs.filter(func(f): return f.hp > 0.0)
-	var in_pieces := up.filter(func(f): return f.down > 0)
-	var who: Dictionary = in_pieces[0] if in_pieces else _likely(up, _eagerness)
+	var fit := up.filter(func(f): return f.down == 0)
+	var who: Dictionary = _likely(fit, _eagerness) if fit else up[0]      # all in pieces: the round goes into the rebuilding
 	var focus := 2.0 if theirs.any(func(f): return SPECIES[f.species].type == "owner") else 1.0
 	var at: Dictionary = _likely(yours.filter(func(f): return f.hp > 0.0 and f.down == 0), func(f): return pow(_appeal(who, f), focus))
 	for f in theirs:

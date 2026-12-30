@@ -52,6 +52,7 @@ var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var anim: AnimationPlayer
 var tree: AnimationTree
 var move_blend := 0.0
+const SmoothLoop := preload("res://smooth_loop.gd")
 var walk_name: StringName
 var idle_name: StringName
 var jump_timer := -1.0               # >= 0 while winding up for a jump
@@ -81,7 +82,7 @@ func _ready() -> void:
 	idle_name = _clip(&"Idle")
 	for n in [walk_name, idle_name]:
 		if anim.has_animation(n):
-			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+			SmoothLoop.apply(anim.get_animation(n), n == walk_name)
 	_build_tree()
 	Game.changed.connect(show_keepsake)
 	show_keepsake()

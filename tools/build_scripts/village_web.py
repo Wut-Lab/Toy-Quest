@@ -657,10 +657,10 @@ r("const INDOORS = 100;", "const onSecond = p => p.x > VIL.south.x0 && p.x < VIL
 r("setStageVisible(false, home.x);", "setStageVisible(false, onSecond(home) ? VIL.end + 1 : home.x);")      # the second path looks like the first
 r("cost:{glass:3, tin:1}, chases:true, xp:6, scale:1, cz:0, walk:.5, hitT:.3, top:.9, shout:'HONK!',\n    drum:[['GooseNeck', [0,1,.12], [0,.8,.62], 1, .2], ['GooseWing_L', [.39,.56,-.82], [1,.75,-.45], 1, .12], ['GooseWing_R', [-.39,.56,-.82], [-1,.75,-.45], 1, .12]]}};", """cost:{glass:3, tin:1}, chases:true, xp:6, scale:1, cz:0, walk:.5, hitT:.3, top:.9, shout:'HONK!',
     drum:[['GooseNeck', [0,1,.12], [0,.8,.62], 1, .2], ['GooseWing_L', [.39,.56,-.82], [1,.75,-.45], 1, .12], ['GooseWing_R', [-.39,.56,-.82], [-1,.75,-.45], 1, .12]]},
-  dove: {name:'Paper Dove', type:'paper', role:'Quick messenger', special:'delivery', hp:20, atk:6, def:3, spd:10, luck:5, up:{hp:3.5, atk:1.4, def:.8, spd:1.5, luck:.5},
+  dove: {name:'Paper Dove', type:'paper', role:'Quick messenger', special:'delivery', hp:22, atk:7, def:3, spd:10, luck:5, up:{hp:3.5, atk:1.4, def:.8, spd:1.5, luck:.5},
     rarity:'Common', cost:{paper:2}, xp:3, scale:1, cz:0, walk:.5, hitT:.2, top:.85, hover:.14, shout:'Coo!', pace:2.2,      // its wings swing like the drumsticks do, "pace" times as fast
     drum:[['DoveWing_L', [.91,.41,0], [.95,-.3,0], 1, .7], ['DoveWing_R', [-.91,.41,0], [-.95,-.3,0], 1, .7]]}};""")
-r("power:1.1, dizzy:.5, rest:3}};", "power:1.1, dizzy:.5, rest:3},\n  delivery: {name:'Special Delivery', note:'Lands first, never misses', power:.8, first:true, sure:true, rest:3}};")
+r("power:1.1, dizzy:.5, rest:3}};", "power:1.1, dizzy:.5, rest:3},\n  delivery: {name:'Special Delivery', note:'Lands first, never misses', power:1, first:true, sure:true, rest:3}};")
 r("(this.roll ? 5 : walk ? 1.6 : .7)", "(this.roll ? 5 : (this.info.pace || 1)*(walk ? 1.6 : .7))")
 r("{key:'goose', url: LOCAL", "{key:'dove', url: LOCAL ? 'paper_dove.glb' : '/_blob/c8b9e059f11509093db835bfb232d237'}, {key:'goose', url: LOCAL")
 r("worn:'', inBattle:false}", "worn:'', orders:0, soldiers:[], inBattle:false}"); r("keepsakes:[], worn:''}); showItems();", "keepsakes:[], worn:'', orders:0, soldiers:[]}); setGuards(); showItems();")
@@ -891,7 +891,7 @@ r("[-.95,-.3,0], 1, .7]]}};", """[-.95,-.3,0], 1, .7]]},
   cannon: {name:'Tin Cannon', type:'tin', role:'Slow and strong', special:'cork', hp:23, atk:7, def:4, spd:2, luck:3, up:{hp:3.8, atk:1.5, def:.8, spd:.4, luck:.3},
     rarity:'Uncommon', cost:{tin:3, wood:1}, xp:6, scale:1, cz:0, walk:.35, hitT:.15, top:.7, wheels:['CannonWheels'], shot:'CannonCork', shout:'Bang!',      // shot = the part that flies at its target
     drum:[['CannonCord', [0,-.66,-.75], [0,-.1,-1], 1, .12]]}};""")
-r("power:.8, first:true, sure:true, rest:3}};", "power:.8, first:true, sure:true, rest:3},\n  cork: {name:'Cork Shot', note:'A big shot from afar', power:1.5, shot:true, rest:3}};      // shot = fired from where it stands")
+r("power:1, first:true, sure:true, rest:3}};", "power:1, first:true, sure:true, rest:3},\n  cork: {name:'Cork Shot', note:'A big shot from afar', power:1.5, shot:true, rest:3}};      // shot = fired from where it stands")
 r("{key:'dove', url: LOCAL", "{key:'cannon', url: LOCAL ? 'tin_cannon.glb' : '/_blob/b6d5b303786a244d2546cb389bb93244'}, {key:'dove', url: LOCAL")
 r("face(a, Math.atan2(way.x, way.z)); walkF(a, true);\n    await slide(", "face(a, Math.atan2(way.x, way.z)); if (m.shot) await wait(.3); else { walkF(a, true);\n    await slide(")
 r("m.defToo ? .24 : .42); walkF(a, false);\n", "m.defToo ? .24 : .42); walkF(a, false); }\n")
@@ -969,7 +969,7 @@ r("f.rest[id] = Math.max(0, f.rest[id]-1); }", "f.rest[id] = Math.max(0, f.rest[
 r("  const s = SPECIES[f.species].special; if (!readyIn", "  if (f.down) return 'rebuild'; const s = SPECIES[f.species].special; if (!readyIn")
 r("this.cur !== this.acts.Defeat) this.fade('Idle')", "this.cur !== this.acts.Defeat && this.cur !== this.acts.Collapse) this.fade('Idle')")
 r("if (n === 'Attack' || n === 'Hit') this.move = 'Idle';", "if (n === 'Attack' || n === 'Hit' || n === 'Rebuild') this.move = 'Idle';")
-r("  for (const f of everyone()){ endRound(f); fillCard(f); }\n", "  for (const f of everyone()){ endRound(f); fillCard(f); }\n  for (const f of B.my) if (f.heap && !f.down && f.hp > 0) await rebuild(f);      // yours get up at the end of the round they had to sit out; theirs use their turn for it\n")
+r("  for (const f of everyone()){ endRound(f); fillCard(f); }\n", "  for (const f of everyone()){ endRound(f); fillCard(f); }\n  for (const f of [...B.my, ...B.foes]) if (f.heap && !f.down && f.hp > 0) await rebuild(f);      // back on its feet at the end of the round it had to sit out\n")
 r("async function useMove(a, t, id){\n", """async function rebuild(a){                                    // back in one piece, after a round of doing nothing else
   say(`${a.mine ? 'Your ' : ''}${a.name} puts itself back together.`); a.down = 0; a.heap = false; a.body.play('Rebuild'); Snd.play('build'); fillCard(a); await wait(1.3);
 }
@@ -1159,7 +1159,7 @@ r("dizzy:0, down:0, heap:false})", "dizzy:0, down:0, heap:false, went:false, aim
 r("const G_ = {level:1,", """// What the other side will do this round: {who, move, at}. Settled before you choose, so you can see it coming.
 // Any of theirs may step up and go for any of yours; toy owners look harder for a good target than wild toys do.
 function planRound(theirs, yours){
-  const up = theirs.filter(f => f.hp > 0), who = up.find(f => f.down) || likely(up, eagerness), focus = theirs.some(f => SPECIES[f.species].type === 'owner') ? 2 : 1;
+  const up = theirs.filter(f => f.hp > 0), fit = up.filter(f => !f.down), who = fit.length ? likely(fit, eagerness) : up[0], focus = theirs.some(f => SPECIES[f.species].type === 'owner') ? 2 : 1;
   const at = likely(yours.filter(f => f.hp > 0 && !f.down), f => appeal(who, f)**focus);
   for (const f of theirs) f.went = f === who;
   for (const f of yours) f.aimed = f === at;
@@ -1391,7 +1391,7 @@ r("mark.children[0].visible = !G_.parcel; mark.children[1].visible = G_.parcel; 
 r("function makeMark(letter, parcel){", "function makeMark(letter, parcel, mail){"); r("mark.add(letter, parcel);", "{ const c = new THREE.Box3().setFromObject(mail).getCenter(new THREE.Vector3()); mail.position.sub(c); const g = new THREE.Group(); g.add(mail); g.scale.setScalar(14); mark.add(letter, parcel, g); }      // the mail is the letter from Post's hat, made bigger")
 r("makeMark(kit.scene.getObjectByName('rat_letter').clone(), p.clone());", "makeMark(kit.scene.getObjectByName('rat_letter').clone(), p.clone(), kit.scene.getObjectByName('post_letter').clone());")
 # ---- the homes on the village's east road (homes.py): fetched one after the other once the game runs (doors.js); ids as below
-r("const loader = new GLTFLoader();", "const loader = homeLoader = new GLTFLoader(), fetch_ = loader.loadAsync.bind(loader);\n  loader.loadAsync = (...a) => fetch_(...a).then(shareTextures);");
+r("const loader = new GLTFLoader();", "const loader = homeLoader = new GLTFLoader(), fetch_ = loader.loadAsync.bind(loader);\n  loader.loadAsync = (...a) => fetch_(...a).then(shareTextures).then(smoothLoops);");
 r("function start(saved){\n", """// Many models carry the same wood. A picture's name ends in a mark of its bytes (light_web.py), and here each one goes to the graphics card once.
 const pictures = new Map();
 function shareTextures(g){
@@ -1400,6 +1400,20 @@ function shareTextures(g){
     const one = pictures.get(t.name); if (!one){ pictures.set(t.name, t.source); continue; }
     if (t.source !== one){ t.source.data?.close?.(); t.source = one; }
   } });
+  return g;
+}
+// Makes the looping clips loop without a hitch (same as smooth_loop.gd): their first picture came one frame after the start, so the start gets
+// the same picture as the end. The bounce of the body in a walk turned round very sharply, which shook at a run: it is rounded off.
+function smoothLoops(g){
+  const N = 24;
+  for (const c of g.animations) if (/^(Idle|Walk)(_loop)?$/.test(c.name)) for (const t of c.tracks){
+    const n = t.getValueSize(); if (t.times.length < 2) continue;
+    if (t.times[0] > .001){ t.times = Float32Array.from([0, ...t.times]); t.values = Float32Array.from([...t.values.slice(-n), ...t.values]); }
+    if (!c.name.startsWith('Walk') || !t.name.endsWith('.position')) continue;
+    const it = t.createInterpolant(); let at = Array.from({length:N}, (_, i) => [...it.evaluate(c.duration*i/N)]);
+    for (let k = 0; k < 2; k++) at = at.map((v, i) => v.map((x, q) => (at[(i+N-1)%N][q] + 2*x + at[(i+1)%N][q])/4));
+    t.times = Float32Array.from({length:N+1}, (_, i) => c.duration*i/N); t.values = Float32Array.from([...at, at[0]].flat());
+  }
   return g;
 }
 function start(saved){
@@ -1600,13 +1614,13 @@ r("chests:[], mail:'', mailDay:0, orders:0,", "chests:[], mail:'', mailDay:0, wo
 r("mail_day:G_.mailDay,", "mail_day:G_.mailDay, wound_day:G_.woundDay,"); r("G_.mailDay = d.mail_day|0;", "G_.mailDay = d.mail_day|0; G_.woundDay = d.wound_day|0;")
 r("TALK.label = 'Open chest';", "TALK.label = canWind(chestTo) ? 'Wind the clock' : 'Open chest';"); r(": chestTo ? 'Unlock' :", ": chestTo ? canWind(chestTo) ? 'Wind' : 'Unlock' :"); r("stepChests(real); }", "stepChests(real); stepClock(real); }")
 r("#toast.show{opacity:1}", "#toast.show{opacity:1;white-space:pre;text-align:center}")
-r("  swan: {name:'Clockwork Swan',", """  cog_soldier: {name:'Cog Soldier', type:'tin', role:'All-rounder', special:'broad_slash', hp:26, atk:7, def:5, spd:6, luck:4, charm:4, up:{hp:3.9, atk:1.5, def:1, spd:.9, luck:.4, charm:.2},      // made of cogs: strides, levels its needle to strike, and gets stuck for a moment now and then
+r("  swan: {name:'Clockwork Swan',", """  cog_soldier: {name:'Cog Soldier', type:'tin', role:'All-rounder', special:'broad_slash', hp:25, atk:7, def:5, spd:6, luck:4, charm:4, up:{hp:3.9, atk:1.5, def:1, spd:.9, luck:.4, charm:.2},      // made of cogs: strides, levels its needle to strike, and gets stuck for a moment now and then
     rarity:'Rare', cost:{tin:4, wood:1}, xp:6, scale:1.15, cz:0, walk:.45, hitT:.42, top:.9, key:'SoldierKey', keyAxis:[0,0,1], gears:{SoldierGear1:1, SoldierGear2:-1.4, SoldierGear3:1.8}, legs:['SoldierLeg_L','SoldierLeg_R'], blade:'SoldierArm_R', jams:true, shout:'Click-clack!'},
   watch_fairy: {name:'Pocket Watch Fairy', type:'glass', role:'Quick time-bender', special:'slow_time', hp:21, atk:7, def:3, spd:12, luck:7, charm:5, up:{hp:3.2, atk:1.4, def:.7, spd:1.7, luck:.7, charm:.2},      // a pocket watch with wings
     rarity:'Rare', cost:{glass:3, tin:2}, xp:6, scale:1.1, cz:0, walk:.5, hitT:.25, top:1.05, hover:.16, wings:['WatchWing_L','WatchWing_R'], gears:{WatchHour:-.12, WatchMinute:-1.4}, shout:"Time's up!", drum:[['WatchChain', [-.2,-1,.1], [.35,-1,-.15], 1, .6]]},
   swan: {name:'Clockwork Swan',""")
 r("{key:'swan', url: LOCAL", "{key:'cog_soldier', url: LOCAL ? 'cog_soldier.glb' : '/_blob/5b593b46b40084aceb53efced9690965'}, {key:'watch_fairy', url: LOCAL ? 'watch_fairy.glb' : '/_blob/51ae2544351072ccd3581dfcf2a4adcf'}, {key:'swan', url: LOCAL")
-r("  swan_song: {name:'Swan Song',", "  broad_slash: {name:'Broad Slash', note:'Hits two at once', power:.9, two:true, rest:3}, slow_time: {name:'Slow Time', note:'Slows them all down', power:.6, all:true, sure:true, slow:true, rest:3},      // two = also hits the one standing nearest to its target, slow = see SLOW\n  swan_song: {name:'Swan Song',")
+r("  swan_song: {name:'Swan Song',", "  broad_slash: {name:'Broad Slash', note:'Hits two at once', power:.8, two:true, rest:3}, slow_time: {name:'Slow Time', note:'Slows them all down', power:.6, all:true, sure:true, slow:true, rest:3},      // two = also hits the one standing nearest to its target, slow = see SLOW\n  swan_song: {name:'Swan Song',")
 r("const battleState = () => ({", "const SLOW = .35;      // added to your chance to dodge the next attack of someone slowed, and to the chance that the next hit on them is a big one\nconst battleState = () => ({late:0, open:0, ")
 r("Math.random() < dodgeChance(a.stats, t.stats))", "Math.random() < dodgeChance(a.stats, t.stats) + (a.late ? SLOW : 0))"); r("big = Math.random() < bigChance(a.stats),", "big = Math.random() < bigChance(a.stats) + (t.open ? SLOW : 0),")
 r("f.down = Math.max(0, f.down-1); }", "for (const k of ['down', 'late', 'open']) f[k] = Math.max(0, f[k]-1); }")
@@ -1750,3 +1764,9 @@ r("say(share ? 'The music box plays for your toys.' : tired.length === 1 ? `Your
 r("window.__game = {toyStats,", "window.__game = {foeToy, toyStats,")
 r('@gregg@', '10d86135a59d2c4cdca7bbc4d32a88df')
 _s.copy(r'C:\BlenderAndAI\assets\models\gregg.glb', V2+r'\gregg.glb'); _s.copy(r'C:\BlenderAndAI\assets\models\tin.glb', V2+r'\tin.glb')
+# ---- every path has its own levels, and so has every rat soldier (LEVELS and ORDERS in layout.py); only Marbles goes by yours
+r("const wildLevel = () => Math.max(1, G_.level - Math.floor(Math.random()*2));", "const levelLikeYours = () => Math.max(1, G_.level - Math.floor(Math.random()*2));      // for friends you can battle again and again\nconst wildLevel = path => { const [a, b] = VIL.levels[path]; return a + Math.floor(Math.random()*(b - a + 1)); };")
+r("function spawnWild(species, level = wildLevel(), party, path = 0){", "function spawnWild(species, level, party, path = 0){\n  level ??= wildLevel(path);")
+r("const g = duel.g, lv = wildLevel(),", "const g = duel.g, lv = VIL.orders.levels[g.i],"); r("const lv = wildLevel(), w = play.wild", "const lv = levelLikeYours(), w = play.wild")
+# ---- shadows that don't lag behind when he runs
+r("!(turn++ % (coarse ? 3 : Q.level ? 2 : 1));", "!(turn++ % (Q.level ? 2 : coarse && !(player.moving && player.stride > 1.2) ? 3 : 1));")      # his shadow would trail behind him at a run

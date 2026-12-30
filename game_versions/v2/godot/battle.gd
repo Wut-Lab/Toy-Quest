@@ -84,14 +84,20 @@ func _stock(path: int) -> void:
 		_spawn(Game.roll_wild(path), path)
 
 
-func _wild(species: String) -> Node3D:
+func _wild(species: String, lv: int) -> Node3D:
 	var w := Wild.new()
-	w.setup(species, maxi(1, Game.level - randi_range(0, 1)), self)
+	w.setup(species, lv, self)
 	return w
 
 
+## For friends you can battle again and again: as good as you are, or one level below.
+func level_like_yours() -> int:
+	return maxi(1, Game.level - randi_range(0, 1))
+
+
 func _spawn(species: String, path := 0) -> void:
-	var w := _wild(species)
+	var span: Array = Wild.Map.data.levels[path]      # every path has its own levels, see LEVELS in layout.py
+	var w := _wild(species, randi_range(int(span[0]), int(span[1])))
 	w.path = path
 	var p := Vector3.ZERO
 	for i in 300:
@@ -356,7 +362,7 @@ func _round() -> String:
 	for f in _everyone():
 		Game.end_round(f)
 		_fill(f, false)
-	for f in my_toys:                         # yours get up at the end of the round they had to sit out; theirs use their turn for it
+	for f in my_toys + foes:                  # back on its feet at the end of the round it had to sit out
 		if f.has("heap") and f.down == 0 and f.hp > 0.0:
 			await _rebuild(f)
 	if weapon.has("heal") and me.hp < me.stats.hp:

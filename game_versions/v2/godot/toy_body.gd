@@ -21,6 +21,7 @@ var _beat := 0.0
 var _pace := 1.0                      # how fast they swing when not attacking
 var _legs: Array[Node3D] = []         # left, right: they stride when it walks
 var _blade: Node3D                    # the arm with the weapon, held upright until it strikes
+const SmoothLoop := preload("res://smooth_loop.gd")
 var _jam := INF                       # seconds until its works get stuck for a moment; below zero = stuck
 var _wild := 0.0                      # eases from the idle swing to the full one
 
@@ -59,7 +60,7 @@ func setup(s: String) -> void:
 	if not found.is_empty() and found[0].has_animation("Idle"):
 		anim = found[0]
 		for n in ["Idle", "Walk"]:
-			anim.get_animation(n).loop_mode = Animation.LOOP_LINEAR
+			SmoothLoop.apply(anim.get_animation(n), n == "Walk")
 		anim.play("Idle")
 
 
