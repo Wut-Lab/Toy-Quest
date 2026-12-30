@@ -1,6 +1,6 @@
 # Makes a light copy of a .glb for the games: joins small parts that move together and trims detail nobody can see.
 # Names, bones, animations, materials and textures stay exactly as they are; the full-detail file is not touched.
-#   blender --background --factory-startup --python slim.py -- in.glb out.glb share [merge] [only=Mat1,Mat2] [skip=Mat3]
+#   blender --background --factory-startup --python slim.py -- in.glb out.glb share [merge] [only=Mat1,Mat2] [skip=Mat3] [small=picture:pixels]
 # share = part of the triangles to keep. merge = join parts (figures only). only/skip = materials to trim / leave alone.
 import bpy, json, struct, sys, os
 import numpy as np
@@ -9,6 +9,7 @@ a = sys.argv[sys.argv.index('--')+1:]
 SRC, OUT, SHARE = a[0], a[1], float(a[2]); MERGE = 'merge' in a
 opt = lambda k: next((x[len(k)+1:].split(',') for x in a if x.startswith(k+'=')), None)
 ONLY, SKIP = opt('only'), tuple(opt('skip') or ['NC2_Teeth', 'NC2_Gum', 'GAME_NC2_Teeth'])          # the teeth sit so close to the gums that trimming breaks them up
+SMALL = {k: int(v) for k, v in (x.split(':') for x in opt('small') or [])}
 KEEP = {'NC2_Hand_R', 'NC2_Birdhouse', 'NC2_HandTinsel', 'NC2_HandOrnaments'}          # parts the games look up by name
 raw = open(SRC, 'rb').read(); n = struct.unpack('<I', raw[12:16])[0]; J = json.loads(raw[20:20+n]); BIN = raw[28+n:]
 CT = {5120:np.int8, 5121:np.uint8, 5122:np.int16, 5123:np.uint16, 5125:np.uint32, 5126:np.float32}; NC = {'SCALAR':1, 'VEC2':2, 'VEC3':3, 'VEC4':4, 'MAT4':16}
@@ -21,6 +22,17 @@ def local(nd):
     x, y, z, w = nd.get('rotation', [0, 0, 0, 1]); M = np.eye(4)
     M[:3, :3] = np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]]) * np.array(nd.get('scale', [1, 1, 1]))
     M[:3, 3] = nd.get('translation', [0, 0, 0]); return M
+# ---- the same paint or the same shape stored more than once becomes one (Blender's exports carry a copy for every import)
+plainname = lambda s: s.rsplit('.', 1)[0] if s[-4:-3] == '.' and s[-3:].isdigit() else s
+def firsts(items, key):
+    seen = {}; return [seen.setdefault(key(x), i) for i, x in enumerate(items)]
+one = firsts(J.get('materials', []), lambda m: json.dumps({**m, 'name': plainname(m['name'])}, sort_keys=True))
+for m in J['meshes']:
+    for p in m['primitives']:
+        if 'material' in p: p['material'] = one[p['material']]
+one = firsts(J['meshes'], lambda m: tuple((p.get('material', -1), acc(p['indices']).tobytes() if 'indices' in p else b'', *(k.encode()+acc(v).tobytes() for k, v in sorted(p['attributes'].items()))) for p in m['primitives']))
+for x in J['nodes']:
+    if 'mesh' in x: x['mesh'] = one[x['mesh']]
 N = J['nodes']; par = {c: i for i, x in enumerate(N) for c in x.get('children', [])}
 def world(i): return (world(par[i]) if i in par else np.eye(4)) @ local(N[i])
 W = [world(i) for i in range(len(N))]
@@ -105,7 +117,10 @@ def add(x, typ, src=None, target=None, mm=False):
     if mm: A['min'] = x.min(0).tolist(); A['max'] = x.max(0).tolist()
     accs.append(A); return len(accs)-1
 for im in J.get('images', []):
-    v = J['bufferViews'][im['bufferView']]; o = v.get('byteOffset', 0); im['bufferView'] = view(BIN[o:o+v['byteLength']])
+    v = J['bufferViews'][im['bufferView']]; o = v.get('byteOffset', 0); b = BIN[o:o+v['byteLength']]
+    if im['name'] in SMALL and im['mimeType'] == 'image/jpeg':      # a picture nobody sees up close
+        f_ = os.path.join(bpy.app.tempdir, im['name']+'.jpg'); open(f_, 'wb').write(b); q = bpy.data.images.load(f_); w, h = q.size; q.scale(SMALL[im['name']], h*SMALL[im['name']]//w); q.save(filepath=f_, quality=85); b = open(f_, 'rb').read()
+    im['bufferView'] = view(b)
 old = {}
 def carry(i):
     if i not in old: x = acc(i); old[i] = add(x, J['accessors'][i]['type'], J['accessors'][i], mm=len(x) and x.shape[1] == 1)

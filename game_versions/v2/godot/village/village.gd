@@ -59,6 +59,7 @@ func _ready() -> void:
 		lamp.omni_attenuation = 1.4
 		lamp.shadow_enabled = l[1] > 3.0      # not the small ones on a wall
 		lamp.shadow_bias = 0.06
+		lamp.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID      # two pictures instead of six
 		lamp.distance_fade_enabled = true     # far lamps: no shadows, then no light
 		lamp.distance_fade_shadow = 14.0
 		lamp.distance_fade_begin = 45.0

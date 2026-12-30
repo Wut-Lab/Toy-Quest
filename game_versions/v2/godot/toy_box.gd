@@ -115,7 +115,7 @@ func _tile(i: int) -> Button:
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(pic)
 	for text in [Game.SPECIES[t.species].name, "Lv %d%s" % [t.level, "  ★" if Game.milestone_due(t) else ""]]:      # a star: a milestone waits
-		var l := Kit.label(text, 12)
+		var l := Kit.label(text, 12 if text.length() < 17 else 11)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.add_theme_color_override("font_color", Kit.IVORY if i == pick else Kit.GRAIN)
 		col.add_child(l)

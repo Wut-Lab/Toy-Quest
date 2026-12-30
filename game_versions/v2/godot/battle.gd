@@ -255,10 +255,22 @@ func _standing(side: Array) -> Array:
 	return side.filter(func(f): return f.hp > 0.0)
 
 
+## Whom a move aimed at one of them hits: that one, everybody, or also the one standing nearest to it.
+func _struck_by(id: String, at: Dictionary) -> Array[Dictionary]:
+	var m: Dictionary = Game.MOVES[id]
+	var out: Array[Dictionary] = []
+	if not m.has("power"):
+		return out
+	out.assign(_standing([me] + my_toys if at.mine else foes))
+	if not m.has("all"):
+		out.sort_custom(func(a, b): return a.at.distance_to(at.at) < b.at.distance_to(at.at))      # it is nearest to itself
+		out.assign(out.slice(0, 2 if m.has("two") else 1))
+	return out
+
+
 ## Which of yours their plan is aimed at.
 func _aimed_at() -> Array:
-	var m: Dictionary = Game.MOVES[plan.move]
-	return [] if not m.has("power") else _standing([me] + my_toys) if m.has("all") else [plan.at]
+	return _struck_by(plan.move, plan.at)
 
 
 ## Their plan in words.
@@ -269,7 +281,7 @@ func _forecast() -> String:
 		return "%s is about to put itself back together." % who
 	if m.has("guard"):
 		return "%s is about to brace itself." % who
-	return "%s is about to use %s on %s!" % [who, m.name, "all of you" if m.has("all") else "you" if plan.at == me else "your " + plan.at.name]
+	return "%s is about to use %s on %s!" % [who, m.name, "all of you" if m.has("all") else " and ".join(([me] + my_toys).filter(func(f): return f in _aimed_at()).map(func(f): return "you" if f == me else "your " + f.name))]
 
 
 ## Signs over the fighters: [[fighter, text, color], ...]. None = take them all down.
@@ -288,7 +300,8 @@ func _show_plan() -> void:
 	var m: Dictionary = Game.MOVES[plan.move]
 	var list := [[plan.who, ("★ " if m.has("rest") else "") + m.name + "\n▼", Color(1.0, 0.85, 0.4)]]
 	if m.has("power") and not m.has("all"):      # a move for everybody shows on the cards
-		list.append([plan.at, "Target", Color(1.0, 0.55, 0.45)])
+		for f in _aimed_at():
+			list.append([f, "Target", Color(1.0, 0.55, 0.45)])
 	_show_signs(list)
 
 
@@ -415,7 +428,7 @@ func _choose() -> Array:
 		else:
 			move = act
 			var m: Dictionary = Game.MOVES[move]
-			if _standing(foes).size() == 1 or m.has("all") or not m.has("power"):      # nothing to pick
+			if _standing(foes).size() <= (2 if m.has("two") else 1) or m.has("all") or not m.has("power"):      # nothing to pick
 				return [move, who, _standing(foes)[0]]
 			which = "targets"
 	return []
@@ -479,7 +492,7 @@ func _mend(n: String, f: Dictionary) -> void:
 	_set_hp(f, Game.use_up(n, f.hp, f.stats.hp))
 	message.text = "You use a %s on %s." % [n, "yourself" if f == me else "your " + f.name]
 	if before <= 0.0:                         # wound up again: nothing is left of what was wrong with it
-		f.merge({"charged": false, "guard": false, "dizzy": 0.0, "down": 0}, true)
+		f.merge({"charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0}, true)
 		f.body.play("Rebuild" if f.erase("heap") else "Idle")
 		_fill(f, false)
 		message.text = "Your %s is wound up and back on its feet!" % f.name
@@ -503,18 +516,17 @@ func _brace(who: Dictionary) -> void:
 ## A damaging move: step up, swing, land the hit (or hits), step back.
 func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> void:
 	var m: Dictionary = Game.MOVES[id]
-	var targets: Array[Dictionary] = [at]
-	var way: Vector3 = (at.at - who.at).normalized()
-	if m.has("all"):                          # done from where it stands
-		targets.assign((foes if who.mine else [me] + my_toys).filter(func(f): return f.hp > 0.0))
-	else:
+	var targets := _struck_by(id, at)
+	var goal: Vector3 = targets.reduce(func(sum, f): return sum + f.at, Vector3.ZERO) / targets.size()      # between them, if there are two
+	var way: Vector3 = (goal - who.at).normalized()
+	if not m.has("all"):                      # those are done from where it stands
 		_face(who, atan2(way.x, way.z))
 		if m.has("shot"):
 			await _pause(0.3)                # takes aim
 		else:
 			_walk(who, true)
 			var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-			tw.tween_property(who.node, "global_position", at.at - way * 0.95, 0.24 if m.has("def_too") else 0.42)
+			tw.tween_property(who.node, "global_position", goal - way * 0.95, 0.24 if m.has("def_too") else 0.42)
 			await tw.finished
 			_walk(who, false)
 	var dazed := {}
@@ -530,8 +542,12 @@ func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> 
 			if hit.dmg > 0 and m.has("dizzy") and t.hp > 0.0:
 				t.dizzy = m.dizzy
 				dazed = t
+			t.open = 0
+			if hit.dmg > 0 and m.has("slow") and t.hp > 0.0:
+				Game.slow(t)
 		await _pause(0.4)
 	who.charged = false
+	who.late = 0
 	who.dizzy = 0.0
 	if m.has("falls"):
 		who.heap = true
@@ -542,6 +558,12 @@ func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> 
 		Sound.play("dizzy")
 		_pop("Dizzy!", dazed.at + Vector3(0, dazed.top, 0), Color(0.75, 0.7, 1.0))
 		_fill(dazed, false)
+	if m.has("slow"):
+		await _pause(0.4)
+		Sound.play("dizzy")
+		for t in targets.filter(func(f): return f.late > 0):
+			_pop("Slowed!", t.at + Vector3(0, t.top, 0), Color(0.6, 0.85, 1.0))
+			_fill(t, false)
 	if m.has("heal"):
 		Sound.play("heal")
 		for f in (([me] + my_toys) if who.mine else foes).filter(func(f): return f.hp > 0.0 and f.hp < f.stats.hp):
@@ -879,6 +901,8 @@ func _fill(f: Dictionary, instant: bool) -> void:
 		tags.append("Braced" if f.guard else "Next hit +50%")
 	if f.dizzy > 0.0:
 		tags.append("Dizzy, may miss")
+	if f.late > 0 or f.open > 0:
+		tags.append("Slowed")
 	if f.has("heap"):
 		tags.append("In pieces")
 	if plan and _aimed_at().any(func(t): return is_same(t, f)):

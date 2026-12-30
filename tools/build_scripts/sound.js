@@ -7,7 +7,7 @@ function synth(ctx){                                     // plays into any audio
     const re = new Float32Array(33), im = new Float32Array(33); for (let k = 1; k < 33; k++) re[k] = 2/(k*Math.PI)*Math.sin(k*Math.PI*d);
     waves[w] = ctx.createPeriodicWave(re, im, {disableNormalization:true});
   }
-  const RATE = 32000, noise = {}, KINDS = {s:[900,7000,.05,1.1], h:[6000,14000,.014,.55], c:[500,2600,.022,.5], C:[350,2600,.042,1], t:[150,1100,.014,1.6], w:[900,3500,.05,.9]};
+  const RATE = 32000, noise = {}, KINDS = {s:[900,7000,.05,1.1], h:[6000,14000,.014,.55], c:[500,2600,.022,.5], C:[350,2600,.042,1], t:[150,1100,.014,1.6], w:[900,3500,.05,.9], i:[2300,4200,.010,1.5], o:[1300,2500,.014,1.7]};
   function drum(c){                                      // short bursts of filtered noise; the kick is a falling tone
     if (noise[c]) return noise[c];
     const [lo, hi, tau, v] = KINDS[c] || [0, 0, .16/6, 0], n = Math.floor(tau*6*RATE), buf = ctx.createBuffer(1, n, RATE), o = buf.getChannelData(0);
@@ -39,7 +39,7 @@ function synth(ctx){                                     // plays into any audio
     return {out, get bar(){ return bar; }, tick(until){
       if (next === null || next < ctx.currentTime - .02) next = ctx.currentTime + .06;       // just starting, or the page was held up
       for (; next < until; next += len, bar = (bar + 1) % S.bars) for (const p of parts) if (p.c) for (const [s, l, n] of p.c.notes[p.c.at[bar]]){
-        const t = next + when(s); if (p.c.w === 'drum') hit('kshcC'[n], t, 1, p.head); else tone(p.c.w, hz(n), hz(n), t, when(s + l) - when(s) - .01, 1, p.c, p.head, l >= 6 ? p.wobble : null);
+        const t = next + when(s); if (p.c.w === 'drum') hit('kshcCio'[n], t, 1, p.head); else tone(p.c.w, hz(n), hz(n), t, when(s + l) - when(s) - .01, 1, p.c, p.head, l >= 6 ? p.wobble : null);
       }
     }, stop(after){ setTimeout(() => { for (const p of parts) if (!p.c) p.stop(); out.disconnect(); }, after*1000); }};
   }

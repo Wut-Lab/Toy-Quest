@@ -23,6 +23,7 @@ N = 512
 h = .56+.17*noise(N, 62, 7)+.12*noise(N, 34, 3.2)+.07*noise(N, 12, 1.3)+.03*noise(N, 2.5, 1.2); h = np.clip(h-.5*np.clip(.42-h, 0, 1), 0, 1)      # long furrows and fibres
 c = ramp(h, [(.10, .075, .06), (.27, .21, .165), (.44, .37, .30), (.56, .50, .43)])*(1+.05*noise(N, 40, 40)[..., None]); lich = np.clip(noise(N, 18, 18)-1.5, 0, 1)[..., None]*.6
 save('bark_apple', c*(1-lich)+np.array([.50, .54, .42])*lich, True); save('bark_apple_n', normal(h, 5), True)
+g_ = c.mean(2, keepdims=True); save('bark_dead', (g_*.80+c*.20)*np.array([1.18, 1.14, 1.06])*(1-.5*lich)+np.array([.40, .44, .36])*lich*.5, True); save('bark_dead_n', normal(h, 6), True)      # the same, long dead and grey
 h = .56+.16*noise(N, 17, 10)+.12*noise(N, 8, 5)+.07*noise(N, 3, 2.2)+.04*noise(N, 1.2, 1); h = np.clip(h-.6*np.clip(.42-h, 0, 1), 0, 1)      # flaky scales
 save('bark_fir', ramp(h, [(.09, .06, .05), (.25, .17, .125), (.40, .29, .22), (.50, .40, .32)]), True); save('bark_fir_n', normal(h, 5), True)
 # ---- apple skin (U around, V up) and petal (V from centre to edge)
@@ -136,10 +137,22 @@ def dirt(n=512):                                          # worn earth, ragged s
     y, x = np.mgrid[-1:1:n*1j, -1:1:n*1j]; rr = np.hypot(x, y); al = np.clip((.80-rr+.10*noise(n, 40, 40)+.055*noise(n, 7, 7))/.20, 0, 1)*np.clip((.985-np.maximum(abs(x), abs(y)))/.05, 0, 1); save('dirt_patch', np.dstack([col, al])); print('TEX dirt')
 if 'ground' in sys.argv:
     ground(); tuft('grass_tuft', 3, 0); tuft('grass_flowers', 6, 5); cobble(); dirt(); os.remove(D+'\\_tmp.png'); os.remove(D+'\\_leaf.png'); print('ALLDONE'); os._exit(0)
+def oak():                                                 # the same twig with lobed leaves, going brown
+    global leaf; plain = leaf
+    def leaf(B, p, ang, L, W, col, teeth, roll, bend, z):
+        M = Matrix.Translation(p) @ Matrix.Rotation(ang-pi/2, 4, 'Z') @ Matrix.Rotation(roll, 4, 'Y'); rows, uvs = [], []; N_ = 72; u = random.random(); col = (col[0]*(1+.9*u*u), col[1], col[2]*(1-.3*u))
+        for i in range(N_+1):
+            t = i/N_; w = W/2*(max(0, sin(pi*min(1, t**1.25)))**.62*(.66+.34*cos(2*pi*(4.2*t**.9-.55)))+.012); r = []; q = []      # four round lobes on each side, widest above the middle
+            for s in (-1, -.66, -.33, 0, .33, .66, 1): k = w*s; y = L*(t+.07*abs(s)*sin(pi*t)); r.append(M @ Vector((k+bend*L*t*t, y, z+.12*abs(k)+.03*L*sin(pi*t)+.006*sin(t*19+s*2)*abs(s)))); q.append((.5+s*.5*min(1, w/(W/2)), t))
+            rows.append(r); uvs.append(q)
+        B.grid(rows, uvs, col)
+    twig('twig_oak', 11, 13, .37, .62, 0, (.170, .175, .045), (.13, .10, .07)); leaf = plain
+if 'oak' in sys.argv: oak(); os.remove(D+'\\_tmp.png'); os.remove(D+'\\_leaf.png'); print('ALLDONE'); os._exit(0)
 twig('twig_apple', 2, 17, .30, .56, .07, (.115, .235, .050), (.16, .11, .07))
 twig('twig_berry', 5, 25, .205, .54, .0, (.055, .150, .042), (.20, .09, .06))
 twig('twig_rose', 8, 21, .24, .60, .11, (.095, .215, .065), (.16, .17, .07))
 
+oak()
 def spray():                                              # flat fir branchlet with real needles
     random.seed(4); T, B = Buf(), Buf(); br = (.17, .10, .055)
     def needles(P, L, fresh):

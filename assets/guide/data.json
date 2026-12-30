@@ -286,6 +286,62 @@
     "charm": 0.2
    }
   },
+  "cog_soldier": {
+   "name": "Cog Soldier",
+   "type": "tin",
+   "role": "All-rounder",
+   "hp": 26,
+   "atk": 7,
+   "def": 5,
+   "spd": 6,
+   "luck": 4,
+   "charm": 4,
+   "rarity": "Rare",
+   "cost": {
+    "tin": 4,
+    "wood": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Click-clack!",
+   "special": "broad_slash",
+   "up": {
+    "hp": 3.9,
+    "atk": 1.5,
+    "def": 1.0,
+    "spd": 0.9,
+    "luck": 0.4,
+    "charm": 0.2
+   }
+  },
+  "watch_fairy": {
+   "name": "Pocket Watch Fairy",
+   "type": "glass",
+   "role": "Quick time-bender",
+   "hp": 21,
+   "atk": 7,
+   "def": 3,
+   "spd": 12,
+   "luck": 7,
+   "charm": 5,
+   "rarity": "Rare",
+   "cost": {
+    "glass": 3,
+    "tin": 2
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Time's up!",
+   "special": "slow_time",
+   "up": {
+    "hp": 3.2,
+    "atk": 1.4,
+    "def": 0.7,
+    "spd": 1.7,
+    "luck": 0.7,
+    "charm": 0.2
+   }
+  },
   "golem": {
    "name": "Block Golem",
    "type": "wood",
@@ -461,6 +517,22 @@
    "shot": true,
    "rest": 3
   },
+  "broad_slash": {
+   "name": "Broad Slash",
+   "note": "Hits two at once",
+   "power": 0.9,
+   "two": true,
+   "rest": 3
+  },
+  "slow_time": {
+   "name": "Slow Time",
+   "note": "Slows them all down",
+   "power": 0.6,
+   "all": true,
+   "sure": true,
+   "slow": true,
+   "rest": 3
+  },
   "swan_song": {
    "name": "Swan Song",
    "note": "Stronger the more it's hurt",
@@ -556,7 +628,7 @@
   "Spare Spring": {
    "wake": 0.25,
    "note": "gets a knocked-out toy up with 25% Health",
-   "from": "The treasure chest in the dark forest"
+   "from": "The two treasure chests in the dark forest"
   }
  },
  "materials": {

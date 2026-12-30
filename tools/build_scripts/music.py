@@ -55,15 +55,24 @@ T['battle'] = dict(bpm=168, swing=.5, form='I A A2 B A2 C B A A2 C', parts={
  'B': ('Bb C Dm Dm Bb C A A7', 'F5:2 D5:2 F5:2 Bb5:6 A5:2 F5:2 | G5:2 E5:2 G5:2 C6:6 Bb5:2 G5:2 | A5:3 F5:3 A5:2 D6:8 | A5:2 G5:2 F5:2 E5:2 D5:8 | F5:2 D5:2 F5:2 Bb5:6 A5:2 F5:2 | G5:2 E5:2 G5:2 C6:6 D6:2 C6:2 | C#6:3 A5:3 E5:2 A5:8 | E5:2 F5:2 E5:2 C#5:2 A4:4 C#5:4'),
  'C': ('Dm Dm Bb Bb Gm Gm A A7', 'D5:3 r:3 D5:2 F5:4 D5:4 | A4:3 r:3 A4:2 C5:4 A4:4 | D5:3 r:3 D5:2 F5:4 Bb5:4 | A5:8 F5:8 | G5:3 r:3 G5:2 Bb5:4 G5:4 | D5:3 r:3 D5:2 G5:4 Bb5:4 | A5:2 C#5:2 E5:2 A5:2 G5:2 E5:2 C#5:2 E5:2 | A5:4 A5:4 C#6:4 E6:4')})
 
+# the dark forest: slow and quiet, one beat a second, like a clock; now and then you hear it tick. D is nearly empty, B is a chime, and A begins like the path's tune
+T['forest'] = dict(bpm=60, swing=.5, form='D A B C A2 B', parts={
+ 'D': ('Dm Am7 Bbmaj7 F Gm7 Dm Bbmaj7 A7', 'r:16 | E5:8 r:8 | r:16 | C5:8 r:8 | r:16 | A4:8 F4:8 | r:16 | E4:8 C#5:8'),
+ 'A': ('Dm Bbmaj7 F Am7 Dm Gm7 Bbmaj7 A', 'D5:6 E5:2 F5:8 | A5:10 F5:6 | C5:12 r:4 | G5:6 E5:10 | D5:6 E5:2 F5:8 | D5:8 Bb4:8 | A4:4 D5:4 F5:8 | E5:12 r:4'),
+ 'A2': ('Dm Bbmaj7 F Am7 Dm Bbmaj7 Gm7 A7', 'D5:6 E5:2 F5:8 | A5:10 F5:6 | C5:12 r:4 | G5:6 E5:10 | F5:6 E5:2 D5:8 | A4:8 F5:8 | Bb4:4 D5:4 G5:8 | C#5:12 r:4'),
+ 'B': ('Dm Dm Bbmaj7 Bbmaj7 Gm7 Gm7 A A7', 'r:8 A5:4 D5:4 | r:8 A5:4 E5:4 | r:8 A5:4 F5:4 | r:8 D5:8 | r:8 G5:4 D5:4 | r:8 F5:4 Bb4:4 | r:8 E5:4 A4:4 | C#5:12 r:4'),
+ 'C': ('Fmaj7 C Dm7 Am7 Bbmaj7 F Gm7 A7', 'A4:6 C5:2 E5:8 | G5:12 E5:4 | F5:6 E5:2 D5:8 | C5:12 r:4 | D5:6 F5:2 A5:8 | G5:4 F5:4 C5:8 | Bb4:8 D5:8 | E5:8 C#5:8')})
+
 # ------------------------------------------------ who plays what: wave (p12, p25, p50 = pulses, tri), volume, attack, decay, sustain, release, low-pass, echo, vibrato
 def ch(w, v, a=.004, d=.12, s=.6, r=.05, lp=0, echo=0, vib=0): return dict(w=w, v=v, a=a, d=d, s=s, r=r, lp=lp, echo=echo, vib=vib)
 BAND = {
  'town': dict(lead=ch('p50', .17, .015, .25, .55, .10, 2400, .30, 5), second=ch('tri', .16, .02, .3, .6, .12), arp=ch('p25', .055, .004, .12, .25, .08, 1800, .2), bass=ch('tri', .34, .008, .3, .6, .08), drum=ch('drum', .30)),
  'station': dict(lead=ch('p25', .16, .006, .14, .55, .05, 4200, .2, 6), second=ch('p50', .07, .01, .15, .6, .06, 2600), arp=ch('p25', .055, .003, .06, .2, .03, 3000), bass=ch('tri', .36, .004, .14, .6, .04), drum=ch('drum', .36)),
  'path': dict(lead=ch('p25', .17, .005, .15, .62, .06, 5200, .22, 7), second=ch('p50', .08, .006, .15, .6, .06, 3200), arp=ch('p12', .06, .003, .07, .3, .03, 3600), bass=ch('tri', .38, .004, .15, .65, .04), drum=ch('drum', .40)),
- 'battle': dict(lead=ch('p25', .17, .003, .10, .65, .04, 6500, .16, 8), second=ch('p50', .085, .004, .10, .6, .04, 4000), arp=ch('p12', .055, .002, .05, .25, .02, 4200), bass=ch('p50', .15, .003, .08, .6, .03, 900), drum=ch('drum', .46))}
-GAIN = {'town': .80, 'station': .80, 'path': .68, 'battle': .85}                 # evens out how loud they are
-DRUMS = 'kshcC'                                      # kick, snare, hat, chuff and loud chuff of a steam engine; stored in place of a note
+ 'battle': dict(lead=ch('p25', .17, .003, .10, .65, .04, 6500, .16, 8), second=ch('p50', .085, .004, .10, .6, .04, 4000), arp=ch('p12', .055, .002, .05, .25, .02, 4200), bass=ch('p50', .15, .003, .08, .6, .03, 900), drum=ch('drum', .46)),
+ 'forest': dict(lead=ch('tri', .30, .03, .9, .55, .9, 3200, .34, 5), second=ch('tri', .12, .06, .8, .6, .9, 1800), arp=ch('tri', .11, .006, .35, .12, .8, 2600, .35), pad=ch('p50', .040, 1.1, 1.5, .8, 1.6, 620), bass=ch('tri', .32, .05, 1.5, .7, .9), drum=ch('drum', .30, echo=.22))}
+GAIN = {'town': .80, 'station': .80, 'path': .68, 'battle': .85, 'forest': .58}                 # evens out how loud they are
+DRUMS = 'kshcCio'                                    # kick, snare, hat, chuff and loud chuff of a steam engine, the tick and the tock of a clock; stored in place of a note
 def beat(text): return [(i, 1, DRUMS.index(c)) for row in text.split('/') for i, c in enumerate(row.replace(' ', '')) if c != '.']
 def backing(tune, part, bar, c, last):               # arp, bass and drums of one bar; c = its chords (one or two)
     arp, bass = [], []; at = lambda s: c[min(len(c)-1, s*len(c)//16)]
@@ -81,6 +90,10 @@ def backing(tune, part, bar, c, last):               # arp, bass and drums of on
         for s in ((0, 4, 8, 12) if soft else (0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15)): t = tones(at(s), 59); arp.append((s, 3 if soft else 1, t[(s//4) % 3]))
         bass = [(0, 7, root(0)), (8, 7, fifth(8))] if soft else [(0, 5, root(0)), (6, 2, root(6)), (8, 4, fifth(8)), (12, 3, root(12))]
         drum = beat('k.......k....... / ..h...h...h...h.') if soft else beat('k.....k.k....... / ....s.......s.ss / h.h.h.h.h.h.h.h.') if not last else beat('k.....k.k...k... / ....s...s.sss.ss')
+    elif tune == 'forest':
+        steps = (0, 6, 12) if part in 'BD' else (0, 2, 4, 6, 8, 10, 12, 14)
+        for i, s in enumerate(steps): t = tones(at(s), 64); arp.append((s, 2, (t+[t[0]+12])[(0, 2, 1, 3, 2, 1, 2, 1)[i]]))
+        bass = [(0, 15, root(0, 41))]; drum = beat('i...o...i...o...') if (part == 'B' and bar in (0, 1, 4, 5)) or (part == 'D' and bar in (2, 6)) else beat('........i...o...') if part == 'A' and last else []
     else:
         for s in range(16): t = tones(at(s), 62); arp.append((s, 1, (t+[t[0]+12, t[1]+12])[(0, 1, 2, 3)[s % 4]]))
         r_ = root(0, 38); bass = [(s, 2, r_+k) for s, k in zip(range(0, 16, 2), (0, 0, 12, 0, 10, 0, 7, 10 if chord(c[0])[1][1] == 3 else 12))]
@@ -96,8 +109,8 @@ for name, t in T.items():
         chords, m = t['parts'][part]; chords = [c.split(',') for c in chords.split()]; m = mel(m); assert len(chords) == 8
         base = part.rstrip('2')
         for b in range(8):
-            a, bs, dr = backing(name, base, b, chords[b], b == 7); ev['arp'].append(a); ev['bass'].append(bs); ev['drum'].append(dr); ev['lead'].append(m[b])
-            two = {'town': part in ('B', 'A2'), 'station': part in ('B', 'C'), 'path': part in ('A2', 'B', 'C2'), 'battle': part in ('A2', 'B', 'I')}[name]
+            a, bs, dr = backing(name, base, b, chords[b], b == 7); ev['arp'].append(a); ev['bass'].append(bs); ev['drum'].append(dr); ev['lead'].append(m[b]); 'pad' in ev and ev['pad'].append([(0, 15, n) for n in tones(chords[b][0], 55)])      # (a pad: the whole chord, swelling slowly)
+            two = {'town': part in ('B', 'A2'), 'station': part in ('B', 'C'), 'path': part in ('A2', 'B', 'C2'), 'battle': part in ('A2', 'B', 'I'), 'forest': part in ('A2', 'C')}[name]
             ev['second'].append(under(m[b], chords[b]) if two else [])
             for s, l, n in m[b]:
                 if s % 8 == 0 and l >= 4: r, q = chord(chords[b][min(len(chords[b])-1, s*len(chords[b])//16)]); strong += 1; clash += (n-r) % 12 not in q+(2, 9)
@@ -123,6 +136,7 @@ FX = {
  'win': run('p25', ['D5', 'E5', 'F#5', 'A5', 'F#5', 'A5'], .13, .15, .15)+run('p25', ['D6'], .1, .9, .15, .8)+run('p50', ['A4', 'C#5', 'D5', 'F#5', 'D5', 'F#5'], .13, .15, .08)+run('p50', ['F#5'], .1, .9, .08, .8)+run('tri', ['D3', 'A3', 'D3', 'A3', 'D3', 'A3'], .13, .15, .35)+run('tri', ['D3'], .1, .9, .35, .8),
  'lose': run('p25', ['A4', 'G4', 'F4', 'E4'], .24, .3, .13)+run('p25', ['D4'], .1, .8, .13, .98)+run('tri', ['D3', 'C3', 'Bb2', 'A2'], .24, .3, .35)+run('tri', ['D3'], .1, .8, .35, .98),
  'cannon': [['p50', 700, 120, 0, .07, .16], ['tri', 210, 38, .01, .38, .75], ['s', 0, .8], ['s', .06, .35]],
+ 'wind': [e for i in range(9) for e in (['p50', 1500, 1100, round(i*.17, 2), .018, .10], ['tri', 330, 200, round(i*.17+.05, 2), .05, .28])]+run('tri', ['D5', 'A4', 'B4', 'E4'], .34, 1.1, .42, 1.75)+run('p12', ['D6', 'A5', 'B5', 'E5'], .34, 1.1, .035, 1.75),      # ratchet, then a chime
  'flee': [['tri', 380+40*(i % 2), 250, i*.07, .04, .35] for i in range(9)],
  'whistle': [['p50', h*.97, h, t0, l, .045] for t0, l in ((0, .22), (.34, .95)) for h in (311.1, 370, 415.3, 493.9)]+[['w', 0, .1], ['w', .34, .12]]}
 json.dump({'songs': SONG, 'fx': FX}, open(OUT+r'\assets\music.json', 'w'), separators=(',', ':')); print('NOTES', os.path.getsize(OUT+r'\assets\music.json')//1024, 'KB')
@@ -139,11 +153,11 @@ def tone(w, f0, f1, dur, a, d, s, r, vib=0, sr=SR):
     e = np.minimum(t/a, 1)*(s+(1-s)*np.exp(-np.maximum(0, t-a)/d)); e *= np.where(t > dur, np.exp(-(t-dur)/(r/4)), 1); return tab[(ph*2048).astype(int) % 2048]*e
 def drum(c, sr=SR):                                  # filtered noise that dies away; the kick is a falling tone
     if c == 'k': t = np.arange(int(.16*sr))/sr; return np.sin(2*np.pi*(45*t+(150-45)*.035*(1-np.exp(-t/.035))))*np.exp(-t/.05)*1.3
-    lo, hi, tau, v = {'s': (900, 7000, .05, 1.1), 'h': (6000, 14000, .014, .55), 'c': (500, 2600, .022, .5), 'C': (350, 2600, .042, 1.0), 't': (150, 1100, .014, 1.6), 'w': (900, 3500, .05, .9)}[c]
+    lo, hi, tau, v = {'s': (900, 7000, .05, 1.1), 'h': (6000, 14000, .014, .55), 'c': (500, 2600, .022, .5), 'C': (350, 2600, .042, 1.0), 't': (150, 1100, .014, 1.6), 'w': (900, 3500, .05, .9), 'i': (2300, 4200, .010, 1.5), 'o': (1300, 2500, .014, 1.7)}[c]
     n = int(tau*6*sr); x = 7; a = b = 0; out = np.zeros(n); ka, kb = 1-math.exp(-2*math.pi*hi/sr), 1-math.exp(-2*math.pi*lo/sr)
     for i in range(n): x = (x*16807) % 2147483647; a += ka*(x/1073741823.5-1-a); b += kb*(a-b); out[i] = (a-b)*math.exp(-i/sr/tau)*v*min(1, i/(.012*sr) if c == 'w' else 1)
     return out
-DR = {c: drum(c) for c in 'kshcCtw'}
+DR = {c: drum(c) for c in 'kshcCtwio'}
 def when(song, step): q, s = divmod(step, 4); sw = song['swing']; return (q+(s/2*sw if s <= 2 else sw+(s-2)/2*(1-sw)))*60/song['bpm']
 def record(name):
     song = SONG[name]; bar = 240/song['bpm']; L = round(song['bars']*bar*SR); mix = np.zeros(L)

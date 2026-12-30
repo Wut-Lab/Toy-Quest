@@ -23,7 +23,10 @@ const HOMES = {Ours: {url: LOCAL ? 'ours_inside.glb' : '/_blob/@ours@'}, Pip: {u
   PostOffice: {url: LOCAL ? 'post_inside.glb' : '/_blob/@postin@'}, Tower: {url: LOCAL ? 'tower1_inside.glb' : '/_blob/@tower1@'}, Library: {url: LOCAL ? 'tower2_inside.glb' : '/_blob/@tower2@'}, Lookout: {url: LOCAL ? 'tower3_inside.glb' : '/_blob/@tower3@'}, Shop: {url: LOCAL ? 'shop_inside.glb' : '/_blob/@shopin@'}, ClockShop: {url: LOCAL ? 'clockshop_inside.glb' : '/_blob/@clockin@'}};
 const homeOf = k => HOMES[k].got ??= homeLoader.loadAsync(HOMES[k].url).then(g => { plainAll(g.scene); placeInside(g, VIL.rooms.find(q => q.home === k)); }, e => { HOMES[k].got = null; throw e; });
 let homeLoader;
-async function fetchHomes(){ for (const k in HOMES) await homeOf(k).catch(() => {}); }
+async function fetchHomes(){                             // phones only fetch the rooms behind the doors nearby: that saves data and memory
+  if (!coarse){ for (const k in HOMES) await homeOf(k).catch(() => {}); return; }
+  for (;; await new Promise(r => setTimeout(r, 1000))){ const p = player.root.position; for (const d of [...DOORS]){ const k = d.to ?? d.in; if (HOMES[k] && !HOMES[k].got && Math.hypot(d.x-p.x, d.z-p.z) < 25) await homeOf(k).catch(() => {}); } }
+}
 // light and sky follow whoever you are controlling
 const hemi = scene.children.find(o => o.isHemisphereLight), OUTDOORS = {sky: scene.background, fog: scene.fog.density, env: scene.environmentIntensity, sun: sun.color.clone(), sunI: sun.intensity, up: hemi.color.clone(), down: hemi.groundColor.clone(), hemiI: hemi.intensity};
 function surroundings(){

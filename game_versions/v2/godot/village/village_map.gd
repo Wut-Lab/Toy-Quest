@@ -10,7 +10,7 @@ static var boxes: Array = _all_boxes()   ## [centre x, centre z, half x, half z,
 ## All building pieces under one node: the village's, the station's, the post office's and the players' own house. The caller frees it.
 static func kit() -> Node:
 	var all: Node = load("res://village/village_kit.glb").instantiate()
-	for f in ["station_kit", "post_kit", "home_kit", "glow_shrooms"]:
+	for f in ["station_kit", "post_kit", "home_kit", "forest_kit"]:
 		var more: Node = load("res://village/%s.glb" % f).instantiate()
 		for c in more.get_children():
 			more.remove_child(c)

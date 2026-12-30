@@ -16,11 +16,17 @@
 - [x] Glowing mushrooms, boulders to go round, fallen trees
 - [x] Larger clearing: a hill with mossy boulders, a leaning tree and extra blue mushrooms
 - [x] Treasure chest at the foot of the hill, opened once: a Spare Spring and a Patch Kit
-- [x] A second chest behind the hill, with 5 gold and a purple mushroom next to it
+- [x] A second chest with a purple mushroom next to it, now at the foot of the great clock
 - [x] Spare Spring: gets a knocked-out toy up with 25% Health; no shop sells it
-- [ ] Where more Spare Springs come from (?)
-- [ ] Clocks lost among the trees, all stuck at ten past ten: half buried, overgrown, hanging from branches (?)
-- [ ] One huge old clock in the larger clearing (?)
+- [x] Where more Spare Springs come from: the great clock's chest
+- [x] Clocks lost among the trees, all stuck at ten past ten: half buried or hanging from branches; each way has its own kind
+- [x] The great clock, a sculpture in the clearing on the right, with a chest at its foot
+- [x] The great clock is a stone statue with a working clock face: it shows the player's own time
+- [x] Wind it once a day: the chest at its foot fills with a surprise (65% 5 gold or 3 scrap, 25% Patch Kit or Spare Spring, 10% a blueprint)
+- [x] Two toys that only come from there: Cog Soldier (tin, Rare) and Pocket Watch Fairy (glass, Rare)
+- [x] Traditional clocks with Roman numerals, sunk into mounds of earth
+- [x] Oaks and dead trees among the firs
+- [x] Rounder mushrooms
 - [x] Both ends stay as they are: Clock Repair's yard and the ledge above Ridge Line Road
 - [x] New toy 1: Clockwork Swan, tin, Uncommon. Hits hard, little Health and Defense; Swan Song grows stronger the more it's hurt
 - [x] A battle screen of its own for the forest
@@ -28,7 +34,7 @@
 - [x] Wind-up Rats (Common) and Tin Cannons (Uncommon) live here too; the first place to find the cannon's instructions
 - [x] Tin has a pet Tin Cannon in his shop: Avery
 - [ ] The two clock toys live nowhere else
-- [ ] Its own quiet, ticking tune (?)
+- [x] Its own moody, calm tune with a clock that ticks now and then (3:12, loops)
 - [ ] Nothing in the main story ever needs this place (first optional area)
 
 ## 3. Tin's quest

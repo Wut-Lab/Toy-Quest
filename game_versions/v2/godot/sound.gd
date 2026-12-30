@@ -4,9 +4,9 @@ extends Node
 ## when you come back. Battles always start theirs from the top. Options sets how loud the music and the sounds are.
 
 const SETTINGS := "user://sound.cfg"
-const SONGS: Array[String] = ["town", "station", "path", "battle"]
+const SONGS: Array[String] = ["town", "station", "path", "battle", "forest"]
 const FX: Array[String] = ["step", "step2", "jump", "land", "swing", "bonk", "talk", "click", "gold", "buy", "item", "level", "upgrade", "build", "door", "start",
-		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon"]
+		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon", "wind"]
 const MUSIC_LEVEL := 0.5
 const STEP := 0.47                    ## metres walked between two footsteps
 const STEP_GAP := 0.27                ## and at least this many seconds: running, only some of them are heard, or it rattles

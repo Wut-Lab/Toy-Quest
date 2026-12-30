@@ -19,6 +19,9 @@ var _arms: Array = []                 # parts that swing to a beat (drumsticks, 
 var _roll := 0.0                      # seconds of fast drumming left
 var _beat := 0.0
 var _pace := 1.0                      # how fast they swing when not attacking
+var _legs: Array[Node3D] = []         # left, right: they stride when it walks
+var _blade: Node3D                    # the arm with the weapon, held upright until it strikes
+var _jam := INF                       # seconds until its works get stuck for a moment; below zero = stuck
 var _wild := 0.0                      # eases from the idle swing to the full one
 
 
@@ -45,6 +48,12 @@ func setup(s: String) -> void:
 		_key = m.find_child(info.key, true, false)
 	for g in info.get("gears", {}):
 		_gears[m.find_child(g, true, false) as Node3D] = info.gears[g]
+	for l in info.get("legs", []):
+		_legs.append(m.find_child(l, true, false))
+	if info.has("blade"):
+		_blade = m.find_child(info.blade, true, false)
+	if info.has("jams"):
+		_jam = randf_range(1.5, 6.0)
 	for w in info.get("wheels", []):
 		_wheels.append(m.find_child(w, true, false))
 	if not found.is_empty() and found[0].has_animation("Idle"):
@@ -79,6 +88,13 @@ func play(what: String) -> void:
 		_tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	match what:
+		"Attack" when _blade:             # levels it, winds up, and sweeps right round
+			_jam = maxf(_jam, 2.0)
+			_tween.tween_property(_blade, "rotation:x", PI / 2, 0.22)
+			_tween.parallel().tween_property(pivot, "rotation:y", -1.0, 0.28)
+			_tween.tween_property(pivot, "rotation:y", 1.15, 0.2)
+			_tween.tween_property(pivot, "rotation:y", 0.0, 0.3).set_delay(0.12)
+			_tween.parallel().tween_property(_blade, "rotation:x", 0.0, 0.3).set_delay(0.12)
 		"Attack":                         # rear up, then slam down
 			_tween.tween_property(pivot, "rotation:x", -0.35, 0.12)
 			_tween.tween_property(pivot, "rotation:x", 0.12, 0.09)
@@ -93,6 +109,8 @@ func play(what: String) -> void:
 		_:
 			_tween.tween_property(pivot, "rotation", Vector3.ZERO, 0.15)
 			_tween.parallel().tween_property(pivot, "position", Vector3.ZERO, 0.15)
+			if _blade:
+				_tween.parallel().tween_property(_blade, "rotation:x", 0.0, 0.15)
 	if what in ["Attack", "Hit"]:
 		move = "Idle"
 
@@ -100,7 +118,18 @@ func play(what: String) -> void:
 func _process(delta: float) -> void:
 	if anim or move == "Defeat":
 		return
+	_jam -= delta
+	if _jam < 0.0:                        # stuck: it shudders on the spot, and then everything runs again
+		var busy := _tween and _tween.is_running()
+		if _jam < -0.55 or busy:
+			_jam = randf_range(3.5, 8.0)
+		if not busy:
+			var jerk := 0.0 if _jam > 0.0 else signf(sin(_jam * 95.0)) * 0.045
+			pivot.rotation = Vector3(jerk * 0.6, jerk, 0.0)
+		return
 	_t += delta * (11.0 if move == "Walk" else 3.0)
+	for i in _legs.size():
+		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, (1 - 2 * i) * 0.5 * sin(_t * 0.8) if move == "Walk" else 0.0, minf(1.0, delta * 14.0))
 	if _key:
 		_key.rotate_object_local(_key_axis, delta * (7.0 if move == "Walk" else 2.0))
 	for g in _gears:

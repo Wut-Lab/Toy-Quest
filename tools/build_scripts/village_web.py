@@ -1493,7 +1493,7 @@ function watchParcel(){
   if (here?.home === 'PostOffice' && here.node) fillBoard(here.node);
 """)
 # ---- the dark forest behind Clock Repair and on the ledge above Ridge Line Road: no doors, you just walk in and come out somewhere else; for now by way of a wood of its own (forest.py), a "room" without walls
-r("ClockShop: {url: LOCAL ? 'clockshop_inside.glb'", "DarkForest: {url: LOCAL ? 'forest_inside.glb' : '/_blob/bf473801cd73755efbf7e809bb172fed'}, ClockShop: {url: LOCAL ? 'clockshop_inside.glb'")
+r("ClockShop: {url: LOCAL ? 'clockshop_inside.glb'", "DarkForest: {url: LOCAL ? 'forest_inside.glb' : '/_blob/ff29cdc1581009277b23df681772255a'}, ClockShop: {url: LOCAL ? 'clockshop_inside.glb'")
 r("return new THREE.Vector3(d.x + x*c + z*s, d.climb ?", "return new THREE.Vector3(d.x + x*c + z*s, d.y ? d.y : d.climb ?"); r("g.position.set(d.x, 0, d.z); g.rotation.y = d.rot;", "g.position.set(d.x, d.y || 0, d.z); g.rotation.y = d.rot;")
 r("if (b.top === 6){", "if (b.top >= 6){"); r("if (b.top !== 6 && ey", "if (b.top < 6 && ey")
 r("scene.background = now ? srgb(.2,.13,.09) : o.sky;", "const dark = w?.light === 'dark'; scene.background = dark ? srgb(.05,.075,.11) : now ? srgb(.2,.13,.09) : o.sky;")
@@ -1548,7 +1548,7 @@ r("  doorTo || seatTo ? placeOver($('talk'), doorHead, doorTo ? 1.95 : 1.25, tru
 r("seatTo ? 'Sit' : 'Bonk';", "seatTo ? 'Sit' : chestTo ? 'Unlock' : 'Bonk';"); r("Sit:'Sit on the bench',", "Sit:'Sit on the bench', Unlock:'Open the treasure chest',")
 r("$('bBonk').textContent = doing;", "$('bBonk').textContent = doing === 'Unlock' ? 'Open' : doing;")
 r("updateCard(); updateTalk(); }", "updateCard(); updateTalk(); stepChests(real); }")
-# ---- the Clockwork Swan, who lives only in the dark forest, and a battle screen for that forest (at_forest in layout.py, glow_shrooms.py)
+# ---- the Clockwork Swan, who lives only in the dark forest, and a battle screen for that forest (at_forest in layout.py, forest_kit.py)
 r("  cannon: {name:'Tin Cannon',", """  swan: {name:'Clockwork Swan', type:'tin', role:'Fragile striker', special:'swan_song', hp:16, atk:10, def:2, spd:7, luck:5, up:{hp:2.7, atk:2, def:.5, spd:1, luck:.5},
     rarity:'Uncommon', cost:{tin:3, glass:1}, xp:6, scale:1.1, cz:0, walk:.45, hitT:.25, top:.95, key:'SwanKey', keyAxis:[0,1,0], wheels:['SwanCogs_Front','SwanCogs_Back'], gears:{SwanGear1:1, SwanGear2:-1.5, SwanGear3:-2}, shout:'Tick-tock!',      // gears = clockwork that shows: how fast each turns, and which way
     drum:[['SwanNeck', [0,1,.12], [0,.7,.72], 1, .12], ['SwanWing_L', [.25,.45,-.85], [.95,.75,-.35], 1, .14], ['SwanWing_R', [-.25,.45,-.85], [-.95,.75,-.35], 1, .14]]},
@@ -1561,7 +1561,7 @@ r("...VIL.trail3], offPath", "...VIL.trail3, ...VIL.trail4], offPath")
 r("const forToys = (x, z) => ", "const inForest = p => roomAt(p.x)?.light === 'dark';\nconst forToys = (x, z) => x > INDOORS ? offPath(x, z) < .7 : ")
 r("wide = path === 1 ? [2.6, 1] : [1, 2.6];", "wide = path === 1 ? [2.6, 1] : path === 3 ? [.3, .3] : [1, 2.6];"); r("the second path runs south, the others along x", "the second path runs south, the first and third along x"); r("if ((path === 2 || x > 29)", "if ((path >= 2 || x > 29)")
 r("  if (onRidgeRoad(player.root.position)) been[2]", "  if (inForest(player.root.position)) been[3] = true; else if (been[3]) stockPath(3);\n  if (onRidgeRoad(player.root.position)) been[2]")
-r("const SKATES = {url:", "const SHROOMS = {url: LOCAL ? 'glow_shrooms.glb' : '/_blob/6af5486d2d01d05c4753774ed7a1f358'};\nconst SKATES = {url:")
+r("const SKATES = {url:", "const SHROOMS = {url: LOCAL ? 'forest_kit.glb' : '/_blob/20480c94480371e320d47c7c9f919507'};\nconst SKATES = {url:")
 r("WAITING, HOME, SKATES]", "WAITING, HOME, SKATES, SHROOMS]"); r(" + 8 + CREATURES.length), loadSave()])", " + 8 + CREATURES.length), load(SHROOMS, CHARS.length + PICKUPS.length + MINIS.length + 9 + CREATURES.length), loadSave()])"); r("wait_, home_, skates]) => {", "wait_, home_, skates, shrooms]) => {")
 r("...house.scene.children]) kit.scene.add(c);", "...house.scene.children, ...shrooms.scene.children]) kit.scene.add(c);")
 r("g.from = a.from; g.name = a.name;", "g.from = a.from; g.name = a.name; g.glow = a.glow || [];")
@@ -1583,6 +1583,45 @@ r("class Guard {", """class Pet extends Mini {                                 /
 }
 class Guard {""")
 r("minis = VIL.npcs.map(n => {", "minis = VIL.npcs.map(n => { if (n.pet) return new Pet(null, {...n, line: n.name + ': ' + n.line});")
+# ---- the great clock's chest: a surprise that you can win again every day (chests.js, draw_prize in game_state.gd), and the two toys whose blueprints are only in there
+r("chests:[], mail:'', mailDay:0, orders:0,", "chests:[], mail:'', mailDay:0, woundDay:0, orders:0,"); r("chests:[], mail:'', mailDay:0, level:1", "chests:[], mail:'', mailDay:0, woundDay:0, level:1")
+r("mail_day:G_.mailDay,", "mail_day:G_.mailDay, wound_day:G_.woundDay,"); r("G_.mailDay = d.mail_day|0;", "G_.mailDay = d.mail_day|0; G_.woundDay = d.wound_day|0;")
+r("TALK.label = 'Open chest';", "TALK.label = canWind(chestTo) ? 'Wind the clock' : 'Open chest';"); r(": chestTo ? 'Unlock' :", ": chestTo ? canWind(chestTo) ? 'Wind' : 'Unlock' :"); r("stepChests(real); }", "stepChests(real); stepClock(real); }")
+r("#toast.show{opacity:1}", "#toast.show{opacity:1;white-space:pre;text-align:center}")
+r("  swan: {name:'Clockwork Swan',", """  cog_soldier: {name:'Cog Soldier', type:'tin', role:'All-rounder', special:'broad_slash', hp:26, atk:7, def:5, spd:6, luck:4, charm:4, up:{hp:3.9, atk:1.5, def:1, spd:.9, luck:.4, charm:.2},      // made of cogs: strides, levels its needle to strike, and gets stuck for a moment now and then
+    rarity:'Rare', cost:{tin:4, wood:1}, xp:6, scale:1.15, cz:0, walk:.45, hitT:.42, top:.9, key:'SoldierKey', keyAxis:[0,0,1], gears:{SoldierGear1:1, SoldierGear2:-1.4, SoldierGear3:1.8}, legs:['SoldierLeg_L','SoldierLeg_R'], blade:'SoldierArm_R', jams:true, shout:'Click-clack!'},
+  watch_fairy: {name:'Pocket Watch Fairy', type:'glass', role:'Quick time-bender', special:'slow_time', hp:21, atk:7, def:3, spd:12, luck:7, charm:5, up:{hp:3.2, atk:1.4, def:.7, spd:1.7, luck:.7, charm:.2},      // a pocket watch with wings
+    rarity:'Rare', cost:{glass:3, tin:2}, xp:6, scale:1.1, cz:0, walk:.5, hitT:.25, top:1.05, hover:.16, wings:['WatchWing_L','WatchWing_R'], gears:{WatchHour:-.12, WatchMinute:-1.4}, shout:"Time's up!", drum:[['WatchChain', [-.2,-1,.1], [.35,-1,-.15], 1, .6]]},
+  swan: {name:'Clockwork Swan',""")
+r("{key:'swan', url: LOCAL", "{key:'cog_soldier', url: LOCAL ? 'cog_soldier.glb' : '/_blob/5b593b46b40084aceb53efced9690965'}, {key:'watch_fairy', url: LOCAL ? 'watch_fairy.glb' : '/_blob/51ae2544351072ccd3581dfcf2a4adcf'}, {key:'swan', url: LOCAL")
+r("  swan_song: {name:'Swan Song',", "  broad_slash: {name:'Broad Slash', note:'Hits two at once', power:.9, two:true, rest:3}, slow_time: {name:'Slow Time', note:'Slows them all down', power:.6, all:true, sure:true, slow:true, rest:3},      // two = also hits the one standing nearest to its target, slow = see SLOW\n  swan_song: {name:'Swan Song',")
+r("const battleState = () => ({", "const SLOW = .35;      // added to your chance to dodge the next attack of someone slowed, and to the chance that the next hit on them is a big one\nconst battleState = () => ({late:0, open:0, ")
+r("Math.random() < dodgeChance(a.stats, t.stats))", "Math.random() < dodgeChance(a.stats, t.stats) + (a.late ? SLOW : 0))"); r("big = Math.random() < bigChance(a.stats),", "big = Math.random() < bigChance(a.stats) + (t.open ? SLOW : 0),")
+r("f.down = Math.max(0, f.down-1); }", "for (const k of ['down', 'late', 'open']) f[k] = Math.max(0, f[k]-1); }")
+r("const aimedAt = () => { const m = BATTLE_MOVES[B.plan.move]; return !m.power ? [] : m.all ? standing(team(true)) : [B.plan.at]; };", """const struckBy = (id, t) => {                                  // whom a move aimed at one of them hits: that one, everybody, or also the one standing nearest to it
+  const m = BATTLE_MOVES[id], up = standing(team(t.mine)); return !m.power ? [] : m.all ? up : up.sort((a, b) => a.at.distanceTo(t.at) - b.at.distanceTo(t.at)).slice(0, m.two ? 2 : 1);
+};
+const aimedAt = () => struckBy(B.plan.move, B.plan.at);""")
+r("${m.all ? 'all of you' : at === B.me ? 'you' : 'your ' + at.name}!`", "${m.all ? 'all of you' : team(true).filter(f => aimedAt().includes(f)).map(f => f === B.me ? 'you' : 'your ' + f.name).join(' and ')}!`"); r("const {who, move, at} = B.plan, m = BATTLE_MOVES[move]", "const {who, move} = B.plan, m = BATTLE_MOVES[move]", 2)
+r("if (m.power && !m.all) list.push([at, 'Target', '#ff8c73']);", "if (m.power && !m.all) for (const f of aimedAt()) list.push([f, 'Target', '#ff8c73']);")
+r("if (up.length === 1 || m.all || !m.power)", "if (up.length <= (m.two ? 2 : 1) || m.all || !m.power)")
+r("targets = m.all ? team(!a.mine).filter(f => f.hp > 0) : [t], way = t.at.clone().sub(a.at).normalize();", "targets = struckBy(id, t), goal = targets.reduce((s, f) => s.add(f.at), new THREE.Vector3()).divideScalar(targets.length), way = goal.clone().sub(a.at).normalize();      // goal: between them, if there are two")
+r("await slide(a.node, t.at.clone().addScaledVector(way, -.95),", "await slide(a.node, goal.clone().addScaledVector(way, -.95),")
+r("q.dizzy = m.dizzy; dazed = q; }\n", "q.dizzy = m.dizzy; dazed = q; }\n      q.open = 0; if (hit.dmg && m.slow && q.hp > 0) q.late = q.open = 2;      // until the end of the next round, or until it is used up\n")
+r("a.charged = false; a.dizzy = 0; if (m.falls)", "a.charged = false; a.dizzy = a.late = 0; if (m.falls)")
+r("  if (m.heal){ Snd.play('heal');\n", "  if (m.slow){ await wait(.4); Snd.play('dizzy'); for (const q of targets) if (q.late){ popText(q.at.x, q.top, q.at.z, 'Slowed!', '#99d9ff'); fillCard(q); } }\n  if (m.heal){ Snd.play('heal');\n")
+r("f.heap && 'In pieces', aim", "(f.late || f.open) && 'Slowed', f.heap && 'In pieces', aim")
+r("Hit:[[0,0],[.09,.3]", "Slash:[[0,0],[.28,-1],[.48,1.15],[.6,1.15],[.9,0]], Hit:[[0,0],[.09,.3]"); r("const MOVES = {Attack:", "const LEVEL = [[0,0],[.22,Math.PI/2],[.6,Math.PI/2],[.9,0]];      // the arm with the needle, in a slash\nconst MOVES = {Attack:")
+r("    if (src.animations.length){\n", "    this.legs = (info.legs || []).map(get); this.blade = info.blade && get(info.blade); this.jam = info.jams ? rnd(1.5, 6) : Infinity;      // jam: seconds until its works get stuck for a moment; below zero = stuck\n    if (src.animations.length){\n")
+r("if (this.mixer) this.fade(n); else {", "if (this.blade && n === 'Attack'){ this.act = 'Slash'; this.at = 0; this.jam = Math.max(this.jam, 2); } else if (this.mixer) this.fade(n); else {")
+r("p.rotation[this.act === 'Attack' ? 'x' : 'z'] = kf(MOVES[this.act], this.at); if (!down && this.at > .5) this.act = null; }", """p.rotation[this.act === 'Attack' ? 'x' : this.act === 'Slash' ? 'y' : 'z'] = kf(MOVES[this.act], this.at); if (!down && this.at > (this.act === 'Slash' ? .9 : .5)) this.act = null; }
+    if (this.blade) this.blade.rotation.x = this.act === 'Slash' ? kf(LEVEL, this.at) : 0;""")
+r("    this.t += dt*(walk ? 11 : 3); p.scale.y", """    this.jam -= dt; if (this.jam < 0){                       // stuck: it shudders on the spot, and then everything runs again
+      if (this.jam < -.55 || this.act) this.jam = rnd(3.5, 8); else { const j = Math.sign(Math.sin(this.jam*95))*.045; p.rotation.set(j*.6, j, 0); return; }
+    }
+    this.legs.forEach((l, i) => { l.rotation.x += ((walk ? (1-2*i)*.5*Math.sin(this.t*.8) : 0) - l.rotation.x)*Math.min(1, dt*14); });
+    this.t += dt*(walk ? 11 : 3); p.scale.y""")
+r("return [s.key, s.shot,", "return [s.key, s.shot, s.blade, ...(s.legs || []),")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re
@@ -1591,19 +1630,19 @@ for _f, _id in {'green':'78250dbd0b56268853f5b86601faa155', 'red':'c09c43f6fe03a
 import shutil as _s
 for _a, _b in {'green':'green', 'red':'red', 'blue':'blue', 'nutcracker_mini_green':'mini_green', 'nutcracker_mini_red':'mini_red', 'nutcracker_mini_blue':'mini_blue', 'nutcracker_mini_guide':'mini_guide', 'rat_soldier':'rat_soldier', 'teddy_drummer_game':'teddy_drummer', 'toy_train':'toy_train', 'glass_goose':'glass_goose', 'windup_fairy':'windup_fairy', 'village_kit':'village_kit'}.items():
     _s.copy(r'C:\BlenderAndAI\assets\models\slim'+'\\'+_a+'.glb', V2+'\\'+_b+'.glb')
-_s.copy(r'C:\BlenderAndAI\assets\models\home_kit.glb', V2+r'\home_kit.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\slim\home_kit.glb', V2+r'\home_kit.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\roller_skates.glb', V2+r'\roller_skates.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\keepsakes.glb', V2+r'\keepsakes.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\paper_dove.glb', V2+r'\paper_dove.glb')
-for _f in ('clockwork_swan', 'glow_shrooms'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_f+'.glb', V2+'\\'+_f+'.glb')
+for _f in ('clockwork_swan', 'slim\\forest_kit', 'cog_soldier', 'watch_fairy'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_f+'.glb', V2+'\\'+_f.split('\\')[-1]+'.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\tin_cannon.glb', V2+r'\tin_cannon.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\station_inside.glb', V2+r'\station_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\house_inside.glb', V2+r'\house_inside.glb')
-for _k in ('pip', 'maple', 'figgy', 'ours', 'post', 'tower1', 'tower2', 'tower3', 'shop', 'clockshop', 'forest'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
+for _k in ('pip', 'maple', 'figgy', 'ours', 'post', 'tower1', 'tower2', 'tower3', 'shop', 'clockshop', 'slim\\forest'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k.split('\\')[-1]+'_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\block_golem.glb', V2+r'\block_golem.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\friend.glb', V2+r'\friend.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\post_kit.glb', V2+r'\post_kit.glb')
-_s.copy(r'C:\BlenderAndAI\assets\models\station_kit.glb', V2+r'\station_kit.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\slim\station_kit.glb', V2+r'\station_kit.glb')
 # ---- quirks (see toyStats): rolled for a new toy; one from an older save gets its own now, once
 r("function addToy(species, level){ G_.toys.push({species, level, xp:0, hp:statsOf(species, level).hp});", "function addToy(species, level){ const t = {species, level, xp:0, quirk:rollQuirk(species)}; t.hp = ownStats(t).hp; G_.toys.push(t);")
 r("return {species:t.species, level, xp:t.xp|0, hp:statsOf(t.species, level).hp}; });", "const known = goodQuirk(t.quirk), o = {species:t.species, level, xp:t.xp|0, quirk:known ? t.quirk : rollQuirk(t.species)}; if (!known) newQuirks = true; o.hp = ownStats(o).hp; return o; });")

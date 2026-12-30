@@ -7,7 +7,9 @@ $jobs=@(
  @('web_full\green','.26 merge'), @('web_full\red','.26 merge'), @('web_full\blue','.26 merge'),
  @('nutcracker_mini_green','.38'), @('nutcracker_mini_red','.38'), @('nutcracker_mini_blue','.38'), @('nutcracker_mini_guide','.42'),
  @('rat_soldier','.45'), @('teddy_drummer_game','.42'), @('toy_train','.4'), @('glass_goose','.5'), @('windup_fairy','.5'),
- @('village_kit','.42 only=RealBerry,Bark_Fir,Bark_Apple,Kerb_A,Kerb_B,Kerb_C,Apple_Skin,Wood_Charcoal'))
+ @('village_kit','.42 only=RealBerry,Bark_Fir,Bark_Apple,Kerb_A,Kerb_B,Kerb_C,Apple_Skin,Wood_Charcoal'),
+ @('home_kit','.35'), @('station_kit','.5 small=ridge:2048'), @('forest_kit','.5 only=ShroomDot,Bark_Dead,Bark_Apple,CapTeal,CapViolet'),
+ @('forest_inside','.4 only=ShroomDot,CapTeal,CapViolet,GillTeal,GillViolet,Rock,StatueStone,OldBrass'))
 if($only){ $jobs=@($jobs | ?{ $only -contains (Split-Path $_[0] -Leaf) }) }
 New-Item -ItemType Directory -Force $s | Out-Null
 for($i=0;$i -lt $jobs.Count;$i+=5){
@@ -15,3 +17,6 @@ for($i=0;$i -lt $jobs.Count;$i+=5){
     Start-Process $b -ArgumentList "--background --factory-startup --python `"$here\slim.py`" -- `"$m\$($j[0]).glb`" `"$s\$n.glb`" $($j[1])" -PassThru -NoNewWindow -RedirectStandardOutput "$env:TEMP\slim_$n.txt" -RedirectStandardError "$env:TEMP\slime_$n.txt" }
   $run | Wait-Process }
 foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; $l=Select-String "$env:TEMP\slim_$n.txt" -Pattern '^SLIM'; if($l){$l.Line}else{"FAILED $n"; Get-Content "$env:TEMP\slime_$n.txt" -Tail 6} }
+# the scenery goes to the Godot game from here (patch_web.py fetches the web page's copies)
+$g='C:\BlenderAndAI\game_versions\v2\godot'
+foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; if($n -in 'home_kit','station_kit','forest_kit'){ Copy-Item "$s\$n.glb" "$g\village\$n.glb" } elseif($n -eq 'forest_inside'){ Copy-Item "$s\$n.glb" "$g\$n.glb" } }

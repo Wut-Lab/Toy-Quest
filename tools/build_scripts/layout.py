@@ -664,19 +664,27 @@ TOWNROOMS[-1:] = [TOWNROOMS[-1], room(4, 'Shop', 'shop_inside', 4.0, 3.3, [(0, -
     [(-1.5, 2.75, .7), (1.5, 2.75, .7)], None, {'Front': 'Shop'}),
   room(5, 'ClockShop', 'clockshop_inside', 4.2, 3.4, [(-2.35, -.30, 1.5, .32, 1.1), (-2.35, -.95, .65, .28, .48), (-2.45, -3.14, 1.55, .27, 1.8), (2.35, -3.10, 1.27, .28, 2.7), (3.74, -.15, .42, 1.27, 1.15), (2.95, -.15, .21, .21, .56), (3.25, 2.72, .70, .42, 1.7), (2.08, 3.22, .22, .15, 1.3), (-3.55, .72, .32, .32, 1.1)],      # counter, step, drawers, tall clocks, workbench, stool, spare dial and its hands, small table
     [(-2.35, 2.42, .35), (2.45, 2.42, .75)], (-3.70, 1.95, 90, 1), {'Front': 'ClockShop', 'Back': 'ClockShopBack'}),
-  {**room(6, 'DarkForest', 'forest_inside', FH, FH, [], [], None, {}), 'gates': {k: list(v) for k, v in FGATES.items()}, 'tall': 14, 'tune': 'path', 'light': 'dark'}]      # not a room but a wood, a place of its own (forest_shape.py, forest.py)
+  {**room(6, 'DarkForest', 'forest_inside', FH, FH, [], [], None, {}), 'gates': {k: list(v) for k, v in FGATES.items()}, 'tall': 14, 'tune': 'forest', 'light': 'dark'}]      # not a room but a wood, a place of its own (forest_shape.py, forest.py)
 FO = 1040+120*6; at_ = lambda x: FO+x; patches.append(['turf', FO, 0, 34, 34, 0, 2.3])
 for w_ in FWAYS:                                                                                  # its paths, trodden earth
     for (a_, b_), (c_, d_) in zip(w_, w_[1:]):
         n_ = max(1, round(hypot(c_-a_, d_-b_)/1.25))
         for i in range(n_): patches.append(['dirt', round(at_(a_+(c_-a_)*i/n_), 2), round(b_+(d_-b_)*i/n_, 2), 1.55, 1.45, round(.012+.003*(len(patches) % 5), 3), 0])
 rf = random.Random(6)
-for x, z in FWALL: add('tree_fir', at_(x), z, rf.uniform(0, 360), rf.uniform(.95, 1.3)); box(at_(x), z, 1.3, 1.3, 8)      # (8 = the camera stays out of them too)
-for x, z in FTREES: add('tree_fir', at_(x), z, rf.uniform(0, 360), rf.uniform(1.15, 1.75))
+KIND_ = ('tree_fir', 'tree_oak', 'tree_dead')
+for (x, z), k in zip(FWALL, FWALLK): add(KIND_[k], at_(x), z, rf.uniform(0, 360), rf.uniform(.95, 1.3)); box(at_(x), z, 1.3, 1.3, 8)      # (8 = the camera stays out of them too)
+for (x, z), k in zip(FTREES, FTREESK): add(KIND_[k], at_(x), z, rf.uniform(0, 360), rf.uniform(1.15, 1.75) if k == 0 else rf.uniform(1.0, 1.35))
+for x, z, k in FSTAND: add(KIND_[k], at_(x), z, rf.uniform(0, 360), rf.uniform(.85, 1.1), 1, round(fhill(x, z), 3)); box(at_(x), z, .32, .32, 5)
 for x, z, s, turn, sx, k in FROCKS: fmossy(x, z) or add(k, at_(x), z, turn, s, sx); box(at_(x), z, .72*s*sx, .66*s, round(1.05*s+fhill(x, z), 2))      # (the mossy ones are in forest_inside.glb)
 for x, z, turn, *_ in FCHESTS.values(): c_, s_ = abs(cos(radians(turn))), abs(sin(radians(turn))); box(at_(x), z, .47*c_+.30*s_, .47*s_+.30*c_, .62)
-# treasure chests, opened once each: what they hold (names in CONSUMABLES) and how much gold. In the room's model they are called Chest + id: Lid turns about its hinge, Loot0, Loot1... rise out of it (gold last)
-chests = [{'id': k, 'home': 'DarkForest', 'x': at_(x), 'z': z, 'rot': turn, 'holds': holds_, 'gold': gold_} for k, (x, z, turn, holds_, gold_) in FCHESTS.items()]
+for _, k, x, z, turn, s, back, side, deep, solid in FCLOCKS:                                       # the lost clocks (forest_clocks.py), with grass round them
+    if solid: a_, b_, p, q, h = solid; box(at_(x+a_), z+b_, p, q, h)
+    if solid:
+        for i in range(7): a_ = i*.9+rf.uniform(-.3, .3); add('grass_tuft', at_(x+solid[0]+cos(a_)*(solid[2]+.12)), z+solid[1]+sin(a_)*(solid[3]+.12), rf.uniform(0, 360), rf.uniform(.55, .85), 1, round(fhill(x, z), 3))
+box(at_(FGREAT[0]), FGREAT[1], 1.12, 1.25, 4.4)                                                      # the great clock
+# treasure chests, opened once each: what they hold (names in CONSUMABLES) and how much gold. In the room's model they are called Chest + id: Lid turns about its hinge, Loot0, Loot1... rise out of it (gold last).
+# 'wind' = where the great clock is: this chest holds one of the things in the list, and winding the clock fills it again, once a day
+chests = [{'id': k, 'home': 'DarkForest', 'x': at_(x), 'z': z, 'rot': turn, 'holds': holds_, 'gold': gold_, **({'wind': [round(at_(FGREAT[0]), 2), FGREAT[1], FGREAT[2]]} if k == 'GreatClock' else {})} for k, (x, z, turn, holds_, gold_) in FCHESTS.items()]
 hills = [[at_(FHILL[0]), *FHILL[1:], 2.3]]                                                        # round, low hills of turf: x, z, radius, height, metres per tile. You can walk over them
 x, z, turn, l, w = FLEAN; c_, s_ = cos(radians(turn)), sin(radians(turn))
 for i in range(5): u = .25+.55*i; box(at_(x+u*c_), z+u*s_, .28*abs(c_)+w*abs(s_), .28*abs(s_)+w*abs(c_), round(.8+.42*i, 2))      # its lower part; the rest lies above the boulders
@@ -733,6 +741,7 @@ def at_forest(rnd):                                        # the dark forest beh
     for i in range(13): add('tree_fir', -10.5+i*1.75+rnd.uniform(-.3, .3), -4.9-(i % 2)*1.5, rnd.uniform(0, 360), rnd.uniform(1.15, 1.6))
     for x, z in ((8.6, -2.6), (10.2, -.6), (11.2, 1.6), (-10.4, -2.4)): add('tree_fir', x, z, rnd.uniform(0, 360), 1.3)
     for x, z, s, k in ((-3.6, -3.6, 1.2, 'rock_round'), (-4.9, -3.2, .6, 'rock_tall'), (4.7, -3.7, 1.35, 'rock_tall'), (.6, -4.0, .7, 'rock_round')): add(k, x, z, rnd.uniform(0, 360), s)
+    add('tree_oak', -6.0, -4.6, 40, 1.0); add('tree_dead', 4.1, -3.6, 200, .95)
     for x, z, s, k in ((-2.35, -2.75, 1.5, 'teal'), (1.75, -3.1, 1.7, 'violet'), (6.0, -2.7, 1.6, 'teal')): add('glow_shroom_'+k, x, z, rnd.uniform(0, 360), s)
     tufts(rnd, 40, (-4.4, -1.9))
 arenas = []; TURF = ['turf', 0, 0, 80, 80, 0, 2.3]

@@ -151,5 +151,11 @@ r("    // fresh orbs and a zero tally every time the game is opened (nothing abo
     if (!Save.ok) toast("Couldn't reach your save, so progress won't be kept this time");''')
 r('get xp(){ return xp; }, updateOrbs,', 'state: G_, Save, SPECIES, get wilds(){ return wilds; }, get B(){ return B; }, startBattle, spawnWild, press, addToy, addXP, toggleParty, toggleBox, toggleBench, takeLoot, build, trade, salvageSheet, takeApart, startOver, rollHit, battleState, BATTLE_MOVES, readyIn, actions, statsOf, dodgeChance, bigChance, set speed(v){ speed = v; }, updateOrbs,')
 exec(open(r'C:\BlenderAndAI\tools\build_scripts\village_web.py', encoding='utf-8-sig').read())      # the village replaces the grid room
+# ---- the models: packed tightly, and on the private page each one is an uploaded file (web_assets.json: name -> [its id, the bytes that were uploaded])
+import re, sys, json, hashlib; sys.path.insert(0, r'C:\BlenderAndAI\tools\build_scripts'); import light_web
+light_web.light_all(V2); _up = json.load(open(r'C:\BlenderAndAI\tools\build_scripts\web_assets.json'))
+for _f, (_id, _sha) in _up.items():
+    t, _n = re.subn(r"('"+re.escape(_f)+r"' *: *'/_blob/)[0-9a-f]+'", r"\g<1>"+_id+"'", t); assert _n, _f
+    if hashlib.sha256(open(V2+'\\'+_f, 'rb').read()).hexdigest() != _sha: print('changed since it was uploaded:', _f)
 open(V2+r'\index.html', 'w', encoding='utf-8', newline='\n').write(t); print('ok', len(t))
 lj = r'C:\BlenderAndAI\.claude\launch.json'; s = open(lj, encoding='utf-8').read(); s = s.replace('v1\\\\web', 'v2\\\\web'); open(lj, 'w', encoding='utf-8').write(s)

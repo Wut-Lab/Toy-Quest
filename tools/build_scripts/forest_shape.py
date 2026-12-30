@@ -54,6 +54,24 @@ FROCKS += _h([(-.85, -.35, 1.55, 70, 1.05, 'rock_tall'), (-.40, -1.55, 1.25, 15,
 FLEAN = (*_h([(.15, 4.0)])[0], 255, 6.2, .32)              # the leaning tree: x and z of its foot, which way it leans (0 = along x), length, thickness
 FITEM = _h([(.45, -.15)])[0]                               # the open spot between the boulders, facing the path: something will lie here
 FSHROOMS += _h([(1.15, -1.45, 10, 1.3, 0), (1.25, .95, 80, 1.1, 0), (-2.05, 1.75, 200, 1.6, 0), (-2.1, -1.7, 130, 1.4, 0), (1.35, 3.35, 300, 1.5, 0), (3.0, -2.7, 50, 1.7, 0)])
-# treasure chests at the foot of the hill: x, z, which way it faces, what it holds (names in CONSUMABLES) and how much gold. One beside the path, one hidden behind the boulders
-FCHESTS = {'Clearing': (*_h([(2.75, -1.35)])[0], 65, ['Spare Spring', 'Patch Kit'], 0), 'BehindHill': (*_h([(-3.9, -.9)])[0], 155, [], 5)}      # (it faces the open end, so that no boulder stands between you and the camera)
-FSHROOMS += _h([(-4.5, -1.75, 20, 1.5, 1)])                # a violet one gives the hidden chest away
+# the great clock, a sculpture in the clearing on the right: x, z and which way it faces
+FROCKS = [q for q in FROCKS if q[:2] != (13.4, 9.1)]       # (it stands where this little one was; the mushrooms above still keep away from it)
+FGREAT = (12.35, 8.5, 270)
+# treasure chests: x, z, which way it faces, what it holds (names in CONSUMABLES) and how much gold. One at the foot of the hill, beside the path; one at the foot of the great clock, which fills up again when you wind the clock
+PRIZES = ['gold', 'plush', 'glass', 'tin', 'wood', 'paper', 'Patch Kit', 'Spare Spring', 'sheet']      # what can be in the great clock's chest: a different thing every day (Game.draw_prize)
+FCHESTS = {'Clearing': (*_h([(2.75, -1.35)])[0], 65, ['Spare Spring', 'Patch Kit'], 0), 'GreatClock': (10.30, 8.5, 270, PRIZES, 0)}
+FSHROOMS += [(10.75, 9.75, 20, 1.4, 1), (11.9, 6.3, 80, 1.7, 0)]                    # a violet one next to the gold, and one to light the great clock's other side
+# lost clocks: part of the wood, kind (forest_clocks.py), x, z, which way its face looks, size, leaning back, leaning sideways, how deep it is in the ground (above it: it hangs from a branch),
+# and what is solid of it: x, z from there, half sizes, height. Each way has a kind of its own, so that you know where you are
+FCLOCKS = [('In', 'alarm_red', -1.55, 12.7, 25, 1.0, 24, 18, .27, (0, 0, .40, .26, .75)), ('In', 'alarm_brass', 1.5, 9.5, -30, .9, 34, -28, .22, (0, 0, .36, .26, .65)),
+           ('Left', 'cuckoo_dark', -3.3, 5.95, 55, 1.05, 22, 15, .24, (0, 0, .34, .34, .8)), ('Left', 'cuckoo_light', -8.4, 7.75, 115, 1.0, 38, -20, .16, (0, 0, .34, .34, .7)), ('Left', 'cuckoo_hung', -5.0, 9.0, 120, .95, 0, 5, -2.15, None),
+           ('Left', 'mantel_red', -18.6, 4.5, 150, 1.1, 20, 18, .07, (0, 0, .52, .36, .7)),
+           ('Ahead', 'longcase_red', -1.15, 2.9, 12, .95, 8, 12, .55, (0, 0, .36, .28, 2)), ('Ahead', 'longcase_nut', 1.2, -5.1, 6, .92, 82, 4, -.02, (.1, -1.2, .34, 1.25, .45)), ('Ahead', 'regulator', -1.25, -1.5, 14, 1.1, 0, -4, -1.95, None),
+           ('Right', 'station', 4.3, 5.95, 300, 1.0, 16, 8, .60, (0, 0, .28, .64, .85)), ('Right', 'cog', 6.4, 10.0, 235, 1.0, 24, 0, .46, (0, 0, .34, .48, .6)), ('Right', 'school', 8.3, 6.1, 305, 1.1, 34, 18, .34, (0, 0, .40, .42, .7)),
+           ('Out', 'carriage', -2.75, -11.2, 35, 1.15, 16, -18, .15, (0, 0, .30, .28, .85)), ('Out', 'mantel_nut', 3.4, -14.7, -10, 1.2, 26, 13, .06, (0, 0, .58, .34, .7))]
+# other trees among the firs: 0 fir, 1 oak, 2 dead. Some in the wall along the paths and in the wood behind it, and a few that stand by themselves at the edges of the open ground
+_r = random.Random(57); _kind = lambda oak, dead: (lambda v: 1 if v < oak else 2 if v < oak+dead else 0)(_r.random())
+FWALLK = [_kind(.20, .13) for _ in FWALL]; FTREESK = [_kind(.12, .05) for _ in FTREES]; FSTAND = []
+for _ in range(60000):
+    x, z = _r.uniform(-FH, FH), _r.uniform(-FH, FH)
+    if len(FSTAND) < 8 and .15 < fedge(x, z) < .9 and fway(x, z) > 1.9 and _at(x, z, 7.0, FSTAND) and _free(x, z, 1.5) and _at(x, z, 1.1, FSHROOMS) and _at(x, z, 1.5, [(q[2], q[3]) for q in FCLOCKS]) and _at(x, z, 2.2, list(FCHESTS.values())) and hypot(x-FGREAT[0], z-FGREAT[1]) > 2.6 and all(hypot(x-q[0], z-q[1]) > 3.4 for q in FGATES.values()): FSTAND.append((x, z, 2 if len(FSTAND) % 3 else 1))

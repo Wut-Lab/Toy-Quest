@@ -1,4 +1,4 @@
-# The dark forest behind Clock Repair (where everything is: forest_shape.py): its glowing mushrooms, the fallen trees and the two ways out. The trees and boulders come from the village's own pieces.
+# The dark forest behind Clock Repair (where everything is: forest_shape.py): its glowing mushrooms, the fallen trees, the lost clocks (forest_clocks.py, run that first) and the two ways out. The trees and boulders come from the village's own pieces.
 # blender -b --factory-startup --python forest.py      -> assets\models\forest_inside.glb and a picture       (origin = its middle, on the ground)
 import sys, os
 BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'
@@ -14,10 +14,12 @@ def lit(name, col, glow, k):
     m = mat(name, col, 0, .5); b = next(q for q in m.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'); b.inputs['Emission Color'].default_value = (*glow, 1); b.inputs['Emission Strength'].default_value = k; return m
 CAPS = [lit('CapTeal', (.05, .30, .30), (.06, .75, .70), .75), lit('CapViolet', (.20, .08, .34), (.42, .16, .95), .8)]; GILLS = [lit('GillTeal', (.35, .75, .70), (.25, 1.0, .85), 1.9), lit('GillViolet', (.6, .4, .8), (.70, .40, 1.0), 1.9)]
 STEM = lit('ShroomStem', (.62, .66, .60), (.20, .42, .40), .35); DOT = lit('ShroomDot', (.8, .95, .9), (.55, 1.0, .90), 2.2)
+few = lathe                                                # (the village's pieces have fewer corners)
 def shroom(h, r, k, lean, turn):                           # a bent stem, a cap that glows from below, and a few pale dots
-    top = Vector((sin(lean)*h*.35, 0, h)); st = pipe([(0, 0, -.03), (sin(lean)*h*.06, 0, h*.45), tuple(top)], r*.17+.008, STEM, 8)
+    global lathe; top = Vector((sin(lean)*h*.35, 0, h)); st = pipe([(0, 0, -.03), (sin(lean)*h*.06, 0, h*.45), tuple(top)], r*.17+.008, STEM, 8)
+    lathe = _lathe                                         # the caps are really round: you see them from close by
     cap = [turned([(1e-4, r*.62), (r*.42, r*.54), (r*.78, r*.31), (r*.97, r*.05), (r, -.02*r), (r*.93, -.06*r)], CAPS[k], (0, 0, 0), 'Z', 18), turned([(r*.93, -.06*r), (r*.55, .02*r), (r*.16, .05*r)], GILLS[k], (0, 0, 0), 'Z', 18)]
-    cap += [sphere((r*.62*cos(a)*f, r*.62*sin(a)*f, r*(.60-.36*f*f)), r*s, DOT, .5, 6) for a, f, s in ((.3, .9, .09), (2.2, .75, .11), (3.9, 1.0, .08), (5.2, .55, .10))]
+    lathe = few; cap += [sphere((r*.62*cos(a)*f, r*.62*sin(a)*f, r*(.60-.36*f*f)), r*s, DOT, .5, 6) for a, f, s in ((.3, .9, .09), (2.2, .75, .11), (3.9, 1.0, .08), (5.2, .55, .10))]
     M = T3(tuple(top)) @ Matrix.Rotation(lean, 4, 'Y'); [q.data.transform(q.matrix_basis) or setattr(q, 'matrix_basis', Matrix()) for q in [st]+cap]; [q.data.transform(M) for q in cap]; [q.data.transform(RZ(turn)) for q in [st]+cap]; return [st]+cap
 r = random.Random(12); g = []
 for x, z, turn, s, k in FSHROOMS:
@@ -117,17 +119,43 @@ for i, k in enumerate(('spare_spring', 'patch_kit')):
     old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=OUT+'\\assets\\models\\'+k+'.glb'); new = [q for q in bpy.data.objects if q not in old]; bpy.context.view_layer.update(); ms = [q for q in new if q.type == 'MESH']
     for q in ms: M = q.matrix_world.copy(); q.parent = None; q.matrix_basis = Matrix(); q.data.transform(M)
     q = join('ClearingLoot%d' % i, ms); v = [p.co for p in q.data.vertices]; mid = [(min(p[a] for p in v)+max(p[a] for p in v))/2 for a in range(3)]; q.data.transform(T3((-mid[0], -mid[1], -mid[2]))); q.parent = CH; q.matrix_local = T3((-.21+.42*i, 0, .42))
-CH2 = chest_at('BehindHill')                                # the same chest again, with a little stack of gold coins in it
-for q, n in ((body, 'Body'), (lid, 'Lid')): d = q.copy(); S.collection.objects.link(d); d.name = 'BehindHill'+n; d.parent = CH2; d.matrix_local = q.matrix_local
+CH2 = chest_at('GreatClock')                                # the same chest again. What may come out of it, one model each, in the order of PRIZES: the games show the ones you get
+for q, n in ((body, 'Body'), (lid, 'Lid')): d = q.copy(); S.collection.objects.link(d); d.name = 'GreatClock'+n; d.parent = CH2; d.matrix_local = q.matrix_local
+def prize(i, obs): q = own('GreatClockLoot%d' % i, obs, CH2); q.matrix_local = T3((0, 0, .42)); return q
 GOLD_ = mat('ChestGold', (1.0, .62, .06), .25, .30); k_ = []
 for i, (cx, cy) in enumerate(((0, 0), (.018, -.012), (-.012, .014), (.010, .010))): k_ += [cyl((cx, cy, -.09+.036*i), .115, .030, GOLD_, 'Z', 28), cyl((cx, cy, -.09+.036*i), .085, .036, GOLD_, 'Z', 28)]
-k_ += [cyl((0, 0, .135), .115, .030, GOLD_, 'Y', 28), cyl((0, 0, .135), .085, .036, GOLD_, 'Y', 28)]       # the fifth stands on top
-q = own('BehindHillLoot0', k_, CH2); q.matrix_local = T3((0, 0, .42))
+prize(0, k_+[cyl((0, 0, .135), .115, .030, GOLD_, 'Y', 28), cyl((0, 0, .135), .085, .036, GOLD_, 'Y', 28)])       # the fifth stands on top
+SCRAP = {k: mat('Scrap_'+k, c, m_, o_) for k, c, m_, o_ in (('plush', (.78, .27, .45), 0, .9), ('glass', (.05, .55, .62), 0, .08), ('tin', (.30, .42, .54), .3, .35), ('paper', (.84, .72, .40), 0, .8))}; STITCH = mat('Scrap_thread', (.95, .85, .75), 0, .8); r = random.Random(2)
+prize(1, [xform(sphere((0, 0, 0), .12, SCRAP['plush'], .55, 14), Matrix.Diagonal((1.15, .95, 1, 1))), sphere((0, 0, .062), .020, STITCH, .5, 8)]+[pipe([(.125*cos(a), .105*sin(a), 0), (.145*cos(a), .120*sin(a), .012), (.15*cos(a), .125*sin(a), -.010)], .006, STITCH, 5) for a in [2*pi*k/14 for k in range(14)]])      # a pad of plush with stitches round it
+prize(2, [pr([(-.05, -.10), (.045, -.12), (.075, .03), (.01, .14), (-.06, .05)], -.03, .03, SCRAP['glass'], .010), pr([(.05, -.11), (.12, -.10), (.13, .0), (.09, .06)], -.022, .022, SCRAP['glass'], .008)])
+prize(3, [cyl((0, 0, 0), .105, .030, SCRAP['tin'], 'Y', 24), cyl((0, 0, 0), .045, .046, SCRAP['tin'], 'Y', 18)]+[bx(None, (.044, .030, .050), SCRAP['tin'], .004, 0, R3(2*pi*k/10, 4, 'Y') @ T3((0, 0, .115))) for k in range(10)])
+prize(4, [bx((0, 0, -.045), (.26, .11, .075), PINE, .012), bx(None, (.22, .10, .070), OAK, .012, 0, T3((.01, 0, .032)) @ RZ(.35))])
+prize(5, [pr([(-.09, -.11), (.09, -.11), (.09, .07), (.05, .12), (-.09, .12)], -.006, .006, SCRAP['paper']), bx(None, (.012, .16, .22), SCRAP['paper'], 0, 0, T3((-.03, .02, .01)) @ RZ(.35)), pr([(.05, .12), (.05, .07), (.09, .07)], -.012, .012, SCRAP['paper'])])
+for i, k in ((6, 'ClearingLoot1'), (7, 'ClearingLoot0')): d = bpy.data.objects[k].copy(); S.collection.objects.link(d); d.name = 'GreatClockLoot%d' % i; d.parent = CH2; d.matrix_local = T3((0, 0, .42))
+PRINT = mat('BlueprintBlue', (.020, .085, .34), 0, .8); LINE = mat('BlueprintLine', (.80, .90, 1.0), 0, .8); k_ = []      # a blueprint: blue paper that curls at both ends, with a cog drawn on it
+sheet_ = [(-.15-.024*sin(a), -.024+.024*cos(a)) for a in [1.6*pi*(1-i/12) for i in range(13)]]+[(.15+.024*sin(a), -.024+.024*cos(a)) for a in [1.6*pi*i/12 for i in range(13)]]
+bm = bmesh.new(); V = [[bm.verts.new((u, w-.01, y)) for y in (-.125, .125)] for u, w in sheet_]
+for a, b in zip(V, V[1:]): bm.faces.new((a[0], b[0], b[1], a[1]))
+k_.append(obj('sheet', bm, PRINT, 60)); PRINT.use_backface_culling = False
+ring_ = lambda R, w, y: turned([(R-w, 0), (R, 0), (R, .002), (R-w, .002), (R-w, 0)], LINE, (0, y, 0), 'Y', 28)
+for s in (-.0115, -.0085): k_ += [ring_(.066, .006, s), ring_(.026, .005, s)]+[bx(None, (.018, .002, .018), LINE, 0, 0, T3((0, s, 0)) @ R3(2*pi*k/10, 4, 'Y') @ T3((0, 0, .072))) for k in range(10)]+[bx((0, s, z), (.24, .002, .004), LINE) for z in (-.108, .108)]
+prize(8, k_)
+old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=OUT+r'\assets\models\forest_clocks.glb')      # the lost clocks and the great one, already in place
+q = next(q for q in bpy.data.objects if q not in old and q.name.startswith('forest_clocks')); q.parent = root; q.name = 'Clocks'
 for key, (x, z, t) in FGATES.items(): w_ = forest_gate(key); w_.parent = root; w_.matrix_local = G(x, z) @ RZ(radians(t)+0)
 bpy.context.view_layer.update(); keep = {root, *root.children_recursive}; print('CHEST', [q.name for c in (CH, CH2) for q in c.children])
 for q in [q for q in S.objects if q not in keep]: bpy.data.objects.remove(q)
 for i in {n.image for q in keep if q.data for m in q.data.materials for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image}:
     if i.size[0] > 512: i.scale(512, 512); i.pack()
 for q in S.objects: q.select_set(True)
+same = {}                                                  # the pieces from other files brought pictures along that are in here already: use each only once
+def one_of(i):
+    k = (i.name.split('.')[0], *i.size); px = np.array(i.pixels[:])[::97]
+    for q, p_ in same.setdefault(k, []):
+        if np.abs(px-p_).mean() < .01: return q
+    same[k].append((i, px)); return i
+for m in bpy.data.materials:
+    for n in (m.node_tree.nodes if m.node_tree else []):
+        if n.type == 'TEX_IMAGE' and n.image: n.image = one_of(n.image)
 f_ = OUT+r'\assets\models\forest_inside.glb'; bpy.ops.export_scene.gltf(filepath=f_, use_selection=True, export_format='GLB', export_animations=False, export_image_format='AUTO', export_image_quality=85); print('GLB', os.path.getsize(f_)//1024, 'KB', {q.name: len(q.data.polygons) for q in root.children_recursive if q.data})
 print('ALLDONE'); sys.stdout.flush(); os._exit(0)

@@ -74,6 +74,18 @@ const SPECIES := {
 			["SwanWing_R", Vector3(-0.25, 0.45, -0.85), Vector3(-0.95, 0.75, -0.35), 1.0, 0.14]],
 		"top": 0.95, "shout": "Tick-tock!",
 		"special": "swan_song", "up": {"hp": 2.7, "atk": 2.0, "def": 0.5, "spd": 1.0, "luck": 0.5, "charm": 0.2}},
+	# made of cogs, and good at everything. Only the great clock's chest has its blueprint (see draw_prize). It strides, levels its needle to strike, and gets stuck for a moment now and then
+	"cog_soldier": {"name": "Cog Soldier", "type": "tin", "role": "All-rounder", "hp": 26, "atk": 7, "def": 5, "spd": 6, "luck": 4, "charm": 4, "rarity": "Rare", "cost": {"tin": 4, "wood": 1}, "chases": false, "xp": 6,
+		"scene": "res://cog_soldier.glb", "scale": 1.15, "center_z": 0.0, "walk": 0.45, "hit_t": 0.42, "key": "SoldierKey", "key_axis": Vector3.BACK, "gears": {"SoldierGear1": 1.0, "SoldierGear2": -1.4, "SoldierGear3": 1.8},
+		"legs": ["SoldierLeg_L", "SoldierLeg_R"], "blade": "SoldierArm_R", "jams": true,
+		"top": 0.9, "shout": "Click-clack!",
+		"special": "broad_slash", "up": {"hp": 3.9, "atk": 1.5, "def": 1.0, "spd": 0.9, "luck": 0.4, "charm": 0.2}},
+	# a pocket watch with wings, quick and easily broken. Its blueprint is in the same chest. Its hands turn, and its chain swings below it
+	"watch_fairy": {"name": "Pocket Watch Fairy", "type": "glass", "role": "Quick time-bender", "hp": 21, "atk": 7, "def": 3, "spd": 12, "luck": 7, "charm": 5, "rarity": "Rare", "cost": {"glass": 3, "tin": 2}, "chases": false, "xp": 6,
+		"scene": "res://watch_fairy.glb", "scale": 1.1, "center_z": 0.0, "walk": 0.5, "hit_t": 0.25, "hover": 0.16, "wings": ["WatchWing_L", "WatchWing_R"], "gears": {"WatchHour": -0.12, "WatchMinute": -1.4},
+		"drum": [["WatchChain", Vector3(-0.2, -1, 0.1), Vector3(0.35, -1, -0.15), 1.0, 0.6]],
+		"top": 1.05, "shout": "Time's up!",
+		"special": "slow_time", "up": {"hp": 3.2, "atk": 1.4, "def": 0.7, "spd": 1.7, "luck": 0.7, "charm": 0.2}},
 	# a stack of letter blocks, sturdy and slow. Doesn't live on a path yet: for now only Marbles has one. Its model has clips of its own for falling apart
 	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "charm": 4, "rarity": "Rare", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
 		"scene": "res://block_golem.glb", "scale": 1.25, "center_z": 0.0, "walk": 0.35, "hit_t": 0.33, "top": 1.0, "shout": "A-B-C!",
@@ -87,7 +99,8 @@ const COMMON: Array[String] = ["bonk", "brace"]
 ##   hits = lands this many times, first = goes before slower moves, sure = can't be dodged,
 ##   pierce = share of the target's Defense ignored, def_too = share of own Defense added to Attack,
 ##   hurt = this much is added to its power as its own Health runs out,
-##   all = hits everyone standing on the other side,
+##   all = hits everyone standing on the other side, two = also hits the one standing nearest to its target,
+##   slow = whoever it hits is slowed (see SLOW),
 ##   shot = fired from where it stands, without walking up,
 ##   heal = everyone still standing on its own side gets back this share of full health,
 ##   falls = it falls apart on its target, and spends the whole next round putting itself back together ("rebuild"),
@@ -106,12 +119,15 @@ const MOVES := {
 	"goose_chase": {"name": "Wild Goose Chase", "note": "Hard peck, makes dizzy", "power": 1.1, "dizzy": 0.5, "rest": 3},
 	"delivery": {"name": "Special Delivery", "note": "Lands first, never misses", "power": 0.8, "first": true, "sure": true, "rest": 3},
 	"cork": {"name": "Cork Shot", "note": "A big shot from afar", "power": 1.5, "shot": true, "rest": 3},
+	"broad_slash": {"name": "Broad Slash", "note": "Hits two at once", "power": 0.9, "two": true, "rest": 3},
+	"slow_time": {"name": "Slow Time", "note": "Slows them all down", "power": 0.6, "all": true, "sure": true, "slow": true, "rest": 3},
 	"swan_song": {"name": "Swan Song", "note": "Stronger the more it's hurt", "power": 1.1, "hurt": 0.9, "rest": 3},
 	"collapse": {"name": "Collapse", "note": "Huge, then rebuilds a turn", "power": 2.1, "falls": true, "hit_t": 0.52, "rest": 3},
 	"rebuild": {"name": "Rebuild", "note": "Puts itself back together"},
 	"lucky_marble": {"name": "Lucky Marble", "note": "Thrown from afar, never misses", "power": 1.2, "shot": true, "sure": true, "rest": 3},
 }
 const GUARD := 0.5                    ## damage taken while braced
+const SLOW := 0.35                    ## added to your chance to dodge the next attack of someone slowed, and to the chance that the next hit on them is a big one
 const CHARGED := 1.5                  ## the hit after a brace
 
 const PARTY_MAX := 3                  ## toy slots on each side of a battle
@@ -147,7 +163,7 @@ const UPGRADES := {
 ##   from = where to find it, if not at the stall (for the Game Guide)
 const CONSUMABLES := {
 	"Patch Kit": {"price": 8, "mend": 0.25, "note": "restores 25% of one fighter's Health"},
-	"Spare Spring": {"wake": 0.25, "note": "gets a knocked-out toy up with 25% Health", "from": "The treasure chest in the dark forest"},
+	"Spare Spring": {"wake": 0.25, "note": "gets a knocked-out toy up with 25% Health", "from": "The two treasure chests in the dark forest"},
 }
 const HOLD := 9                       ## the most you can carry of each
 
@@ -198,6 +214,7 @@ var parcel := false                   # you carry the parcel that the rat soldie
 var consumables := {}                 ## how many you have of each, by name
 var chests: Array[String] = []        ## the treasure chests you have opened, by id (see chests.gd)
 var mail := ""                        ## who the letter is for that you carry on Post's rounds
+var wound_day := 0                    ## the day you last wound up the great clock, which fills its chest again (see chests.gd)
 var mail_day := 0                     ## the day you got the last one (see today)
 var worn := ""                         # the one the nutcrackers wear
 var gold := 0                         # earned from opponents, spent in shops
@@ -438,6 +455,58 @@ func open_chest(chest: Dictionary) -> String:
 	return ""
 
 
+## What is in the great clock's chest: 65% something common, 25% something to use up, 10% a blueprint found nowhere else
+## (one you have never had, while there is one). Returns {gold: n}, {scrap: {material: n}}, {item: name} or {sheet: species}.
+const PRIZE_RARE := 0.10
+const PRIZE_UNCOMMON := 0.25
+const PRIZE_GOLD := 5
+const PRIZE_SCRAP := 3
+const PRIZE_SHEETS: Array[String] = ["cog_soldier", "watch_fairy"]
+
+func draw_prize() -> Dictionary:
+	var luck := randf()
+	if luck < PRIZE_RARE:
+		var fresh := PRIZE_SHEETS.filter(func(s): return sheets.get(s, 0) == 0 and not toys.any(func(t): return t.species == s))
+		return {"sheet": (fresh if fresh else PRIZE_SHEETS).pick_random()}
+	if luck < PRIZE_RARE + PRIZE_UNCOMMON:
+		var fits := CONSUMABLES.keys().filter(func(n): return consumables.get(n, 0) < HOLD)
+		if fits:                              # no room for either: something common instead
+			return {"item": fits.pick_random()}
+	if randf() < 0.5:
+		return {"gold": PRIZE_GOLD}
+	var some := {}
+	for i in PRIZE_SCRAP:
+		var m: String = MATERIALS.keys().pick_random()
+		some[m] = some.get(m, 0) + 1
+	return {"scrap": some}
+
+
+## Opens the great clock's chest and puts what was in it into the bag.
+func open_prize(chest: Dictionary) -> Dictionary:
+	var got := draw_prize()
+	gold += got.get("gold", 0)
+	_add_scrap(got.get("scrap", {}))
+	if got.has("item"):
+		consumables[got.item] = consumables.get(got.item, 0) + 1
+	if got.has("sheet"):
+		sheets[got.sheet] = sheets.get(got.sheet, 0) + 1
+	chests.append(chest.id)
+	save_game()
+	changed.emit()
+	return got
+
+
+## The great clock can be wound up once a day, when its chest is empty.
+func can_wind(chest: Dictionary) -> bool:
+	return chest.has("wind") and chest.id in chests and wound_day != today()
+
+
+func wind_clock(chest: Dictionary) -> void:
+	wound_day = today()
+	chests.erase(chest.id)
+	save_game()
+
+
 ## Today as a number, by the player's own clock and calendar.
 func today() -> int:
 	return int(Time.get_unix_time_from_datetime_dict(Time.get_date_dict_from_system())) / 86400
@@ -538,7 +607,7 @@ func moves_of(species: String) -> Array:
 
 ## What a fighter carries through one battle, on top of its stats and hp.
 func battle_state() -> Dictionary:
-	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0, "went": false, "aimed": false}      # down = rounds until it is back in one piece; went, aimed = see plan_round
+	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "went": false, "aimed": false}      # down = rounds until it is back in one piece; late, open = slowed: rounds left in which its next attack is easy to dodge, and the next hit on it likely a big one; went, aimed = see plan_round
 
 
 func ready_in(f: Dictionary, id: String) -> int:
@@ -563,9 +632,9 @@ func roll_hit(who: Dictionary, at: Dictionary, id: String, can_dodge := true) ->
 	var m: Dictionary = MOVES[id]
 	if randf() < who.dizzy:
 		return {"dmg": 0, "big": false, "missed": true}
-	if can_dodge and not m.get("sure", false) and randf() < dodge_chance(who.stats, at.stats):
+	if can_dodge and not m.get("sure", false) and randf() < dodge_chance(who.stats, at.stats) + (SLOW if who.late > 0 else 0.0):
 		return {"dmg": 0, "big": false}
-	var big := randf() < big_hit_chance(who.stats)
+	var big := randf() < big_hit_chance(who.stats) + (SLOW if at.open > 0 else 0.0)
 	var atk: float = who.stats.atk + who.stats.def * m.get("def_too", 0.0)
 	var dmg: float = damage(atk, at.stats.def * (1.0 - m.get("pierce", 0.0))) * (m.power + m.get("hurt", 0.0) * (1.0 - who.hp / who.stats.hp))
 	var strong := beats(who.species, at.species)
@@ -573,6 +642,12 @@ func roll_hit(who: Dictionary, at: Dictionary, id: String, can_dodge := true) ->
 		if x[0]:
 			dmg *= x[1]
 	return {"dmg": maxi(1, roundi(dmg)), "big": big, "strong": strong}
+
+
+## Slowed until the end of the next round, or until it is used up.
+func slow(f: Dictionary) -> void:
+	f.late = 2
+	f.open = 2
 
 
 func brace(f: Dictionary) -> void:
@@ -585,7 +660,8 @@ func end_round(f: Dictionary) -> void:
 	f.guard = false
 	for id in f.rest:
 		f.rest[id] = maxi(0, f.rest[id] - 1)
-	f.down = maxi(0, f.down - 1)
+	for k in ["down", "late", "open"]:
+		f[k] = maxi(0, f[k] - 1)
 
 
 ## How the other side picks: half the time its special if ready, otherwise mostly a plain hit.
@@ -805,7 +881,7 @@ func add_toy(species: String, lv: int) -> void:
 func save_game() -> void:
 	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", [])})      # they rest up between games
 	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
 	if text == _written:
 		return
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
@@ -826,6 +902,7 @@ func load_game() -> void:
 	chests.clear()
 	mail = ""
 	mail_day = 0
+	wound_day = 0
 	heard.clear()
 	party.clear()
 	toys.clear()
@@ -864,6 +941,7 @@ func load_game() -> void:
 					chests.append(k)
 			mail = str(d.get("mail", ""))
 			mail_day = int(d.get("mail_day", 0))
+			wound_day = int(d.get("wound_day", 0))
 			worn = d.get("worn", "") if d.get("worn", "") in keepsakes else ""
 			for i in d.get("heard", range(mini(3, int(d.get("tips", 0))))):      # older saves only counted them
 				if not int(i) in heard:
