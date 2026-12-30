@@ -75,6 +75,8 @@ func reading_time(text: String) -> float:
 func talk() -> bool:
 	if nearby == null:
 		return false
+	if nearby.lessons.is_empty() and get_node("../Lessons").panel.visible:
+		return true                       # he is waiting for your answer
 	if nearby.lessons:
 		get_node("../Lessons").toggle(nearby)
 		if not get_node("../Lessons").panel.visible:

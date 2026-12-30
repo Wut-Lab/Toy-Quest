@@ -214,6 +214,7 @@ var parcel := false                   # you carry the parcel that the rat soldie
 var consumables := {}                 ## how many you have of each, by name
 var chests: Array[String] = []        ## the treasure chests you have opened, by id (see chests.gd)
 var mail := ""                        ## who the letter is for that you carry on Post's rounds
+var errand := 0                       ## how far Tin's errand is (see village/errand.gd)
 var wound_day := 0                    ## the day you last wound up the great clock, which fills its chest again (see chests.gd)
 var mail_day := 0                     ## the day you got the last one (see today)
 var worn := ""                         # the one the nutcrackers wear
@@ -832,7 +833,7 @@ func toggle_party(i: int) -> void:
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
 ## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest.
-const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"]]
+const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["dove", "goose", "bear"]]
 
 func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []
@@ -881,7 +882,7 @@ func add_toy(species: String, lv: int) -> void:
 func save_game() -> void:
 	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", [])})      # they rest up between games
 	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "errand": errand, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
 	if text == _written:
 		return
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
@@ -903,6 +904,7 @@ func load_game() -> void:
 	mail = ""
 	mail_day = 0
 	wound_day = 0
+	errand = 0
 	heard.clear()
 	party.clear()
 	toys.clear()
@@ -942,6 +944,7 @@ func load_game() -> void:
 			mail = str(d.get("mail", ""))
 			mail_day = int(d.get("mail_day", 0))
 			wound_day = int(d.get("wound_day", 0))
+			errand = int(d.get("errand", 0))
 			worn = d.get("worn", "") if d.get("worn", "") in keepsakes else ""
 			for i in d.get("heard", range(mini(3, int(d.get("tips", 0))))):      # older saves only counted them
 				if not int(i) in heard:

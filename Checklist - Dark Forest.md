@@ -5,11 +5,11 @@
 ## 1. Clock Repair
 - [x] Molding stops at both sides of the back door's frame
 - [x] Boulder where the yard's fence stops short of the trees
-- [ ] The big clock: a grandfather clock with a cracked face, lying across the back door
-- [ ] The back door can't be opened while it lies there; E says why
-- [ ] A free spot next to the counter where it stands afterwards
+- [x] The big clock: a grandfather clock with a cracked face, lying across the back door
+- [x] The back door can't be opened while it lies there; E says why
+- [x] A free spot next to the counter where it stands afterwards
 - [ ] How it looks at each step of its repair (see 3)
-- [ ] Old saves: whoever saved in the yard, the forest or on the ledge can still get out
+- [x] Old saves: whoever saved in the yard, the forest or on the ledge can still get out
 
 ## 2. The dark forest
 - [x] A real place instead of the test room: dark, thick firs, a path that splits three ways, clearings
@@ -38,11 +38,15 @@
 - [ ] Nothing in the main story ever needs this place (first optional area)
 
 ## 3. Tin's quest
-- [ ] Find it: Tin frets over the fallen clock; he can't lift it alone and won't let just anyone touch it
-- [ ] Steady hands (?): carry a mended alarm clock to Gregg at the keepsake shop, walking all the way. Run or jump and it rings; you start again from Tin
-- [ ] Lift it together: he takes the top, you take the bottom; the clock ends up beside his counter and the back door is free
+- [x] Find it: Tin frets over the fallen clock; he can't lift it alone and won't let just anyone touch it
+- [x] Tin sends you to a friend whose word he trusts: Brass, a reclusive clock mender up in the mountains (instead of the walk with steady hands)
+- [x] The Mountain Pass is open once Tin has asked you: a snowy road with its own wild toys (levels 4 to 7), ending at boulders for now
+- [x] Brass's place on a path off that road: log cabin, roof with a fire pit and two logs to sit on, rail fence with a gap, a sign
+- [x] Brass first says only "...", then lets you explain; he gives you a note for Tin
+- [ ] Inside Brass's cabin (?)
+- [x] Lift it together: he takes the top, you take the bottom; the clock ends up beside his counter and the back door is free
 - [ ] The clock is mended a bit more after each milestone (?):
-  - [ ] 1. Standing, face still cracked: the quest is done
+  - [x] 1. Standing, face still cracked: the quest is done
   - [ ] 2. New glass and hands: you built your first clock toy
   - [ ] 3. The pendulum swings: one of your toys reached level 10
   - [ ] 4. It chimes and shows the right time: one of your toys reached level 20

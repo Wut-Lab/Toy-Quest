@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ce6ee05upef34"
-path.bptc="res://.godot/imported/mountain_3a0e0f.jpg-c3474143b43320ba2dc2bb482aac6680.bptc.ctex"
+uid="uid://dpdc7glv1757b"
+path.bptc="res://.godot/imported/Wood_LogBrown_6bdc8c.jpg-6d7f5699a903cf09451b88f0d3f4a833.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/mountain_3a0e0f.jpg"
-dest_files=["res://.godot/imported/mountain_3a0e0f.jpg-c3474143b43320ba2dc2bb482aac6680.bptc.ctex"]
+source_file="res://pictures/Wood_LogBrown_6bdc8c.jpg"
+dest_files=["res://.godot/imported/Wood_LogBrown_6bdc8c.jpg-6d7f5699a903cf09451b88f0d3f4a833.bptc.ctex"]
 
 [params]
 

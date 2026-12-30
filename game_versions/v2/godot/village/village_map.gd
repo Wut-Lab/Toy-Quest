@@ -10,7 +10,7 @@ static var boxes: Array = _all_boxes()   ## [centre x, centre z, half x, half z,
 ## All building pieces under one node: the village's, the station's, the post office's and the players' own house. The caller frees it.
 static func kit() -> Node:
 	var all: Node = load("res://village/village_kit.glb").instantiate()
-	for f in ["station_kit", "post_kit", "home_kit", "forest_kit"]:
+	for f in ["station_kit", "post_kit", "home_kit", "forest_kit", "pass_kit"]:
 		var more: Node = load("res://village/%s.glb" % f).instantiate()
 		for c in more.get_children():
 			more.remove_child(c)
@@ -50,6 +50,12 @@ static func hill(x: float, z: float) -> float:
 		if d < 1.0:
 			return h[3] * (1.0 if d < 0.4 else 0.5 + 0.5 * cos(PI * (d - 0.4) / 0.6))
 	return 0.0
+
+
+## How high the ground is on the road up the mountain pass.
+static func climb(x: float) -> float:
+	var c: Array = data.bridge.climb
+	return c[2] * smoothstep(c[0], c[1], x) if x < 200.0 else 0.0
 
 
 ## Is there room for something here?
@@ -96,14 +102,14 @@ static func on_second(p: Vector3) -> bool:
 ## Is this in Minute City, the town at the end of it (or on its bridge, the road beyond, or one of the paths that lead out of it)?
 static func in_town(p: Vector3) -> bool:
 	var t: Dictionary = data.town
-	return p.x > t.x0 and p.x < t.x1 and p.z > t.z0 or [data.bridge.reg, data.bridge.pass, data.lanes.woods, data.lanes.yard].any(func(b: Array) -> bool:
+	return p.x > t.x0 and p.x < t.x1 and p.z > t.z0 or [data.bridge.reg, data.bridge.pass, data.bridge.yard, data.lanes.woods, data.lanes.yard].any(func(b: Array) -> bool:
 		return p.x > b[0] and p.x < b[1] and p.z > b[2] and p.z < b[3])
 
 
 ## How far is this from the middle of the nearest path?
 static func off_path(x: float, z: float) -> float:
 	var best := INF
-	for p in data.trail + data.trail2 + data.trail3 + data.trail4:
+	for p in data.trail + data.trail2 + data.trail3 + data.trail4 + data.trail5:
 		best = minf(best, Vector2(p[0] - x, p[1] - z).length())
 	return best
 
@@ -112,6 +118,11 @@ static func off_path(x: float, z: float) -> float:
 static func on_ridge_road(p: Vector3) -> bool:
 	var w: Array = data.lanes.woods
 	return p.x > w[0] and p.x < w[1] and p.z > w[2] and p.z < w[3]
+
+
+## Is this up the mountain pass, behind the barrier?
+static func on_pass(p: Vector3) -> bool:
+	return p.x > data.bridge.climb[0] and p.x < 200.0
 
 
 ## Is this in the dark forest behind Clock Repair?
@@ -123,17 +134,19 @@ static func in_forest(p: Vector3) -> bool:
 static func for_toys(x: float, z: float) -> bool:
 	if x > 200.0:                         # the dark forest: only its open, level ground
 		return off_path(x, z) < 0.7
+	if x > 130.0:                         # up the pass: not down to the barrier, nor into Brass's place
+		return x > data.bridge.climb[0] + 1.5 and x < data.bridge.pass[1] - 3.0 and z > data.bridge.pass[2] + 1.0
 	return x < data.lanes.woods[1] if z > data.lanes.woods[2] and x < 60.0 else x > 28.0 and (x < 70.0 or z > data.orders.clear)
 
 
 ## A random free spot on or beside one of the paths where wild toys live, clear of the village and the station.
 static func path_spot(gap: float, path := 0) -> Vector3:
-	var way: Array = [data.trail, data.trail2, data.trail3, data.trail4][path]
+	var way: Array = [data.trail, data.trail2, data.trail3, data.trail4, data.trail5][path]
 	var wide := Vector2(2.6, 1.0) if path == 1 else Vector2(0.3, 0.3) if path == 3 else Vector2(1.0, 2.6)      # the second path runs south, the first and third along x
 	for i in 300:
 		var p: Array = way.pick_random()
 		var x: float = p[0] + randf_range(-wide.x, wide.x)
 		var z: float = p[1] + randf_range(-wide.y, wide.y)
 		if (path >= 2 or x > 29.0) and (path != 1 or z > data.orders.clear + 1.0) and is_free(x, z, gap):
-			return Vector3(x, 0.02, z)
-	return Vector3(way[45][0], 0.02, way[45][1]) if path else Vector3(40, 0.02, 0)
+			return Vector3(x, climb(x) + 0.02, z)
+	return Vector3(way[45][0], climb(way[45][0]) + 0.02, way[45][1]) if path else Vector3(40, 0.02, 0)

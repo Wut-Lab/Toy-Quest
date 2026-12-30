@@ -8,7 +8,7 @@ $jobs=@(
  @('nutcracker_mini_green','.38'), @('nutcracker_mini_red','.38'), @('nutcracker_mini_blue','.38'), @('nutcracker_mini_guide','.42'),
  @('rat_soldier','.45'), @('teddy_drummer_game','.42'), @('toy_train','.4'), @('glass_goose','.5'), @('windup_fairy','.5'),
  @('village_kit','.42 only=RealBerry,Bark_Fir,Bark_Apple,Kerb_A,Kerb_B,Kerb_C,Apple_Skin,Wood_Charcoal'),
- @('home_kit','.35'), @('station_kit','.5 small=ridge:2048'), @('forest_kit','.5 only=ShroomDot,Bark_Dead,Bark_Apple,CapTeal,CapViolet'),
+ @('home_kit','.35'), @('pass_kit','.5 skip=PassGround,Mountain,Snow,Trodden small=pass_ground:2048'), @('station_kit','.5 small=ridge:2048'), @('forest_kit','.5 only=ShroomDot,Bark_Dead,Bark_Apple,CapTeal,CapViolet'),
  @('forest_inside','.4 only=ShroomDot,CapTeal,CapViolet,GillTeal,GillViolet,Rock,StatueStone,OldBrass'))
 if($only){ $jobs=@($jobs | ?{ $only -contains (Split-Path $_[0] -Leaf) }) }
 New-Item -ItemType Directory -Force $s | Out-Null
@@ -19,5 +19,5 @@ for($i=0;$i -lt $jobs.Count;$i+=5){
 foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; $l=Select-String "$env:TEMP\slim_$n.txt" -Pattern '^SLIM'; if($l){$l.Line}else{"FAILED $n"; Get-Content "$env:TEMP\slime_$n.txt" -Tail 6} }
 # the scenery goes to the Godot game from here (patch_web.py fetches the web page's copies)
 $g='C:\BlenderAndAI\game_versions\v2\godot'
-foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; if($n -in 'home_kit','station_kit','forest_kit'){ Copy-Item "$s\$n.glb" "$g\village\$n.glb" } elseif($n -eq 'forest_inside'){ Copy-Item "$s\$n.glb" "$g\$n.glb" } }
+foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; if($n -in 'home_kit','pass_kit','station_kit','forest_kit'){ Copy-Item "$s\$n.glb" "$g\village\$n.glb" } elseif($n -eq 'forest_inside'){ Copy-Item "$s\$n.glb" "$g\$n.glb" } }
 & 'C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe' "$here\light_godot.py"      # the models share their pictures

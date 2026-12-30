@@ -14,6 +14,7 @@ var text: Label
 var hint: Label
 var row: HBoxContainer
 var picked := -1
+var _asked := {}                      # or somebody asks you something: {text, choices: [[what the button says, what happens]]}
 
 
 func _ready() -> void:
@@ -65,6 +66,17 @@ func toggle(who: Node3D) -> void:
 	if panel.visible:
 		close()
 		return
+	_asked = {}
+	_open(who)
+
+
+## Somebody asks you something, and you pick what to say: [the words on the button, what happens then].
+func ask(who: Node3D, words: String, choices: Array) -> void:
+	_asked = {"text": words, "choices": choices}
+	_open(who)
+
+
+func _open(who: Node3D) -> void:
 	teacher = who
 	picked = -1
 	get_node("../Menu").close()
@@ -109,6 +121,14 @@ func _refresh() -> void:
 	for c in row.get_children():
 		row.remove_child(c)
 		c.queue_free()
+	if _asked:
+		text.text = _asked.text
+		for c: Array in _asked.choices:
+			_button(c[0], func() -> void:
+				close()
+				if c[1].is_valid():
+					c[1].call())
+		return
 	for i in teacher.lessons.size():
 		var b := _button(teacher.lessons[i].title + ("  ✓" if int(teacher.lessons[i].get("id", -1)) in Game.heard else ""), pick.bind(i))
 		if i == picked:

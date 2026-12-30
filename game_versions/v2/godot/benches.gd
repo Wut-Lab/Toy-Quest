@@ -26,7 +26,7 @@ func _ready() -> void:
 	get_parent().switched.connect(func(p: Node3D) -> void: player = p)
 	for b in Map.data.benches:
 		for side in [-0.45, 0.45]:
-			seats.append({"at": Vector3(b[0], 0, b[1]), "rot": deg_to_rad(b[2]), "side": side})
+			seats.append({"at": Vector3(b[0], b[3] if b.size() > 3 else 0.0, b[1]), "rot": deg_to_rad(b[2]), "side": side})
 
 
 func _spot(s: Dictionary, out: Vector3) -> Vector3:

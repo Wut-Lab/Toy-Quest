@@ -25,6 +25,7 @@ var _fighting: Node3D                 # the soldier you are fighting, and his st
 var _foe: Node3D
 var _beaten: Node3D                   # just lost; has yet to say something and run
 var _leaving := false                 # all three are running into the trees
+var errand: Node                      ## errand.gd: Tin and Brass
 var _on_board := ""                    # what the board in the post office shows
 var _at_office := false               # you were in the post office a moment ago
 var _speaker: Node3D                  # who is telling you something in several lines, and the seconds left for this one (E = go on)
@@ -95,15 +96,16 @@ func answer(who: Node3D) -> String:
 		Game.changed.emit()
 		_room().get_node("Inventory").show_toast(o.gave)
 		Sound.play("gold")
-		return _tell(who, [o.thanks] + ([o.parcel.here] + o.parcel.gift if Game.parcel else [_about_parcel(o.parcel.lost)] if _lies_there() else []),
+		return tell(who, [o.thanks] + ([o.parcel.here] + o.parcel.gift if Game.parcel else [_about_parcel(o.parcel.lost)] if _lies_there() else []),
 				_reward if Game.parcel else Callable())
 	if who.name == o.from and Game.parcel:
-		return _tell(who, o.parcel.gift, _reward)
+		return tell(who, o.parcel.gift, _reward)
 	if who.name == o.from and _lies_there():
 		return o.from + ": " + _about_parcel(o.parcel.ask)
 	if who.name == o.from:
 		return _round(who)
-	return who.line
+	var text: String = errand.answer(who)
+	return text if text else who.line
 
 
 func _halt() -> String:
@@ -125,11 +127,17 @@ func _room() -> Node:
 # ---------- somebody has more to say ----------
 
 ## Several lines, one after the other. Returns the first.
-func _tell(who: Node3D, lines: Array, then := Callable()) -> String:
+func tell(who: Node3D, lines: Array, then := Callable()) -> String:
 	_speaker = who
 	_lines = lines.duplicate()
 	_then = then
 	return _next_line()
+
+
+## Somebody tells you something without being asked.
+func speak(who: Node3D, lines: Array, then := Callable()) -> void:
+	var text := tell(who, lines, then)
+	say(who, text, _line_left + 0.3)
 
 
 func _next_line() -> String:
@@ -152,7 +160,7 @@ func _keep_talking(delta: float) -> void:
 		return
 	if _lines:
 		var text := _next_line()
-		_say(_speaker, text, _line_left + 0.3)
+		say(_speaker, text, _line_left + 0.3)
 		return
 	var then := _then
 	_room().get_node("Talk").bubbles[_speaker].visible = false
@@ -199,8 +207,8 @@ func _reward() -> void:
 	var r := Reward.new()
 	r.upgrade = Map.data.orders.parcel.upgrade
 	r.closed.connect(func() -> void: 
-		var text := _tell(post, Map.data.orders.parcel.bye)
-		_say(post, text, _line_left + 0.3))
+		var text := tell(post, Map.data.orders.parcel.bye)
+		say(post, text, _line_left + 0.3))
 	add_child(r)
 
 
@@ -214,7 +222,7 @@ func mail_waits() -> bool:
 func _round(post: Node3D) -> String:
 	var o: Dictionary = Map.data.orders.rounds
 	if Game.mail:
-		return _tell(post, [o.still.format([Game.mail], "{}"), _person(Game.mail)[1]])
+		return tell(post, [o.still.format([Game.mail], "{}"), _person(Game.mail)[1]])
 	if not mail_waits():
 		return post.name + ": " + o.done
 	Game.mail_day = Game.today()
@@ -223,7 +231,7 @@ func _round(post: Node3D) -> String:
 	Game.save_game()
 	Sound.play("item")
 	_room().get_node("Inventory").show_toast(o.got.format([to[0]], "{}"), 3.0)
-	return _tell(post, [o.ask[0].format([to[0]], "{}"), to[1], o.ask[1]])
+	return tell(post, [o.ask[0].format([to[0]], "{}"), to[1], o.ask[1]])
 
 
 ## The board in the post office: who today's letter is for, and how far it has come. A letter you still carry stays up there.
@@ -248,7 +256,7 @@ func _deliver(who: Node3D) -> String:
 	Game.changed.emit()
 	Sound.play("gold")
 	_room().get_node("Inventory").show_toast(o.gave.format([int(o.gold)], "{}"), 3.0)
-	return _tell(who, [text])
+	return tell(who, [text])
 
 
 ## [who, where they are, what they say], or nothing if there is no such person.
@@ -297,17 +305,17 @@ func _physics_process(delta: float) -> void:
 				near = g
 		if _quiet() and near.global_position.distance_to(p.global_position) < 3.0:
 			_warned = 5.0
-			_say(near, _halt() if Game.orders == 0 else SAYS + ("Is that a letter?" if Game.orders == 1 else _challenge(near)))
+			say(near, _halt() if Game.orders == 0 else SAYS + ("Is that a letter?" if Game.orders == 1 else _challenge(near)))
 	elif bar.is_empty() and _quiet() and (past or guards[2].global_position.distance_to(p.global_position) < 3.2):
 		_warned = 12.0
-		_say(guards[2], SAYS + o.stop)
+		say(guards[2], SAYS + o.stop)
 
 
 func _quiet() -> bool:
 	return _warned <= 0.0 and guards.all(func(g): return g.talk_left <= 0.0)
 
 
-func _say(g: Node3D, text: String, time := 3.0) -> void:
+func say(g: Node3D, text: String, time := 3.0) -> void:
 	_room().get_node("Talk").say(g, text, time)
 
 
@@ -353,7 +361,7 @@ func _run_away() -> void:
 	_beaten = null
 	Sound.play("flee")
 	if g.index == 2:
-		_say(g, SAYS + o.end, 2.6)
+		say(g, SAYS + o.end, 2.6)
 		toast.show_toast(o.gone, 4.0)
 		for k in guards:
 			var rest: Array[Vector3] = k.way.slice(0, -1)      # whoever is still on his way here stays on the path first
@@ -361,7 +369,7 @@ func _run_away() -> void:
 			k.run(rest)
 		_leaving = true
 		return
-	_say(g, SAYS + o.lost[Game.soldiers.size() - 1], 2.0)
+	say(g, SAYS + o.lost[Game.soldiers.size() - 1], 2.0)
 	if front().is_empty():
 		toast.show_toast(o.open)
 	var way: Array[Vector3] = []

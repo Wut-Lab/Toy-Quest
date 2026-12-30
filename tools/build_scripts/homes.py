@@ -265,6 +265,7 @@ for k, g in G.items(): part('Wall'+k, g, root)
 bpy.context.view_layer.update()
 for n, (w_, x, z, os_) in EXTRA.items(): part(n, put(os_, WALL[w_] @ T3((x, 0, z))), next(o for o in root.children if o.name == 'Wall'+w_))      # parts the games show or hide; they go when their wall does
 part('Ceiling', c, root); part('Floor', f, root); part('Furniture', F, root)
+for n, os_ in globals().get('LOOSE', {}).items(): part(n, os_, root)      # things the games move about
 for r in WAYS: r.parent = root
 if WHO == 'pip':                                           # the floor ends where the eight walls do
     fl = next(o for o in root.children if o.name == 'Floor'); bm = bmesh.new(); bm.from_mesh(fl.data)
@@ -287,7 +288,7 @@ S.cycles.device = 'GPU'
 for n, loc, tgt, *_ in (('over', (3.4, -7.6, 6.4), (-.1, .2, .7)), ('in', (0, -7.0, 2.6), (0, 1, 1.4)))+CAMS:
     out_ = {'WallFront', 'WallFrontLeft', 'WallFrontRight', 'FrontWay'} if n in ('over', 'in') else set()
     if n == 'over': out_ |= {'Ceiling', 'WallRight'} if WHO == 'pip' else {'Ceiling'}
-    for o in ALL: o.hide_render = o.name in out_ or (o.parent is not None and o.parent.name in out_)
+    for o in ALL: o.hide_render = o.name in out_ or o.name == ('ClockUp' if n == 'over' else 'ClockDown') or (o.parent is not None and o.parent.name in out_)
     c_ = bpy.data.cameras.new(n); c_.lens = 26 if n in ('over', 'in') else 19; q = bpy.data.objects.new(n, c_); q.location = loc; q.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(q)
     S.camera = q; S.render.filepath = os.path.join(os.environ.get('NC_OUT', OUT+r'\renders'), WHO+'_%s.png' % n); bpy.ops.render.render(write_still=True)
 print('ALLDONE'); sys.stdout.flush(); os._exit(0)

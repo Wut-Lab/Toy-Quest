@@ -5,13 +5,14 @@ extends Node3D
 const Gate := preload("res://village/gate.gd")
 const Friends := preload("res://village/friends.gd")
 const Orders := preload("res://village/orders.gd")
+const Errand := preload("res://village/errand.gd")
 const Pointer := preload("res://village/pointer.gd")
 const Pet := preload("res://village/pet.gd")
 const Map := preload("res://village/village_map.gd")
 const MUSHROOM := {1.0: Color(0.2, 1.0, 0.86), 2.0: Color(0.6, 0.35, 1.0)}      ## the light of the two kinds in the dark forest
 const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
 const SCENERY := 4                    ## render layer of whatever casts shadows by lamplight
-const FLAT := ["track", "kerb", "platform", "marble_ring", "mountain", "snow", "ridge"]    ## too low, or too far away, to need shadows of their own
+const FLAT := ["snow_stage", "track", "kerb", "platform", "marble_ring", "mountain", "snow", "ridge"]    ## too low, or too far away, to need shadows of their own
 const CELL := 24.0                    ## batches cover this many metres, so unseen parts can be skipped
 const MINI_SCALE := 7.6               ## denizens stand about 1.5 m tall
 const MINIS := {
@@ -21,6 +22,7 @@ const MINIS := {
 	"guide": preload("res://nutcracker_mini_guide.tscn"),
 	"friend": preload("res://nutcracker_mini_friend.tscn"),
 	"gregg": preload("res://nutcracker_mini_gregg.tscn"),
+	"brass": preload("res://nutcracker_mini_brass.tscn"),
 	"tin": preload("res://nutcracker_mini_tin.tscn"),
 }
 
@@ -86,9 +88,16 @@ func _ready() -> void:
 	pointer.orders = orders
 	add_child(pointer)
 	orders.parcel = pointer.parcel.duplicate()
+	var errand := Errand.new()
+	errand.pole = kit.find_child("BarDoor", true, false).duplicate()
+	errand.flame = kit.find_child("camp_flame", true, false).duplicate()
+	errand.orders = orders
+	orders.errand = errand
 	kit.free()
 	orders.name = "Orders"
 	add_child(orders)
+	errand.name = "Errand"
+	add_child(errand)
 	var friends := Friends.new()
 	friends.name = "Friends"
 	add_child(friends)
@@ -105,6 +114,8 @@ func _mail(small: Node3D) -> Node3D:
 
 ## The battle screen for this place. The second path looks like the first.
 func arena_for(at: Vector3) -> Node3D:
+	if Map.on_pass(at):
+		return arenas[arenas.find_custom(func(a: Node3D) -> bool: return a.name == &"Arena_pass")]
 	var x: float = Map.data.end + 1.0 if Map.on_second(at) else at.x
 	var best := arenas[0]
 	for i in arenas.size():
@@ -302,12 +313,22 @@ func _solids() -> void:
 	for z in [b.reg[2] - 0.5, b.reg[3] + 0.5]:
 		_box(body, (town.x1 + b.pass[0]) / 2, z, (b.pass[0] - town.x1) / 2, 0.5, -1.0, 12.0)
 	var w: Array = b.pass                        # beyond it, the road to the mountain pass, which is wider
-	for z in [w[2] - 0.5, w[3] + 0.5]:
-		_box(body, (w[0] + w[1]) / 2, z, (w[1] - w[0]) / 2 + 1, 0.5, -1.0, 9.0)
+	var yard: Array = b.yard                     # and Brass's place, on the north side of that
+	_box(body, (w[0] + w[1]) / 2, w[3] + 0.5, (w[1] - w[0]) / 2 + 1, 0.5, -1.0, 9.0)
+	_box(body, (w[0] + yard[0]) / 2, w[2] - 0.5, (yard[0] - w[0]) / 2, 0.5, -1.0, 9.0)
+	_box(body, yard[0] - 0.5, (yard[2] + w[2]) / 2, 0.5, (w[2] - yard[2]) / 2, -1.0, 9.0)
+	_box(body, (yard[0] + yard[1]) / 2, yard[2] - 0.5, (yard[1] - yard[0]) / 2 + 1, 0.5, -1.0, 9.0)
 	for e in [[w[2], b.reg[2]], [b.reg[3], w[3]]]:
 		_box(body, w[0] - 0.5, (e[0] + e[1]) / 2, 0.5, (e[1] - e[0]) / 2, -1.0, 9.0)
-	_box(body, w[1] + 0.5, b.z, 0.5, (w[3] - w[2]) / 2 + 1, -1.0, 9.0)
+	_box(body, w[1] + 0.5, (yard[2] + w[3]) / 2, 0.5, (w[3] - yard[2]) / 2 + 1, -1.0, 9.0)
 	_box(body, (110 + w[1]) / 2, b.z, (w[1] - 110) / 2 + 1, 10, -1.0, 0.0)
+	for x in range(int(b.climb[0]), int(w[1]) + 1):      # the ground climbs up the pass, a metre at a time
+		var step := PackedVector3Array()
+		for z in [yard[2] - 1.0, w[3] + 1.0]:
+			step.append_array([Vector3(x, -0.5, z), Vector3(x + 1, -0.5, z), Vector3(x, Map.climb(x), z), Vector3(x + 1, Map.climb(x + 1), z)])
+		var ramp := ConvexPolygonShape3D.new()
+		ramp.points = step
+		_shape(body, ramp, Vector3.ZERO)
 	for i in b.prof.size() - 1:
 		var p: Array = b.prof[i]
 		var q: Array = b.prof[i + 1]

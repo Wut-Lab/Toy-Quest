@@ -305,9 +305,10 @@ if WHO == 'castle':
 if WHO == 'bar':
     B = .62
     for s in (1, -1): g += [box((s*B, 0, .03), (.15, .15, .06), GREY, .010), box((s*B, 0, .24), (.085, .085, .42), RED, .010), box((s*B, 0, .30), (.095, .095, .020), GOLD, .003), box((s*B, 0, .455), (.12, .12, .024), CREAM, .006)]+[rod((s*B, 0, .515), .030, .085, GLOW, seg=16), rod((s*B, 0, .470), .038, .012, INKY, seg=16), xform(lathe('cap', [(1e-4, 0), (.044, 0), (.026, .024), (.009, .042), (1e-4, .044)], INKY, 16), T3((s*B, 0, .558))), sphere((s*B, 0, .606), .010, GOLD, 1, 8)]
+    part('BarBody', g, root); g = []                       # the pole with its sign swings open, round the post on its left (errand.gd, errand.js)
     n = 10; g += [rod((-B+.05+(2*B-.10)*(k+.5)/n, 0, .27), .027, (2*B-.10)/n, RED if k % 2 else PAPERW, 'X', .001, 20) for k in range(n)]
     g += [line((s*.20, -.03, .27), (s*.20, -.03, .20), .005, GOLD) for s in (1, -1)]+[box((0, -.035, .155), (.62, .026, .125), GREEN, .008), box((0, -.036, .221), (.65, .034, .012), GOLD, .003), box((0, -.036, .089), (.65, .034, .012), GOLD, .003), xform(text('Mountain Pass', .078, PAPERW, .010), T3((0, -.052, .155)))]
-    part('BarBody', g, root); SHOTS = (('front', (-3, -10, 3), (0, 0, 1.2)),)
+    part('BarDoor', g, root, (-B, 0, 0)); SHOTS = (('front', (-3, -10, 3), (0, 0, 1.2)),)
 
 # ================================================ the double houses of the second square: two homes under one roof, each with its own door, number and paint
 if 'pair' in WHO:

@@ -39,6 +39,7 @@ var _far := 0.0                       # how far the camera sees outdoors
 var _outdoors: Environment
 var _indoors: Environment
 var _dark: Environment                # for a place with "light": "dark": the forest
+@onready var errand: Node = $"../Village/Errand"
 @onready var sky: WorldEnvironment = $"../WorldEnvironment"
 @onready var sun: DirectionalLight3D = $"../KeyLight"
 @onready var _sun_out := [sun.rotation, sun.light_energy, sun.light_color]
@@ -193,6 +194,8 @@ func talk() -> bool:
 		return false
 	if locked(offer):
 		_rattle(offer)
+	elif errand.blocks(offer):
+		errand.stuck()
 	else:
 		_go(offer)
 	return true
@@ -224,7 +227,7 @@ func exists(p: Vector3) -> bool:
 func _words(d: Dictionary) -> String:
 	if d.has("climb"):
 		return "Go upstairs   E" if d.climb > 0.0 else "Go downstairs   E"
-	return "Locked" if locked(d) else "Open door   E"
+	return "Locked" if locked(d) else "Blocked   E" if errand.blocks(d) else "Open door   E"
 
 
 ## A point given from the door's own view: x to its right-hand side, z out of the house.
@@ -345,6 +348,7 @@ func _go(d: Dictionary) -> void:
 	room.set_process_unhandled_input(true)
 	me.controlled = true
 	busy = false
+	errand.squeezed_past(d)
 	room.save_here()
 
 

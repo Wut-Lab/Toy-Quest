@@ -726,6 +726,11 @@
    "windup_rat",
    "cannon",
    "swan"
+  ],
+  [
+   "dove",
+   "goose",
+   "bear"
   ]
  ],
  "levels": [
@@ -744,6 +749,10 @@
   [
    4.0,
    8.0
+  ],
+  [
+   4.0,
+   7.0
   ]
  ],
  "tickets": {
@@ -1214,7 +1223,7 @@
      64.35
     ]
    ],
-   "line": "Halt! Oh, it's you. Nobody goes up the mountain pass today. The snow is up to my hat. The real kind!",
+   "line": "Halt! Oh, it's you. Nobody goes up the mountain pass for fun. The snow is up to my hat. The real kind!",
    "home": "station",
    "y": 0.31,
    "pin": 1.0
@@ -1233,6 +1242,22 @@
    "line": "The road climbs from here, all the way up into the mountains. Rook and I keep an eye on it. Mostly on the snacks.",
    "home": "station",
    "y": 0.31,
+   "pin": 1.0
+  },
+  {
+   "name": "Brass",
+   "color": "brass",
+   "size": 1.0,
+   "face": 300.0,
+   "route": [
+    [
+     186.7,
+     48.55
+    ]
+   ],
+   "line": "...",
+   "home": "station",
+   "y": 2.4,
    "pin": 1.0
   },
   {
@@ -1276,12 +1301,12 @@
    "up": -0.65,
    "route": [
     [
-     1639.9,
+     1640.5,
      -0.3
     ]
    ],
    "roam": [
-    1639.4,
+    1640.25,
     -2.0,
     1641.4,
     0.8

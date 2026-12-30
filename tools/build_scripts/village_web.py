@@ -1770,3 +1770,27 @@ r("function spawnWild(species, level = wildLevel(), party, path = 0){", "functio
 r("const g = duel.g, lv = wildLevel(),", "const g = duel.g, lv = VIL.orders.levels[g.i],"); r("const lv = wildLevel(), w = play.wild", "const lv = levelLikeYours(), w = play.wild")
 # ---- shadows that don't lag behind when he runs
 r("!(turn++ % (coarse ? 3 : Q.level ? 2 : 1));", "!(turn++ % (Q.level ? 2 : coarse && !(player.moving && player.stride > 1.2) ? 3 : 1));")      # his shadow would trail behind him at a run
+# ---- Tin's errand and the mountain pass (errand.js; mountain_pass.py makes the pieces, brass.py makes Brass)
+for _f in ('slim\\pass_kit', 'brass'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_f+'.glb', V2+'\\'+_f.split('\\')[-1]+'.glb')
+r("color:'tin'},\n", "color:'tin'},\n                {url: LOCAL ? 'brass.glb' : '/_blob/0', color:'brass'},\n"); r("const SKATES = {url:", "const PASS = {url: LOCAL ? 'pass_kit.glb' : '/_blob/0'};\nconst SKATES = {url:")
+r("SKATES, SHROOMS].map(", "SKATES, SHROOMS, PASS].map("); r("load(SHROOMS, CHARS.length + PICKUPS.length + MINIS.length + 9 + CREATURES.length)", "load(SHROOMS, CHARS.length + PICKUPS.length + MINIS.length + 9 + CREATURES.length), load(PASS, CHARS.length + PICKUPS.length + MINIS.length + 10 + CREATURES.length)")
+r("skates, shrooms]) => {", "skates, shrooms, pass]) => {"); r("...shrooms.scene.children]) kit.scene.add(c);", "...shrooms.scene.children, ...pass.scene.children]) kit.scene.add(c);"); r("plainAll(house.scene);", "plainAll(house.scene); plainAll(pass.scene);"); r("buildVillage(kit); buildArenas(kit);", "buildVillage(kit); placeErrand(kit.scene); buildArenas(kit);")
+r("function findSeat(){", open(BS+r'\errand.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
+# where you can walk up there, and how the ground rises
+r("[VIL.bridge.reg, VIL.bridge.pass, VIL.lanes.woods, VIL.lanes.yard]", "[VIL.bridge.reg, VIL.bridge.pass, VIL.bridge.yard, VIL.lanes.woods, VIL.lanes.yard]", 2)
+r("  const br = VIL.bridge; if (", "  const br = VIL.bridge; if (x > br.climb[0] && x < 200){ const k = Math.min(1, (x - br.climb[0])/(br.climb[1] - br.climb[0])); return br.climb[2]*k*k*(3 - 2*k); }      // up the mountain pass\n  if (")
+r("rot: rot*Math.PI/180, side}))", "rot: rot*Math.PI/180, side, y})))".replace(')))', '))')); r("VIL.benches.flatMap(([x, z, rot]) =>", "VIL.benches.flatMap(([x, z, rot, y = 0]) =>"); r("s.x + s.side*c + out*n, y, s.z", "s.x + s.side*c + out*n, s.y + y, s.z"); r("Math.abs(p.y) < .6 && !chars.some(c => c.seat === s)", "Math.abs(p.y - s.y) < .6 && !chars.some(c => c.seat === s)")
+r("Math.min(1, (d.front + .2 - z)/.4)) : 0, d.z", "Math.min(1, (d.front + .2 - z)/.4)) : d.trip ? 0 : d.y || 0, d.z")
+# the wild toys on the road there, and the battle screen
+r("...VIL.trail4], offPath", "...VIL.trail4, ...VIL.trail5], offPath"); r("who: ['windup_rat', 'cannon', 'swan'], n: 6}]", "who: ['windup_rat', 'cannon', 'swan'], n: 6}, {way: VIL.trail5, who: ['dove', 'goose', 'bear'], n: 5}]"); r("Ridge Line Road, the dark forest)", "Ridge Line Road, the dark forest, the mountain pass)")
+r("x > INDOORS ? offPath(x, z) < .7 :", "x > INDOORS ? offPath(x, z) < .7 : x > 130 ? x > VIL.bridge.climb[0] + 1.5 && x < VIL.bridge.pass[1] - 3 && z > VIL.bridge.pass[2] + 1 :"); r("nor past the rat soldiers\n", "nor past the rat soldiers, down to the barrier or into Brass's place\n")
+r("  if (inForest(player.root.position)) been[3] = true;", "  if (onPass(player.root.position)) been[4] = true; else if (been[4] && (x < 130 || x > INDOORS)) stockPath(4);      // back over the bridge\n  if (inForest(player.root.position)) been[3] = true;")
+r("setStageVisible(false, onSecond(home) ?", "setStageVisible(false, onPass(home) ? 1e6 : onSecond(home) ?")
+r("const w = new Wild(species, level, x, z, party); w.path = path;", "const w = new Wild(species, level, x, z, party); w.path = path; w.root.position.y = roadY(x, z);")
+# doors, talking, saving
+r("locked(doorTo) ? rattle(doorTo) : goThrough(doorTo)", "locked(doorTo) ? rattle(doorTo) : blocked(doorTo) ? stuckDoor() : goThrough(doorTo)"); r("locked(d) ? 'Locked' : 'Open door'", "locked(d) ? 'Locked' : blocked(d) ? 'Blocked' : 'Open door'")
+r("  await wait(.1); await fade(0); if (!stairs) swingDoor(out, 0, .5);\n  doorRun = false;", "  await wait(.1); await fade(0); if (!stairs) swingDoor(out, 0, .5);\n  doorRun = false; if (G_.errand < 3 && d.in === ERR.clock.door) toast(ERR.squeeze);")
+r("  return who.def.line;\n}", "  return errandAnswer(who) || who.def.line;\n}"); r("function talk(){ if (!talkTo) return false;", "function talk(){ if (!talkTo) return false; if (asked && lessonsOpen()) return true;")
+r("  $('lessons').classList.toggle('show', open);", "  asked = null; $('lessons').classList.toggle('show', open);"); r("function showLessons(){\n", "function showLessons(){\n  if (!teacher.def.lessons){ $('lessons').querySelector('h2').textContent = teacher.def.name; const pic = picOf(teacher.def.name); if (pic) $('face').src = pic; else $('face').removeAttribute('src'); if (asked) showAsked(); return; }\n")
+r("woundDay:0, orders:0,", "woundDay:0, errand:0, orders:0,"); r("woundDay:0, level:1", "woundDay:0, errand:0, level:1"); r("wound_day:G_.woundDay,", "wound_day:G_.woundDay, errand:G_.errand,"); r("G_.woundDay = d.wound_day|0;", "G_.woundDay = d.wound_day|0; G_.errand = clamp(d.errand|0, 0, 3);")
+r("watchPath(); updateOrbs(dt);", "watchPath(); watchErrand(clock.value); updateOrbs(dt);")
