@@ -148,7 +148,7 @@ r("const MINI_RAD = 0.22,", "const EXIT = {url: LOCAL ? 'exit_door.glb' : '/_blo
 r("CREATURES, KIT]", "CREATURES, KIT, EXIT]"); r("+ 1 + CREATURES.length), loadSave()])", "+ 1 + CREATURES.length), load(EXIT, CHARS.length + PICKUPS.length + MINIS.length + 2 + CREATURES.length), loadSave()])"); r("beasts, kit])", "beasts, kit, exit])"); r("    buildVillage(kit);\n", "    buildVillage(kit); placeExit(exit);\n")
 r("buyOrb() || player.bonk(); }", "buyOrb() || useDoor() || player.bonk(); }"); r("tapBtn('talk', () => talk() || buyOrb());", "tapBtn('talk', () => talk() || buyOrb() || useDoor());"); r("function action(){ talk()", "function action(){ doorRun || talk()")
 r("was = doing; let best = TALK_RANGE; talkTo = null;", "was = doing; let best = TALK_RANGE; talkTo = null; findDoor();")
-r("  for (const m of minis) m.setNear(", "  if (doorRun || doorDist < best) talkTo = null;           // a door closer by wins\n  for (const m of minis) m.setNear(")
+r("  for (const m of minis) m.setNear(", "  if (doorRun || doorDist < best || seatTo && !doorTo && seatDist < best) talkTo = null;           // a door or a free seat closer by wins\n  for (const m of minis) m.setNear(")
 r("  if (!talkTo) for (const o of orbs)", "  if (!talkTo && !doorRun) for (const o of orbs)")
 r("  offer ? placeOver($('talk'), {root: offer.g}, .35, true)", "  if (talkTo || offer) doorTo = null;\n  if (doorTo){ $('talk').firstChild.textContent = 'Open door'; doorHead.root.position.copy(doorSpot(doorTo, 0, doorTo.wall)); }\n  doorTo ? placeOver($('talk'), doorHead, 1.95, true) : offer ? placeOver($('talk'), {root: offer.g}, .35, true)")
 r("offer ? 'Buy' : 'Bonk';", "offer ? 'Buy' : doorTo ? 'Open' : 'Bonk';"); r("Buy:'Buy an XP orb', ", "Buy:'Buy an XP orb', Open:'Open the door', ")
@@ -1391,7 +1391,19 @@ r("mark.children[0].visible = !G_.parcel; mark.children[1].visible = G_.parcel; 
 r("function makeMark(letter, parcel){", "function makeMark(letter, parcel, mail){"); r("mark.add(letter, parcel);", "{ const c = new THREE.Box3().setFromObject(mail).getCenter(new THREE.Vector3()); mail.position.sub(c); const g = new THREE.Group(); g.add(mail); g.scale.setScalar(14); mark.add(letter, parcel, g); }      // the mail is the letter from Post's hat, made bigger")
 r("makeMark(kit.scene.getObjectByName('rat_letter').clone(), p.clone());", "makeMark(kit.scene.getObjectByName('rat_letter').clone(), p.clone(), kit.scene.getObjectByName('post_letter').clone());")
 # ---- the homes on the village's east road (homes.py): fetched one after the other once the game runs (doors.js); ids as below
-r("const loader = new GLTFLoader();", "const loader = homeLoader = new GLTFLoader();"); r("    requestAnimationFrame(t => { last = t; frame(t); });\n  })", "    requestAnimationFrame(t => { last = t; frame(t); }); fetchHomes();\n  })")
+r("const loader = new GLTFLoader();", "const loader = homeLoader = new GLTFLoader(), fetch_ = loader.loadAsync.bind(loader);\n  loader.loadAsync = (...a) => fetch_(...a).then(shareTextures);");
+r("function start(saved){\n", """// Many models carry the same wood. A picture's name ends in a mark of its bytes (light_web.py), and here each one goes to the graphics card once.
+const pictures = new Map();
+function shareTextures(g){
+  g.scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const t of Object.values(m)){
+    if (!t?.isTexture || !t.name.includes('#')) continue;
+    const one = pictures.get(t.name); if (!one){ pictures.set(t.name, t.source); continue; }
+    if (t.source !== one){ t.source.data?.close?.(); t.source = one; }
+  } });
+  return g;
+}
+function start(saved){
+"""); r("    requestAnimationFrame(t => { last = t; frame(t); });\n  })", "    requestAnimationFrame(t => { last = t; frame(t); }); fetchHomes();\n  })")
 for _k, _id in {'pip':'10d580fdecae8ba3f15ac7cf489248c1', 'maple':'1d8be52225e9d04e4c890907d3694059', 'figgy':'b47329eee80d1c7c588d0469871bd2aa'}.items(): r('@'+_k+'@', _id)
 # ---- how a game begins (benches.js), the players' house (player_house.py) (takes the place of the old test room's door); locked houses
 r("const EXIT = {url: LOCAL ? 'exit_door.glb' : '/_blob/1fa6e64ad1a419469dec130a009578f1'};\n", "const HOUSE = {url: LOCAL ? 'home_kit.glb' : '/_blob/@house@'};\n")

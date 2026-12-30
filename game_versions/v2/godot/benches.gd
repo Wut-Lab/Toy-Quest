@@ -86,6 +86,24 @@ func talk() -> bool:
 	return true
 
 
+## The nearest free place within reach, or nothing.
+func _closest(reach: float) -> Dictionary:
+	var taken := get_tree().get_nodes_in_group(&"nutcrackers").map(func(n: Node) -> Dictionary: return n.seat)
+	var best := {}
+	for s in seats:
+		var d := _spot(s, Vector3(0, 0, 0.5)) - player.global_position
+		if Vector2(d.x, d.z).length() < reach and absf(d.y) < 0.6 and s not in taken:
+			reach = Vector2(d.x, d.z).length()
+			best = s
+	return best
+
+
+## Is a free place closer than this? Then E sits down instead of talking to somebody who stands further away.
+func nearer(than: float) -> bool:
+	return player != null and not busy and not Game.in_battle and player.seat.is_empty() and player.is_on_floor() \
+			and get_node("../Doors").offer.is_empty() and not _closest(minf(than, REACH)).is_empty()
+
+
 func _process(_delta: float) -> void:
 	offer = {}
 	if player and not busy and not Game.in_battle and not get_node("../Doors").busy:
@@ -95,13 +113,7 @@ func _process(_delta: float) -> void:
 					_get_up()
 					break
 		elif get_node("../Talk").nearby == null and get_node("../Doors").offer.is_empty() and player.is_on_floor():
-			var best := REACH
-			var taken := get_tree().get_nodes_in_group(&"nutcrackers").map(func(n): return n.seat)
-			for s in seats:
-				var d := _spot(s, Vector3(0, 0, 0.5)) - player.global_position
-				if Vector2(d.x, d.z).length() < best and absf(d.y) < 0.6 and s not in taken:
-					best = Vector2(d.x, d.z).length()
-					offer = s
+			offer = _closest(REACH)
 	var cam := get_viewport().get_camera_3d()
 	card.visible = false
 	if offer and cam:

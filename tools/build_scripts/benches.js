@@ -1,11 +1,11 @@
 // ---- benches: the action key sits him down; again, jump or walking off gets him up (same as benches.gd). Room for two on each.
 const SEATS = VIL.benches.flatMap(([x, z, rot]) => [-.45, .45].map(side => ({x, z, rot: rot*Math.PI/180, side}))), SEAT_REACH = 1.2, SEAT_FRONT = .72;
-let seatTo = null, seatRun = false;
+let seatTo = null, seatRun = false, seatDist = 0;
 const seatSpot = (s, y, out) => { const c = Math.cos(s.rot), n = Math.sin(s.rot); return new THREE.Vector3(s.x + s.side*c + out*n, y, s.z - s.side*n + out*c); };
 function findSeat(){
   seatTo = null; if (seatRun || doorRun || player.seat || !player.onFloor) return;
-  let best = SEAT_REACH; const p = player.root.position;
-  for (const s of SEATS){ const q = seatSpot(s, 0, .5), d = Math.hypot(q.x-p.x, q.z-p.z); if (d < best && Math.abs(p.y) < .6 && !chars.some(c => c.seat === s)){ best = d; seatTo = s; } }
+  let best = seatDist = SEAT_REACH; const p = player.root.position;
+  for (const s of SEATS){ const q = seatSpot(s, 0, .5), d = Math.hypot(q.x-p.x, q.z-p.z); if (d < best && Math.abs(p.y) < .6 && !chars.some(c => c.seat === s)){ best = seatDist = d; seatTo = s; } }
 }
 function useSeat(){
   if (seatRun) return true; if (doorRun || G_.inBattle) return false;

@@ -99,6 +99,8 @@ func _process(_delta: float) -> void:
 				nearby = m
 		if get_node("../Doors").busy or get_node("../Doors").nearer(best):
 			nearby = null                 # a door closer by wins
+		elif get_node("../Benches").nearer(best):
+			nearby = null                 # and so does a free seat
 	for m: Node3D in bubbles:
 		m.set_near(player if m == nearby else null)
 		_place(bubbles[m], m, m.talk_left > 0.0 and player != null and m.global_position.distance_to(player.global_position) < HEARD)

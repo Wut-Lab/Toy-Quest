@@ -20,3 +20,4 @@ foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; $l=Select-String "$env:TEMP\sli
 # the scenery goes to the Godot game from here (patch_web.py fetches the web page's copies)
 $g='C:\BlenderAndAI\game_versions\v2\godot'
 foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; if($n -in 'home_kit','station_kit','forest_kit'){ Copy-Item "$s\$n.glb" "$g\village\$n.glb" } elseif($n -eq 'forest_inside'){ Copy-Item "$s\$n.glb" "$g\$n.glb" } }
+& 'C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe' "$here\light_godot.py"      # the models share their pictures
