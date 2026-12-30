@@ -66,6 +66,12 @@ def pr(pts, x0, x1, m, b=0, tile=0):                       # outline in (y, z), 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if b: bev(bm, b, 1)
     o = obj('pr', bm, m, 40); return suv(o, tile) if tile else uv(o, 'X', size=1.4)
+def station_leaf(kind, h, col, light, glass):              # the station's two doors, front towards -Y, seen from outside and (station_inside.py) from the waiting room: a hole for the window, with the glass deep in it
+    ww, wh, wz, pw, ph, pz, px, bz, bw, bx_, kz = {'front': (.62, .30, 1.71, .34, .95, .80, .24, 1.35, .70, -.18, 1.07), 'platform': (.74, .80, 1.60, .36, .72, .60, .25, 1.08, .80, -.12, 1.08)}[kind]
+    d = carve([arch(1.14, h, -.060, 0, col, 0, 14 if FULL else 9)], bx((0, 0, wz), (ww, .4, wh), col))+[bx((x, -.065, pz), (pw, .03, ph), light) for x in (-px, px)]
+    d += [bx((s*(ww/2+.018), -.055, wz), (.045, .060, wh+.08), light) for s in (1, -1)]+[bx((0, -.055, wz+s*(wh/2+.018)), (ww, .058, .045), light) for s in (1, -1)]+[bx((0, -.018, wz), (ww+.01, .012, wh+.01), glass)]
+    if kind == 'platform': d += [bx((0, -.034, wz), (.045, .024, wh), light), bx((0, -.034, wz), (ww, .022, .045), light)]
+    return d+[bx((bx_, -.070, bz), (bw, .02, .06), BRASS), sphere((.43, -.105, kz), .055, BRASS, 1, 10)]
 def cyl(c, r, l, m, to='Y', seg=32): return rod(c, r, l, m, to, .012 if r > .1 else .003, seg)
 def turned(prof, m, c, to='Z', seg=48, angle=40):
     o = lathe('t', prof, m, seg, angle=angle)
@@ -218,20 +224,19 @@ def station():
     g += [turned([(.52, -.42), (.30, .16), (.23, .24)], IRON, (cx, cy, rz), 'Z', 24), cyl((cx, cy, rz+.70), .19, 1.75, IRON, 'Z', 24)]+[cyl((cx, cy, z), .22, .08, BRASS, 'Z', 24) for z in (rz+.42, rz+1.38)]
     g += [cyl((cx+.14*cos(a), cy+.14*sin(a), rz+1.66), .018, .22, IRON, 'Z', 6) for a in (.5, 2.6, 4.7)]+[turned([(.36, 0), (.37, .03), (.10, .22), (.05, .25), (1e-4, .26)], IRON, (cx, cy, rz+1.72), 'Z', 24), sphere((cx, cy, rz+2.00), .06, BRASS, 1, 8)]
     n_ = 12 if FULL else 7
-    def win(w, h, M):                                      # arched window in a stone surround
-        o = [arch(w+.34, h+.17, -.05, .05, TRIM, 0, n_), xform(arch(w, h, -.065, 0, GLOW, 0, n_), T3((0, 0, .0))), bx((0, -.075, h/2), (.05, .03, h-.02), CREAM), bx((0, -.075, h*.40), (w, .03, .05), CREAM), bx((0, -.075, h-w/2), (w, .03, .05), CREAM), bx((0, -.09, -.06), (w+.46, .22, .13), TRIM, .015)]; return put(o, M)
+    def win(w, h, M):                                      # arched window in a stone surround, the glass deep inside it
+        o = [*carve([arch(w+.34, h+.17, -.09, .05, TRIM, 0, n_)], arch(w, h, -.2, .2, TRIM, 0, n_)), arch(w+.01, h+.005, -.015, 0, GLOW, 0, n_), bx((0, -.03, h/2), (.05, .04, h-.02), CREAM), bx((0, -.03, h*.40), (w, .04, .05), CREAM), bx((0, -.03, h-w/2), (w, .04, .05), CREAM), bx((0, -.09, -.06), (w+.46, .22, .13), TRIM, .015)]; return put(o, M)
     for s in (1, -1):
         for x in (2.65, 4.0): g += win(.78, 1.62, T3((s*x, -SD, 1.05)))
         g += win(.80, 1.70, T3((s*SW, 0, 1.05)) @ RZ(s*pi/2)); g += win(.50, .95, T3((s*SW, 0, 3.55)) @ RZ(s*pi/2))
         for x in (1.75, 3.55): g += win(.78, 1.62, T3((s*x, SD, 1.05)) @ RZ(pi))
     # front door (its own part, so that it can swing) and step
     fy = -SD-GP; g += [arch(1.62, 2.62, fy-.08, fy+.05, TRIM, 0, n_), xform(arch(1.16, 2.24, fy-.09, fy, HOLE, 0, n_), T3((0, 0, .15))), bx((0, fy-.38, .075), (2.0, .80, .15), TRIM, .02)]
-    d = [xform(arch(1.14, 2.22, -.145, -.095, GREEN, .008 if FULL else 0, n_), T3((0, fy, .15)))]+[bx((x, fy-.15, .95), (.34, .03, .95), PINEG2, .008) for x in (-.24, .24)]+[bx((0, fy-.15, 1.86), (.62, .03, .30), GLOW), bx((-.18, fy-.155, 1.50), (.70, .02, .06), BRASS), sphere((.42, fy-.19, 1.22), .05, BRASS, 1, 10)]
+    d = put(station_leaf('front', 2.22, GREEN, PINEG2, GLOW), T3((0, fy-.085, .15)))
     part('StationDoor', d, root, (-.57, fy-.12, .15))
     # platform door (swings too): built like one at the front, then turned to the back. Its sill is the platform's height
     g += [xform(o, T3((0, SD, 0)) @ RZ(pi)) for o in (arch(1.62, 2.90, -.05, .05, TRIM, 0, n_), xform(arch(1.16, 2.30, -.06, 0, HOLE, 0, n_), T3((0, 0, .45))))]
-    d = [xform(arch(1.14, 2.28, -.115, -.065, GREEN, .008 if FULL else 0, n_), T3((0, -SD, .45)))]+[bx((x, -SD-.12, 1.05), (.36, .03, .72), PINEG2) for x in (-.25, .25)]
-    d += [bx((0, -SD-.12, 2.05), (.74, .03, .80), GLOW), bx((0, -SD-.135, 2.05), (.045, .02, .80), PINEG2), bx((0, -SD-.135, 2.05), (.74, .02, .045), PINEG2), bx((-.12, -SD-.125, 1.53), (.80, .02, .06), BRASS), sphere((.43, -SD-.16, 1.53), .05, BRASS, 1, 10)]
+    d = put(station_leaf('platform', 2.28, GREEN, PINEG2, GLOW), T3((0, -SD-.055, .45)))
     o = part('StationRearDoor', d, root, (-.57, -SD-.09, .45)); o.location = RZ(pi) @ o.location; o.rotation_euler.z = pi
     # clock in the gable
     c = T3((0, fy, SH+.52)); g += [xform(o, c) for o in [cyl((0, -.03, 0), .52, .14, TRIM, 'Y', 36), cyl((0, -.10, 0), .43, .05, CREAM, 'Y', 36), bx((0, -.14, .13), (.035, .015, .30), COAL), bx(None, (.045, .015, .24), COAL, 0, 0, T3((-.085, -.14, .05)) @ R3(radians(-60), 4, 'Y')), cyl((0, -.14, 0), .035, .03, BRASS, 'Y', 10)]+[bx(None, (.03, .012, .07), COAL, 0, 0, R3(2*pi*k/12, 4, 'Y') @ T3((0, -.13, .36))) for k in range(12)]]

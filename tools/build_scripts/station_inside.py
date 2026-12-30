@@ -27,15 +27,14 @@ for x in (2.3, 4.1): on('Back', x, 1.22, window_())
 for x in (-2.3, -4.1, 2.3): on('Front', x, 1.22, window_())
 
 # ------------------------------------------------ doors: frame on the wall, the door a part of its own on its hinge
-def doorway(name, where, col, light, words):
+def doorway(name, where, col, light, words, like='plain'):  # like = how that door looks from outside: the houses' plain one or the one with a fan window (world.py), or one of the station's own (station.py)
     on(where, 0, 0, [arch(1.62, 2.62, -.07, .02, WALNUT, 0, 9), xform(arch(1.18, 2.36, -.08, .0, HOLE, 0, 9), T3((0, 0, .0))), bx((0, -.16, .012), (1.5, .34, .024), WALNUT)])
     on(where, 0, 2.90, board(words, 1.3, .42, .27))
-    r = empty(name+'Way'); d = [xform(arch(1.14, 2.33, -.145, -.090, col, 0, 9), T3((0, 0, .02)))]+[bx((x, -.150, .62), (.36, .03, .72), light) for x in (-.25, .25)]
-    d += [bx((0, -.150, 1.62), (.74, .03, .84), DUSK), bx((0, -.165, 1.62), (.045, .02, .84), light), bx((0, -.165, 1.62), (.74, .02, .045), light), bx((-.12, -.155, 1.08), (.80, .02, .06), BRASS), sphere((.43, -.19, 1.08), .055, BRASS, 1, 10)]
+    r = empty(name+'Way'); k_ = 1.14/.266; d = put(station_leaf(like, 2.33, col, light, DUSK), T3((0, -.085, .02))) if like in ('front', 'platform') else put(leaf(.27, .543, 0, 0, col, like == 'fan', DUSK), T3((0, .056, .02)) @ Matrix.Scale(k_, 4))
     part(name+'Door', d, r, (-.57, -.12, 0)); r.matrix_world = WALL[where]; return r
 def board(words, w, h, size, m=RED):                       # a name board with brass edges
     return [bx((0, -.05, 0), (w, .07, h), m), bx((0, -.06, h/2), (w+.06, .10, .045), BRASS), bx((0, -.06, -h/2), (w+.06, .10, .045), BRASS), xform(text(words, size, IVORY, .02), T3((0, -.095, -.01)))]
-WAYS = [doorway('Front', 'Front', GREEN, PINEG2, 'Exit'), doorway('Back', 'Back', RED, RED2, 'Exit')]
+WAYS = [doorway('Front', 'Front', GREEN, PINEG2, 'Exit', 'front'), doorway('Back', 'Back', GREEN, PINEG2, 'Exit', 'platform')]
 
 # ------------------------------------------------ the big clock over the platform door
 def clock(r):

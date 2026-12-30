@@ -22,8 +22,8 @@ rnd = random.Random(7); GLASS = mat('LampGlass', (.42, .55, .60), 0, .25); BLUEP
 
 # ------------------------------------------------ things more than one home has
 def rnd_window(r): return [cyl((0, -.05, 0), r+.13, .12, OAK, 'Y', 28), cyl((0, -.105, 0), r+.03, .03, GOLD, 'Y', 28), cyl((0, -.115, 0), r, .03, DUSK, 'Y', 28), bx((0, -.135, 0), (.05, .03, 2*r), OAK), bx((0, -.135, 0), (2*r, .03, .05), OAK)]
-def front_door(col, light):
-    global board; keep, board = board, lambda *a: []; w = doorway('Front', 'Front', col, light, ''); board = keep; return w
+def front_door(col, light, like='plain'):
+    global board; keep, board = board, lambda *a: []; w = doorway('Front', 'Front', col, light, '', like); board = keep; return w
 def boards_floor(ms, n=16, wide=0):
     g = [bx((0, 0, -.08), (2*W+.32, 2*D+.32, .06), UMBER)]
     for k in range(n): y = -D+2*D*(k+.5)/n; m = rnd.uniform(-2, 2); g += [bx(((a+b)/2, y, -.03), (b-a-.015, 2*D/n-.012, .06), rnd.choice(ms)) for a, b in ((-W, m), (m, W))]

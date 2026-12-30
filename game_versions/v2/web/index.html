@@ -162,7 +162,7 @@ body:has(#lessons.show) :is(#help,#stick,#btns){display:none!important}
 .ty{display:inline-block;margin-left:7px;font-size:12px;font-weight:500;line-height:1.3;white-space:nowrap}.fh .ty{font-size:12px;margin:0 auto 0 0}
 .ty::before{content:'';display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:50%;background:var(--c);border:1px solid rgba(11,38,51,.45)}
 body:has(#bench.show,#box.show,#shop.show) #toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 64px)}
-@media (max-width:600px){.fc:not(.lead) .ty{font-size:0}.fc:not(.lead) .ty::before{margin:0}}
+@media (max-width:600px) and (min-height:461px){.fc:not(.lead) .fh{flex-wrap:wrap;row-gap:0}.fc:not(.lead) .fh b{flex-basis:100%}}@media (max-width:600px) and (max-height:460px){.fc:not(.lead) .ty{font-size:0}.fc:not(.lead) .ty::before{margin:0}}
 @media (max-height:460px){.fc .ty{font-size:0}.fc .ty::before{margin:0}.fh{flex-wrap:nowrap;gap:6px}.fh b{white-space:nowrap}}
 #tradeT{margin:8px 0 12px;font-size:13px;line-height:1.35}
 @media (max-width:600px){#recipes li,#toys li{flex-wrap:wrap;justify-content:flex-end}#toys .st,#recipes li:has(button+button) .st{flex-basis:100%}}
@@ -187,7 +187,7 @@ body:has(#bench.show,#box.show,#shop.show) #toast{top:auto;bottom:calc(env(safe-
 #acts kbd{font:inherit;font-size:13px;padding:1px 7px;margin-right:7px;border-radius:6px;background:var(--deep);color:#fff}.touch #acts kbd{display:none}
 #acts.three{grid-template-columns:repeat(3,1fr)}#acts button[hidden]{display:none}#acts.off{display:none}#acts small{display:block;font-size:13px;font-weight:500;line-height:1.25}#acts small:empty{display:none}
 .fc em{display:block;font-style:normal;font-size:12px;font-weight:500;margin-top:2px}.fc em[hidden]{display:none}
-@media (max-width:600px){.fc{padding:3px 8px 5px;font-size:12px}.fc:not(.lead) small{display:none}.fc.lead{padding:6px 10px 8px;font-size:15px}.fh{flex-wrap:nowrap}.lead .fh{flex-wrap:wrap}.fh b{white-space:nowrap}.fh span{font-size:12px}.fcs{gap:4px}#acts:not(.three){grid-template-columns:1fr 1fr}#msg{font-size:17px;min-height:2.6em;display:grid;place-items:center}}
+@media (max-width:600px){.fc{padding:3px 8px 5px;font-size:12px}.fc.lead{padding:6px 10px 8px;font-size:15px}.fh{flex-wrap:nowrap}.lead .fh{flex-wrap:wrap}.fh b{white-space:nowrap}.fh span{font-size:12px}.fcs{gap:4px}#acts:not(.three){grid-template-columns:1fr 1fr}#msg{font-size:17px;min-height:2.6em;display:grid;place-items:center}}
 @media (max-height:460px){.fc{padding:3px 8px 5px;font-size:12px}.fc.lead{padding:4px 10px 6px;font-size:14px}.lead .hb{height:7px}.fcs{gap:4px;width:200px}
   #cmd{padding:8px;width:min(620px,calc(100vw - 24px))}#msg{font-size:15px;margin-bottom:6px}#acts button{min-height:44px;font-size:14px}#box,#bench,#shop{top:calc(env(safe-area-inset-top) + 8px);max-height:calc(100dvh - 16px)}}
 #goal{display:none;align-items:center;gap:8px;padding:6px 14px 6px 10px;border:1px solid rgba(79,214,255,.7);border-radius:14px;background:var(--glass);font-size:15px;line-height:1.25;font-weight:600;pointer-events:none}#goal.show{display:flex}#goal svg{flex:none}
@@ -331,15 +331,15 @@ const MINIS = [{url: LOCAL ? 'mini_green.glb' : '/_blob/a209984eaca1a21e0b1850e7
                 {url: LOCAL ? 'mini_guide.glb' : '/_blob/58de92f393740c96a43fce7371c45946', color:'guide'}];
 // creatures that roam the room (the wild train is the display train's model again)
 const CREATURES = [{key:'rat', url: LOCAL ? 'rat_soldier.glb' : '/_blob/fc22fcb687dc69aaea7ef36f327c2a36'}, {key:'windup_rat', url: LOCAL ? 'windup_mouse.glb' : '/_blob/d5ce272f3a56d0c221415a07fbd07e04'}, {key:'fairy', url: LOCAL ? 'windup_fairy.glb' : '/_blob/621f25a80830ded81dfe2d94968a6357'}, {key:'bear', url: LOCAL ? 'teddy_drummer.glb' : '/_blob/bdea6efa25c546d94f70e4b5cfda9999'}, {key:'golem', url: LOCAL ? 'block_golem.glb' : '/_blob/4c75939cfae6aa3e4e5bb4e7bb375e43'}, {key:'cog_soldier', url: LOCAL ? 'cog_soldier.glb' : '/_blob/e4c3f9c175bef767d87b6e85770e21f9'}, {key:'watch_fairy', url: LOCAL ? 'watch_fairy.glb' : '/_blob/6a3a257f0519f9a89ab8bc92eaac58dd'}, {key:'swan', url: LOCAL ? 'clockwork_swan.glb' : '/_blob/22a245cb4cb149978ad7b0456f64c945'}, {key:'cannon', url: LOCAL ? 'tin_cannon.glb' : '/_blob/e4efeb4b8dd2b9fe367faeb7265bf60e'}, {key:'dove', url: LOCAL ? 'paper_dove.glb' : '/_blob/76816eacd8081d07b274819066005eff'}, {key:'goose', url: LOCAL ? 'glass_goose.glb' : '/_blob/dcec0a46aa02fadd76b72ead6ffde1e2'}];
-const KIT = {url: LOCAL ? 'village_kit.glb' : '/_blob/790c09d5503f0a69099779780ae048f5'};
-const STK = {url: LOCAL ? 'station_kit.glb' : '/_blob/ff14c70e27391f41c04a705646b42179'};
+const KIT = {url: LOCAL ? 'village_kit.glb' : '/_blob/8f80d37f05a8a3ed370d147ea8dae9e3'};
+const STK = {url: LOCAL ? 'station_kit.glb' : '/_blob/f42b60008c79a10de08e8d38f454e6a9'};
 const KEEPS = {url: LOCAL ? 'keepsakes.glb' : '/_blob/b504159bce6186716e90e95cc527f9a7'}, keepModels = {};
 const POST = {url: LOCAL ? 'post_kit.glb' : '/_blob/3324290f2f033fef4f56c31b1623d837'};
-const WAITING = {url: LOCAL ? 'station_inside.glb' : '/_blob/ab0355ec5ce7c06d8be8253f988c9ea9'}, HOME = {url: LOCAL ? 'house_inside.glb' : '/_blob/d9ff7b6c82b988d901946dde04b9f85b'};
+const WAITING = {url: LOCAL ? 'station_inside.glb' : '/_blob/ea7be8cc6119a7ba16a2b5f83cf6b2ab'}, HOME = {url: LOCAL ? 'house_inside.glb' : '/_blob/7c9057d6f348541d4a521cbddf4610c9'};
 const SHROOMS = {url: LOCAL ? 'forest_kit.glb' : '/_blob/c9e521242f02213dbc79c54ca7dadf99'};
-const PASS = {url: LOCAL ? 'pass_kit.glb' : '/_blob/a69600b5e2fdcffeeb056908e689ad06'};
+const PASS = {url: LOCAL ? 'pass_kit.glb' : '/_blob/93bab34b3ce215670ab5d845fa9cea49'};
 const SKATES = {url: LOCAL ? 'roller_skates.glb' : '/_blob/7984723cb1bc38370d22f3b530c6c04f', lift:.014*4.7};
-const HOUSE = {url: LOCAL ? 'home_kit.glb' : '/_blob/5885d98d9543a27a7cb72799a33c8000'};
+const HOUSE = {url: LOCAL ? 'home_kit.glb' : '/_blob/0cfe894c1a7a76e2f52fba8bc4fc0e22'};
 const MINI_RAD = 0.22, MINI_WALK = 0.3, MINI_TURN = 1.6, TALK_RANGE = 1.4;
 const PICK_REACH = 0.45;
 const HEIGHT = 2.02;                                    // nutcracker height (for touching orbs)
@@ -812,8 +812,8 @@ function placeInside(gltf, inRoom){
   for (const s of inRoom.stairs ?? []) DOORS.push({x: inRoom.x + s.at[0], z: inRoom.z + s.at[1], rot: s.rot*Math.PI/180, wall: 0, stand: .55, front: 0, top: 0, hw: 0, climb: STEEP*s.up, off: s.off, in: s.in, out: s.out, to: s.to});
 }
 // the players' own house and the homes on the village's east road (homes.py) are fetched once the game has started, so that the start doesn't wait for them
-const HOMES = {Ours: {url: LOCAL ? 'ours_inside.glb' : '/_blob/5ea2d922289e8fafa5b55d6dbf53495b'}, Pip: {url: LOCAL ? 'pip_inside.glb' : '/_blob/a0beb05e4d6aea39413a5a61fc587329'}, Maple: {url: LOCAL ? 'maple_inside.glb' : '/_blob/c2eb86f6e7aae9024019a8e87421866f'}, Figgy: {url: LOCAL ? 'figgy_inside.glb' : '/_blob/9b3e08fb97e5d7fe093fd18d9e662154'},
-  PostOffice: {url: LOCAL ? 'post_inside.glb' : '/_blob/faabb2e3cf34dbc3b8d74c72c5880981'}, Tower: {url: LOCAL ? 'tower1_inside.glb' : '/_blob/6d62c7a98f10bb45d63c24960e7d1412'}, Library: {url: LOCAL ? 'tower2_inside.glb' : '/_blob/033e2ba782bfd2d6dd25d0356c3b13d1'}, Lookout: {url: LOCAL ? 'tower3_inside.glb' : '/_blob/2363209f08e3ccee9f51a2dcc7d4cddb'}, Shop: {url: LOCAL ? 'shop_inside.glb' : '/_blob/2f94d75e9349498c82354ee23eabca93'}, DarkForest: {url: LOCAL ? 'forest_inside.glb' : '/_blob/19666f5a310d218b3b1c3a3fcbbc2e40'}, ClockShop: {url: LOCAL ? 'clockshop_inside.glb' : '/_blob/119c23ce2cb46441c23573a088cb867f'}};
+const HOMES = {Ours: {url: LOCAL ? 'ours_inside.glb' : '/_blob/9ad555494ada7a795626b3bda05583b8'}, Pip: {url: LOCAL ? 'pip_inside.glb' : '/_blob/ca262c596eb925f5202e352d5a65988a'}, Maple: {url: LOCAL ? 'maple_inside.glb' : '/_blob/77bebdc5c82e271bc41191f7663122e4'}, Figgy: {url: LOCAL ? 'figgy_inside.glb' : '/_blob/4e1d2e5c3a72d8e21236ec677d4a1b1d'},
+  PostOffice: {url: LOCAL ? 'post_inside.glb' : '/_blob/d78e5d984206989d64cea5d871f3dc2c'}, Tower: {url: LOCAL ? 'tower1_inside.glb' : '/_blob/46e4ccba5eb0730b38f277fbe6550eb6'}, Library: {url: LOCAL ? 'tower2_inside.glb' : '/_blob/033e2ba782bfd2d6dd25d0356c3b13d1'}, Lookout: {url: LOCAL ? 'tower3_inside.glb' : '/_blob/952d4a5561ae86ed5f1d903c110f60d3'}, Shop: {url: LOCAL ? 'shop_inside.glb' : '/_blob/8fe41b9037869c6f22f2843aec6d202c'}, DarkForest: {url: LOCAL ? 'forest_inside.glb' : '/_blob/19666f5a310d218b3b1c3a3fcbbc2e40'}, ClockShop: {url: LOCAL ? 'clockshop_inside.glb' : '/_blob/bef75eab8356f65ba75e657d7b94adc3'}};
 const homeOf = k => HOMES[k].got ??= homeLoader.loadAsync(HOMES[k].url).then(g => { plainAll(g.scene); placeInside(g, VIL.rooms.find(q => q.home === k)); HOMES[k].in = true; }, e => { HOMES[k].got = null; throw e; });
 let homeLoader;
 async function fetchHomes(){                             // phones only fetch the rooms behind the doors nearby: that saves data and memory
@@ -2628,14 +2628,14 @@ function menu(which, who, using){
   box.classList.toggle('off', which === 'off'); if (which === 'off'){ showSigns(); for (const b of bs) b.disabled = true; return; }
   box.classList.toggle('slim', which === 'main'); const up = standing(B.foes), mine = team(true), goods = Object.keys(CONSUMABLES), n = which === 'targets' ? up.length + 1 : which === 'patients' ? mine.length + 1 : which === 'bag' ? goods.length + 1 : 4; bs.forEach((b, i) => { b.hidden = i >= n; }); box.style.setProperty('--n', n); box.classList.toggle('count', which === 'targets');
   if (which === 'targets'){
-    up.forEach((f, i) => set(i, f.name, String(i), true, typeName(f.species) + (beats(who.species, f.species) ? `  +${Math.round((STRONG - 1)*100)}%` : ''), typeOf(f.species).color));
+    up.forEach((f, i) => set(i, f.name, String(i), true, `Lv ${f.level}  ` + typeName(f.species) + (beats(who.species, f.species) ? `  +${Math.round((STRONG - 1)*100)}%` : ''), typeOf(f.species).color));
     set(up.length, 'Back', 'back', true); return;
   }
   if (which === 'moves'){
     movesOf(who.species).forEach((id, i) => { const m = BATTLE_MOVES[id], n = readyIn(who, id); set(i, (m.rest ? '★ ' : '') + m.name, id, !n, n ? `winding up: ${n} round${n > 1 ? 's' : ''}` : m.note, m.rest ? 'var(--orange)' : 'var(--red)'); });
     set(3, 'Back', 'back', true); return;
   }
-  if (which === 'toys'){ for (let i = 0; i < 3; i++) set(i, B.my[i]?.name || '(empty)', String(i), B.my[i]?.hp > 0 && !B.my[i].down, B.my[i]?.down ? 'in pieces' : B.my[i] ? typeName(B.my[i].species) + (up.some(f => beats(B.my[i].species, f.species)) ? ', strong here' : up.some(f => beats(f.species, B.my[i].species)) ? ', weak here' : '') : '', B.my[i] && typeOf(B.my[i].species).color); set(3, 'Back', 'back', true); return; }
+  if (which === 'toys'){ for (let i = 0; i < 3; i++) set(i, B.my[i]?.name || '(empty)', String(i), B.my[i]?.hp > 0 && !B.my[i].down, B.my[i]?.down ? 'in pieces' : B.my[i] ? `Lv ${B.my[i].level}  ` + typeName(B.my[i].species) + (up.some(f => beats(B.my[i].species, f.species)) ? ', strong here' : up.some(f => beats(f.species, B.my[i].species)) ? ', weak here' : '') : '', B.my[i] && typeOf(B.my[i].species).color); set(3, 'Back', 'back', true); return; }
   if (which === 'bag'){ goods.forEach((k, i) => set(i, `${k} x${holds(k)}`, k, holds(k) > 0, CONSUMABLES[k].note, 'var(--green)')); set(goods.length, 'Back', 'back', true); return; }
   if (which === 'patients'){ mine.forEach((f, i) => set(i, i ? f.name : 'You', String(i), canUse(using, f.hp, f.stats.hp, i > 0), f.hp > 0 ? `${Math.ceil(f.hp)} / ${f.stats.hp}` : 'out of action', typeOf(f.species).color)); set(mine.length, 'Back', 'back', true); return; }
   set(0, 'Fight', 'fight', true, '', 'var(--red)'); set(1, B.my.length ? 'Toys' : 'No toys yet', 'toys', B.my.some(f => f.hp > 0 && !f.down), '', 'var(--blue)');

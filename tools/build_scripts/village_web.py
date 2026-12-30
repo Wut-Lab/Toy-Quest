@@ -1214,7 +1214,7 @@ r("  const tags = [f.guard ?", "  const aim = !!B?.plan && aimedAt().includes(f)
 r("if (which === 'off'){ for (const b of bs) b.disabled = true; return; }", "if (which === 'off'){ showSigns(); for (const b of bs) b.disabled = true; return; }")
 r("bs[3].hidden = which === 'main';", """const up = standing(B.foes), n = which === 'main' ? 3 : which === 'targets' ? up.length + 1 : 4; bs.forEach((b, i) => { b.hidden = i >= n; }); box.style.setProperty('--n', n); box.classList.toggle('count', which === 'targets');
   if (which === 'targets'){
-    up.forEach((f, i) => set(i, f.name, String(i), true, typeName(f.species) + (beats(who.species, f.species) ? `  +${Math.round((STRONG - 1)*100)}%` : ''), typeOf(f.species).color));
+    up.forEach((f, i) => set(i, f.name, String(i), true, `Lv ${f.level}  ` + typeName(f.species) + (beats(who.species, f.species) ? `  +${Math.round((STRONG - 1)*100)}%` : ''), typeOf(f.species).color));
     set(up.length, 'Back', 'back', true); return;
   }""")
 r("(beats(B.my[i].species, foeUp().species) ? ', strong here' : beats(foeUp().species, B.my[i].species) ? ', weak here' : '')", "(up.some(f => beats(B.my[i].species, f.species)) ? ', strong here' : up.some(f => beats(f.species, B.my[i].species)) ? ', weak here' : '')")
@@ -1794,3 +1794,8 @@ r("  return who.def.line;\n}", "  return errandAnswer(who) || who.def.line;\n}")
 r("  $('lessons').classList.toggle('show', open);", "  asked = null; $('lessons').classList.toggle('show', open);"); r("function showLessons(){\n", "function showLessons(){\n  if (!teacher.def.lessons){ $('lessons').querySelector('h2').textContent = teacher.def.name; const pic = picOf(teacher.def.name); if (pic) $('face').src = pic; else $('face').removeAttribute('src'); if (asked) showAsked(); return; }\n")
 r("woundDay:0, orders:0,", "woundDay:0, errand:0, orders:0,"); r("woundDay:0, level:1", "woundDay:0, errand:0, level:1"); r("wound_day:G_.woundDay,", "wound_day:G_.woundDay, errand:G_.errand,"); r("G_.woundDay = d.wound_day|0;", "G_.woundDay = d.wound_day|0; G_.errand = clamp(d.errand|0, 0, 3);")
 r("watchPath(); updateOrbs(dt);", "watchPath(); watchErrand(clock.value); updateOrbs(dt);")
+
+# a toy's level stands next to its name on small screens too, and on the buttons that pick a toy
+r('.fc:not(.lead) small{display:none}', '')
+r("'in pieces' : B.my[i] ? typeName(", "'in pieces' : B.my[i] ? `Lv ${B.my[i].level}  ` + typeName(")
+r('@media (max-width:600px){.fc:not(.lead) .ty{font-size:0}.fc:not(.lead) .ty::before{margin:0}}', '@media (max-width:600px) and (min-height:461px){.fc:not(.lead) .fh{flex-wrap:wrap;row-gap:0}.fc:not(.lead) .fh b{flex-basis:100%}}@media (max-width:600px) and (max-height:460px){.fc:not(.lead) .ty{font-size:0}.fc:not(.lead) .ty::before{margin:0}}')      # upright phones: name and level, and below them type and health

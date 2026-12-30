@@ -121,9 +121,16 @@ def disc(r, y0, y1, m, b=.005, seg=36):                    # round slab facing -
 def put(os_, M): return [xform(o, M) for o in os_]
 def ring(r, w, y, m, seg=36):                              # hoop facing -Y
     return xform(lathe('hoop', [(r+w*cos(a), w*sin(a)) for a in [2*pi*k/10 for k in range(11)]], m, seg, angle=80), T3((0, y, 0)) @ TO['Y'])
-def window(w, h, shutters=None, box_=None):                # square window on the wall plane y=0
-    o = [box((0, -.008, 0), (w+.045, .036, h+.045), PINE, .007), box((0, -.025, 0), (w, .010, h), GLOW, .003), box((0, -.031, 0), (.013, .014, h), PINE, .003), box((0, -.031, 0), (w, .014, .013), PINE, .003),
-         box((0, -.022, -h/2-.028), (w+.085, .062, .024), PINE, .007)]
+def carve(os_, cutter):                                    # cuts a hole through these pieces
+    for o in os_:
+        q = o.modifiers.new('hole', 'BOOLEAN'); q.operation = 'DIFFERENCE'; q.solver = 'EXACT'; q.object = cutter; cutter.data.materials.clear(); cutter.data.materials.append(o.data.materials[0]); bpy.context.view_layer.update()
+        me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); o.modifiers.clear(); o.data = me; me.set_sharp_from_angle(angle=radians(40))
+    bpy.data.objects.remove(cutter); return os_
+def framed(make, n):                                       # the windows draw as much luck as their first version did (n pieces), so that the trees made after them stay as they are
+    luck = random.getstate(); o = make(); random.setstate(luck); [random.random() for _ in range(2*n)]; return o
+def window(w, h, shutters=None, box_=None):                # square window on the wall plane y=0: the glass lies on the wall, deep inside its frame
+    o = framed(lambda: [box((s*(w/2+.011), -.012, 0), (.023, .048, h+.045), PINE, .005) for s in (1, -1)]+[box((0, -.012, s*(h/2+.011)), (w+.002, .046, .023), PINE, .005) for s in (1, -1)]
+        +[box((0, -.003, 0), (w+.004, .008, h+.004), GLOW, 0), box((0, -.011, 0), (.012, .014, h+.002), PINE, .002), box((0, -.011, 0), (w+.002, .013, .012), PINE, .002), box((0, -.024, -h/2-.028), (w+.085, .066, .024), PINE, .007)], 5)
     if shutters:
         for s in (1, -1):
             x = s*(w/2+.070); o += [box((x, -.012, 0), (.082, .026, h+.040), shutters, .006, 'Z')]+[box((x, -.027, z), (.060, .012, .014), CREAM, .004) for z in (-h*.32, h*.32)]
@@ -131,20 +138,23 @@ def window(w, h, shutters=None, box_=None):                # square window on th
         o.append(box((0, -.052, -h/2-.055), (w+.05, .075, .055), box_, .010))
         o += planter(w+.02, -.052, -h/2-.032)
     return o
-def porthole(r): return [disc(r+.030, -.030, .05, PINE, .008), disc(r, -.036, -.02, GLOW, .003), box((0, -.038, 0), (.013, .012, 2*r), PINE, .003), box((0, -.038, 0), (2*r, .012, .013), PINE, .003)]
+def porthole(r):
+    rim = lambda: xform(uv(lathe('rim', [(r, -.045), (r+.030, -.045), (r+.030, .038), (r+.024, .045), (r+.005, .045), (r, .040), (r, -.045)], PINE, 36, angle=50), 'Z', True), T3((0, .005, 0)) @ TO['Y'])
+    return framed(lambda: [rim(), disc(r+.002, -.010, .04, GLOW, 0), box((0, -.017, 0), (.012, .014, 2*r), PINE, .002), box((0, -.017, 0), (2*r, .013, .012), PINE, .002)], 4)
 def door(name, root, w, h, z, y, m, fan=False):            # frame + dark opening stay with the house; the door itself is its own part; fan = hinges that reach its edge, and a half-round window at the top
     fr = [xform(arch(w+.075, h+.040, y-.028, y+.10, PINE, .009), T3((0, 0, z))), xform(arch(w+.004, h+.002, y-.033, y, HOLE, 0), T3((0, 0, z)))]
+    part(name, leaf(w, h, z, y, m, fan), root, (-w/2, y-.045, z)); return fr
+def leaf(w, h, z, y, m, fan=False, glass=GLOW):            # the door itself; the rooms' doors (station_inside.py) are made here as well, so both sides look alike
     d = [xform(arch(w-.004, h-.003, y-.056, y-.034, m, .005), T3((0, 0, z)))]
     for u in (-1, 1): d.append(box((u*w/6, y-.057, z+h*.44), (.004, .003, h*.80), HOLE, .001))
     for v in (.20, .66):
         x0 = -w/2+.002 if fan else -w*.45; d.append(box(((x0+w*.19)/2, y-.060, z+h*v), (w*.19-x0, .009, .022), GOLD, .003))
         if fan: d.append(rod((x0+.004, y-.062, z+h*v), .0085, .046, GOLD, seg=16, b=.002))      # its pin
-    if fan:
-        c = z+h-w/2+.006; half = lambda r, y0, y1, m_: xform(prism([(r*cos(pi*k/20), r*sin(pi*k/20)) for k in range(21)], y0, y1, m_, .002), T3((0, 0, c)))
-        d += [half(.100, y-.066, y-.050, PINE), xform(half(.082, y-.069, y-.060, GLOW), T3((0, 0, .009)))]
-        d += [xform(box((0, y-.070, .044), (.009, .008, .090), PINE, .002), T3((0, 0, c+.006)) @ R3(a, 4, 'Y')) for a in (-pi/4, 0, pi/4)]
-        d.append(xform(half(.020, y-.076, y-.060, PINE), T3((0, 0, .006))))
-    d.append(sphere((w*.35, y-.072, z+h*.46), .017, GOLD, 1, 10)); part(name, d, root, (-w/2, y-.045, z)); return fr
+    if fan:                                                # a half-round hole with a wooden rim, and the glass deep in it
+        r = .086; M = T3((0, 0, z+h-w/2+.015)); half = lambda r, y0, y1, m_: xform(prism([(r*cos(pi*k/20), r*sin(pi*k/20)) for k in range(21)], y-y0, y-y1, m_, 0), M); d = carve(d, half(r, .10, 0, m))
+        d += [xform(prism([(q*cos(pi*k/20), q*sin(pi*k/20)) for q, ks in ((r+.017, range(21)), (r, range(20, -1, -1))) for k in ks], y-.066, y-.046, PINE, .002), M), xform(box((0, y-.056, -.007), (2*r+.040, .024, .017), PINE, .003), M), half(r+.002, .044, .040, glass)]
+        d += [xform(box((0, y-.048, r/2), (.008, .010, r), PINE, 0), M @ R3(a, 4, 'Y')) for a in (-pi/4, 0, pi/4)]+[half(.019, .055, .042, PINE)]
+    d.append(sphere((w*.35, y-.072, z+h*.46), .017, GOLD, 1, 10)); return d
 
 def coarse(on): bev.__defaults__ = (1 if on or KIT else 3,)       # cheaper edges for pieces repeated many times
 
@@ -362,6 +372,7 @@ def terrain(V_):                                           # turf, worn earth an
                 d = rd+.12
                 while d < en: l = random.uniform(.17, .27); q = e*(rd+.05+random.uniform(-.03, .03)); x, y = (q, sg*(d+l)) if ax else (sg*(d+l), q); stone(x, y, (pi/2 if ax else 0)+random.uniform(-.12, .12), l, random.uniform(.10, .14), random.uniform(.07, .11)); d += 2*l+.02
     for x, z, f, L_ in V_['paths']:                        # stepping stones to each door
+        if x > 66: continue                                # the town's streets are paved
         u = Vector((sin(radians(f)), -cos(radians(f)), 0)); s_ = Vector((-u.y, u.x, 0))
         for k in range(5): p = Vector((x, -z, 0))+u*(k/4-.5)*(L_-.55)+s_*(.13*(-1)**k); stone(p.x, p.y, random.random()*3, random.uniform(.24, .31), random.uniform(.19, .25), .050, .2)
     for x, z, s in V_.get('pebbles', []): stone(x, -z, random.random()*3, s*random.uniform(.9, 1.4), s, s*.8)      # loose stones along the trail

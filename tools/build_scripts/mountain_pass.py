@@ -130,7 +130,8 @@ def cabin():
     part('BrassBody', g, root)
     # the door: planks, two brass bands, a window like a little cog, and a brass handle
     d = [bx((DW, 0, DH/2), (2*DW-.02, .09, DH-.03), GREEN, .012)]+[bx((.09+.215*k, -.05, DH/2), (.185, .02, DH-.10), GREEN if k % 2 else PINEG, .006) for k in range(6)]+[bx((DW, -.068, z), (2*DW-.08, .02, .10), BRASS, .006) for z in (.38, 1.72)]
-    d += put([cyl((0, -.075, 0), .19, .04, BRASS, 'Y', 20)]+[bx(None, (.07, .035, .07), BRASS, .004, 0, turn(k/10) @ T3((0, -.075, .20))) for k in range(10)]+[cyl((0, -.098, 0), .135, .012, GLOW, 'Y', 18), bx((0, -.105, 0), (.27, .012, .022), BRASS), bx((0, -.105, 0), (.022, .012, .27), BRASS)], T3((DW, 0, 1.40)))+[sphere((2*DW-.13, -.115, 1.0), .045, BRASS, 1, 10)]
+    d = carve(d+[cyl((DW, -.075, 1.40), .19, .04, BRASS, 'Y', 20)], cyl((DW, 0, 1.40), .135, .5, BRASS, 'Y', 18))      # the window is a hole, with the glass deep in it
+    d += put([]+[bx(None, (.07, .035, .07), BRASS, .004, 0, turn(k/10) @ T3((0, -.075, .20))) for k in range(10)]+[cyl((0, -.018, 0), .140, .012, GLOW, 'Y', 18), bx((0, -.034, 0), (.27, .020, .022), BRASS), bx((0, -.034, 0), (.022, .020, .27), BRASS)], T3((DW, 0, 1.40)))+[sphere((2*DW-.13, -.115, 1.0), .045, BRASS, 1, 10)]
     for o in d: o.data.transform(o.matrix_basis); o.matrix_basis = Matrix()
     q = part('BrassDoor', d, root); q.location = (-DW, -CD-.10, 0); return root
 FIRE_ = [mat('Fire%d' % i, c, 0, .6, 0, 1) for i, c in enumerate(((1, .20, .02), (1, .52, .06), (1, .86, .38)))]; EMBER = mat('Embers', (.9, .10, .01), 0, .8, 0, 1)

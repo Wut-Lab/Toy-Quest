@@ -178,7 +178,7 @@ if WHO == 'tower3':                                        # the lookout, with a
 
 # ================================================ the shop: the five keepsakes lie on the counter, each on a cushion of its own; hats on the right, presents on the left
 if WHO == 'shop':
-    all_walls(GREEN, GREEN, CREAM, plaster=PLASTER); WAYS = [front_door(RED, RED2)]
+    all_walls(GREEN, GREEN, CREAM, plaster=PLASTER); WAYS = [front_door(RED, RED2, 'fan')]
     for w_, x in (('Front', 2.5), ('Front', -2.5), ('Left', -1.9), ('Right', -1.9)): on(w_, x, 1.42, window_(1.0, 1.35))
     before = set(S.objects); bpy.ops.import_scene.gltf(filepath=OUT+r'\assets\models\keepsakes.glb'); KP = {o.name.split('.')[0]: o for o in S.objects if o not in before and o.data}; print('keepsakes', list(KP))
     def keep(n, M, size, turn=0):                          # one of the real ones, made as big as it should be, standing at M
@@ -226,7 +226,7 @@ if WHO == 'shop':
 # ================================================ the clock repair shop: Tin's counter on the left under a wall of clocks, his workbench on the right, and a way through to the back door
 if WHO == 'clockshop':
     all_walls(BLUE, BLUE, WALNUT, back=.80, plaster=PLASTER)
-    keep_, board = board, lambda *a: []; WAYS = [front_door(RED, RED2), doorway('Back', 'Back', GREEN, PINEG2, '')]; board = keep_
+    keep_, board = board, lambda *a: []; WAYS = [front_door(RED, RED2, 'fan'), doorway('Back', 'Back', GREEN, PINEG2, '', 'fan')]; board = keep_
     for w_, x in (('Front', 2.6), ('Front', -2.6), ('Left', -1.45), ('Right', -2.35)): on(w_, x, 1.42, window_(1.0, 1.35))
     # Pieces of clocks. Every one of them says ten past ten, like the tower on the square; facing -Y, middle of the dial at 0, 0
     turn = lambda k: R3(2*pi*k, 4, 'Y')

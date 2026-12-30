@@ -64,7 +64,7 @@ for i, x in enumerate(N):
 keys = list(parts); P = []
 for k in keys: q = parts[k]; P.append(({m: np.concatenate(v) for m, v in q['at'].items()}, np.concatenate(q['ix'])))
 mat = lambda k: J['materials'][k[1]]['name'] if k[1] >= 0 else ''
-trim = [i for i, k in enumerate(keys) if not mat(k).startswith(SKIP) and (ONLY is None or mat(k) in ONLY)]
+trim = [i for i, k in enumerate(keys) if not mat(k).startswith(SKIP) and (ONLY is None or mat(k) in ONLY) and not N[k[0]].get('name', '').endswith('Door')]      # doors are looked at from close by
 before = sum(len(ix) for _, ix in P)
 # ---- trim them all together, in their rest pose, so that detail goes where it is worth the most
 if SHARE < 1 and trim:

@@ -955,14 +955,14 @@ func _menu(which: String, who := {}, using := "") -> void:
 	if which == "toys":
 		for i in 3:
 			var has := i < my_toys.size()
-			_button(i, "%s  %s\n%s" % [i + 1, my_toys[i].name, _odds(my_toys[i]) if my_toys[i].down == 0 else "in pieces"] if has else "%d  (empty)" % (i + 1), str(i), has and my_toys[i].hp > 0.0 and my_toys[i].down == 0, Game.MATERIALS[Game.SPECIES[my_toys[i].species].type].color if has else Kit.WOOD)
+			_button(i, "%s  %s\n%s" % [i + 1, my_toys[i].name, "Lv %d  %s" % [my_toys[i].level, _odds(my_toys[i])] if my_toys[i].down == 0 else "in pieces"] if has else "%d  (empty)" % (i + 1), str(i), has and my_toys[i].hp > 0.0 and my_toys[i].down == 0, Game.MATERIALS[Game.SPECIES[my_toys[i].species].type].color if has else Kit.WOOD)
 		_button(3, "4  Back", "back", true)
 		return
 	if which == "targets":
 		var up := _standing(foes)
 		for i in up.size():
 			var bonus := "  +%d%%" % roundi((Game.STRONG - 1.0) * 100.0) if Game.beats(who.species, up[i].species) else ""
-			_button(i, "%d  %s\n%s" % [i + 1, up[i].name, Game.type_name(up[i].species) + bonus], str(i), true, Game.MATERIALS.get(Game.SPECIES[up[i].species].type, Game.OWNER).color)
+			_button(i, "%d  %s\nLv %d  %s" % [i + 1, up[i].name, up[i].level, Game.type_name(up[i].species) + bonus], str(i), true, Game.MATERIALS.get(Game.SPECIES[up[i].species].type, Game.OWNER).color)
 		_button(up.size(), "%d  Back" % (up.size() + 1), "back", true)
 		return
 	if which == "bag":
