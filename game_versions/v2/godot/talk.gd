@@ -66,6 +66,11 @@ func say(m: Node3D, text: String, time := 3.0) -> void:
 	m.wait = time + 0.4
 
 
+## Seconds a line stays up: long ones take longer to read.
+func reading_time(text: String) -> float:
+	return clampf(text.length() * 0.05, 2.2, 7.0)
+
+
 ## Talk to the mini next to you. Returns false when there is nobody to talk to (E then bonks).
 func talk() -> bool:
 	if nearby == null:
@@ -77,7 +82,7 @@ func talk() -> bool:
 	nearby.talk(player)
 	if not nearby.lessons:
 		var text: String = get_node("../Village/Orders").answer(nearby)      # their part in the rat soldiers' story, or just their line
-		say(nearby, text, 2.2 if text == nearby.line else 5.0)
+		say(nearby, text, reading_time(text) if text == nearby.line else 5.0)
 	get_node("../CameraRig").show_beside(nearby.global_position)
 	return true
 

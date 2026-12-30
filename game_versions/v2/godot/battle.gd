@@ -16,7 +16,7 @@ const STAGE := preload("res://village/village.gd").STAGE      ## where battles a
 const LEADER_AT := Vector3(1.4, 0, 0)
 const TOYS_AT: Array[Vector3] = [Vector3(1.0, 0, 0.8), Vector3(1.0, 0, -0.85), Vector3(2.35, 0, 0.6)]  ## mirrored for your side
 const PARTY_ALL := 4                  ## the most fighters on one side: a leader and three toys
-const WILD_TOYS: Array[int] = [6, 5, 6, 4]      ## how many toys roam each path at a time (see Game.PATHS)
+const WILD_TOYS: Array[int] = [6, 5, 6, 6]      ## how many toys roam each path at a time (see Game.PATHS)
 const BOX_KEEP := 0.7
 
 ## A fighter is a Dictionary: {mine, leader, species, name, level, stats, hp, node, body, toy, at, top, card}

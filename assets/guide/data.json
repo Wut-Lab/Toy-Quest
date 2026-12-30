@@ -651,6 +651,8 @@
    "fairy"
   ],
   [
+   "windup_rat",
+   "cannon",
    "swan"
   ]
  ],
@@ -1170,10 +1172,32 @@
      -0.95
     ]
    ],
-   "line": "The big clock on the square? Stuck at ten past ten, as long as I can remember. So I set all of mine to match.",
+   "line": "The big clock on the square? Stuck at ten past ten, as long as I can remember. So I set all of mine to match. Avery doesn't mind.",
    "home": "inside",
    "y": 0.48,
    "pin": 1.0
+  },
+  {
+   "name": "Avery",
+   "pet": "cannon",
+   "color": "",
+   "size": 1.0,
+   "face": 20.0,
+   "up": -0.65,
+   "route": [
+    [
+     1639.9,
+     -0.3
+    ]
+   ],
+   "roam": [
+    1639.4,
+    -2.0,
+    1641.4,
+    0.8
+   ],
+   "line": "Pop! (A cork bounces off the ceiling. Avery looks very proud.)",
+   "home": "inside"
   }
  ],
  "orders": {

@@ -60,7 +60,7 @@ const SPECIES := {
 		"drum": [["DoveWing_L", Vector3(0.91, 0.41, 0), Vector3(0.95, -0.3, 0), 1.0, 0.7], ["DoveWing_R", Vector3(-0.91, 0.41, 0), Vector3(-0.95, -0.3, 0), 1.0, 0.7]],
 		"top": 0.85, "shout": "Coo!",
 		"special": "delivery", "up": {"hp": 3.5, "atk": 1.4, "def": 0.8, "spd": 1.5, "luck": 0.5, "charm": 0.2}},
-	# slow but hits hard. Doesn't live on a path: for now only the third rat soldier has one (see "brings" in layout.py). "shot" = the part that flies at its target
+	# slow but hits hard. Lives in the dark forest; the third rat soldier has one, too (see "brings" in layout.py). "shot" = the part that flies at its target
 	"cannon": {"name": "Tin Cannon", "type": "tin", "role": "Slow and strong", "hp": 23, "atk": 7, "def": 4, "spd": 2, "luck": 3, "charm": 2, "rarity": "Uncommon", "cost": {"tin": 3, "wood": 1}, "chases": false, "xp": 6,
 		"scene": "res://tin_cannon.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.35, "hit_t": 0.15, "wheels": ["CannonWheels"], "shot": "CannonCork",
 		"drum": [["CannonCord", Vector3(0, -0.66, -0.75), Vector3(0, -0.1, -1), 1.0, 0.12]],
@@ -756,7 +756,7 @@ func toggle_party(i: int) -> void:
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
 ## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest.
-const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["swan"]]
+const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"]]
 
 func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []

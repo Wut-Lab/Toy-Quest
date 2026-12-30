@@ -696,7 +696,8 @@ for i in range(150):                                                            
 trail4 = [[round(at_(x), 2), round(z, 2)] for x, z in ((i*.8-FH, j*.8-FH) for i in range(61) for j in range(61))
     if fedge(x, z) < -.9 and fhill(x, z) < .02 and all(hypot(x-a, z-b) > 4.5 for a, b, _ in FGATES.values()) and not any(abs(at_(x)-b[0]) < b[2]+.45 and abs(z-b[1]) < b[3]+.45 for b in boxes)]
 npcs.append({'name': 'Gregg', 'color': 'gregg', 'size': 1.0, 'face': 0, 'route': [[1040+120*4+.43, -1.55]], 'line': 'Welcome, welcome!', 'home': 'inside', 'y': .55, 'pin': 1})      # the shopkeeper, on a step behind it
-npcs.append({'name': 'Tin', 'color': 'tin', 'size': 1.0, 'face': 0, 'route': [[1040+120*5-2.35, -.95]], 'line': "The big clock on the square? Stuck at ten past ten, as long as I can remember. So I set all of mine to match.", 'home': 'inside', 'y': .48, 'pin': 1})      # he mends clocks
+npcs.append({'name': 'Tin', 'color': 'tin', 'size': 1.0, 'face': 0, 'route': [[1040+120*5-2.35, -.95]], 'line': "The big clock on the square? Stuck at ten past ten, as long as I can remember. So I set all of mine to match. Avery doesn't mind.", 'home': 'inside', 'y': .48, 'pin': 1})      # he mends clocks
+npcs.append({'name': 'Avery', 'pet': 'cannon', 'color': '', 'size': 1.0, 'face': 20, 'up': -.65, 'route': [[1040+120*5-.1, -.3]], 'roam': [1040+120*5-.6, -2.0, 1040+120*5+1.4, .8], 'line': "Pop! (A cork bounces off the ceiling. Avery looks very proud.)", 'home': 'inside'})      # Tin's pet, a Tin Cannon
 STALL2 = {'x': 1040+120*4, 'z': -.55, 'hx': 2.18, 'hz': .40, 'top': 1.1}      # the counter where the keepsakes are sold (shop.gd, shop.js)
 # ---- how a game begins: the red one in front of their house, looking down the road; the other two on a bench under the apple tree, on the way into the village
 bench(-8.2, -6.7)

@@ -22,10 +22,11 @@
 - [ ] Clocks lost among the trees, all stuck at ten past ten: half buried, overgrown, hanging from branches (?)
 - [ ] One huge old clock in the larger clearing (?)
 - [x] Both ends stay as they are: Clock Repair's yard and the ledge above Ridge Line Road
-- [x] New toy 1: Clockwork Swan, tin, Uncommon (rarity is a suggestion). Hits hard, little Health and Defense; Swan Song grows stronger the more it's hurt
+- [x] New toy 1: Clockwork Swan, tin, Uncommon. Hits hard, little Health and Defense; Swan Song grows stronger the more it's hurt
 - [x] A battle screen of its own for the forest
 - [ ] New toy 2, if wanted: Hourglass (?), glass, Rare, a trickster that makes a foe lose time; or Cuckoo (?), wood, a clock house on legs
-- [ ] Wind-up Rats and Tin Cannons live here too; the first place to find the cannon's instructions
+- [x] Wind-up Rats (Common) and Tin Cannons (Uncommon) live here too; the first place to find the cannon's instructions
+- [x] Tin has a pet Tin Cannon in his shop: Avery
 - [ ] The two clock toys live nowhere else
 - [ ] Its own quiet, ticking tune (?)
 - [ ] Nothing in the main story ever needs this place (first optional area)

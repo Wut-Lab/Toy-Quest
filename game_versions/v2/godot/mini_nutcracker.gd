@@ -83,9 +83,8 @@ func _camera_distance(delta: float) -> float:
 
 func _physics_process(delta: float) -> void:
 	var dist := _camera_distance(delta)
-	if dist < INF:                        # a long way off it stands still, further still it is not drawn
-		model.visible = dist < 50.0
-		anim.active = dist < 30.0
+	if dist < INF:
+		_seen_from(dist)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	talk_left = maxf(0.0, talk_left - delta)
@@ -119,10 +118,19 @@ func _physics_process(delta: float) -> void:
 			_leg = posmod(_leg + _way, route.size())
 		_pick_target()
 	model.rotation.y = heading
-	if anim.current_animation != "Chomp":
-		var want := "Walk" if wait <= 0.0 else "Idle"
-		if anim.current_animation != want:
-			anim.play(want, 0.25)
+	_animate()
+
+
+## A long way off it stands still, further still it is not drawn.
+func _seen_from(dist: float) -> void:
+	model.visible = dist < 50.0
+	anim.active = dist < 30.0
+
+
+func _animate() -> void:
+	var want := "Walk" if wait <= 0.0 else "Idle"
+	if not anim.current_animation in ["Chomp", want]:
+		anim.play(want, 0.25)
 
 
 func _turn_to(p: Vector3, step: float) -> float:

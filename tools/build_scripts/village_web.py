@@ -1556,7 +1556,7 @@ r("  cannon: {name:'Tin Cannon',", """  swan: {name:'Clockwork Swan', type:'tin'
 r("  cork: {name:'Cork Shot',", "  swan_song: {name:'Swan Song', note:\"Stronger the more it's hurt\", power:1.1, hurt:.9, rest:3},      // hurt = this much is added to its power as its own Health runs out\n  cork: {name:'Cork Shot',")
 r("*m.power*(big ?", "*(m.power + (m.hurt || 0)*(1 - a.hp/a.stats.hp))*(big ?")
 r("{key:'cannon', url: LOCAL", "{key:'swan', url: LOCAL ? 'clockwork_swan.glb' : '/_blob/63b384d2b3e0c2c65947f38b0ab20e77'}, {key:'cannon', url: LOCAL")
-r("{way: VIL.trail3, who: ['dove', 'goose', 'fairy'], n: 6}]", "{way: VIL.trail3, who: ['dove', 'goose', 'fairy'], n: 6}, {way: VIL.trail4, who: ['swan'], n: 4}]"); r("(Station Lane East, Station Lane South, Ridge Line Road)", "(Station Lane East, Station Lane South, Ridge Line Road, the dark forest)")
+r("{way: VIL.trail3, who: ['dove', 'goose', 'fairy'], n: 6}]", "{way: VIL.trail3, who: ['dove', 'goose', 'fairy'], n: 6}, {way: VIL.trail4, who: ['windup_rat', 'cannon', 'swan'], n: 6}]"); r("(Station Lane East, Station Lane South, Ridge Line Road)", "(Station Lane East, Station Lane South, Ridge Line Road, the dark forest)")
 r("...VIL.trail3], offPath", "...VIL.trail3, ...VIL.trail4], offPath")
 r("const forToys = (x, z) => ", "const inForest = p => roomAt(p.x)?.light === 'dark';\nconst forToys = (x, z) => x > INDOORS ? offPath(x, z) < .7 : ")
 r("wide = path === 1 ? [2.6, 1] : [1, 2.6];", "wide = path === 1 ? [2.6, 1] : path === 3 ? [.3, .3] : [1, 2.6];"); r("the second path runs south, the others along x", "the second path runs south, the first and third along x"); r("if ((path === 2 || x > 29)", "if ((path >= 2 || x > 29)")
@@ -1570,6 +1570,19 @@ r("    const v = a => new THREE.Vector3(...a).normalize();\n", "    this.gears =
 r("    this.key?.rotateOnAxis(", "    for (const [o, s] of this.gears) o.rotateZ(dt*s*(walk || this.roll ? 4 : 1.2));\n    this.key?.rotateOnAxis("); r("return [s.key, s.shot,", "return [s.key, s.shot, ...Object.keys(s.gears || {}),")
 r("p.color.copy(l[3] === 1 ? srgb(.35,1,.9) : l[3] ? srgb(.72,.5,1) : srgb(1,.84,.62));", "p.color.copy(l[3] ? mushroomLight(l[3]) : srgb(1,.84,.62));"); r("let haloMat = null;", "const mushroomLight = k => k === 1 ? srgb(.35,1,.9) : srgb(.72,.5,1);\nlet haloMat = null;")
 r("function surroundings(){\n", "function surroundings(){\n  if (B) return;                                         // a battle keeps the light of the place it began in\n")
+# ---- a line stays up for as long as it takes to read
+r("if (said !== talkTo.def.line){ talkTo.talkLeft = 5; talkTo.wait = 5.4; }", "if (!talkTo.def.lessons || said !== talkTo.def.line){ talkTo.talkLeft = said === talkTo.def.line ? clamp(said.length*.05, 2.2, 7) : 5; talkTo.wait = talkTo.talkLeft + .4; }")
+# ---- Avery, Tin's pet cannon: a toy that lives with somebody. It moves about like the denizens do, so only its looks differ
+r("this.model = gltf.scene; this.model.scale.setScalar(MINI_SCALE*def.size); this.speed", "this.speed")
+r(" this.root.add(this.model);\n    \n    const clip = n => gltf.animations.find(a => a.name === n || a.name === n + '_loop');\n    this.mixer = new THREE.AnimationMixer(this.model);\n    [this.idle, this.walk, this.chompA] = ['Idle','Walk','Chomp'].map(n => this.mixer.clipAction(clip(n)));\n    this.chompA.setLoop(THREE.LoopOnce); this.chompDur = clip('Chomp').duration;\n    this.idle.play(); this.walk.play(); this.idle.time = Math.random()*2;", " this.build(gltf);")
+r("  pick(blocked){                           // next point", "  build(gltf){                             // what it looks like, and its moves\n    this.model = gltf.scene; this.model.scale.setScalar(MINI_SCALE*this.def.size); this.root.add(this.model);\n    const clip = n => gltf.animations.find(a => a.name === n || a.name === n + '_loop');\n    this.mixer = new THREE.AnimationMixer(this.model);\n    [this.idle, this.walk, this.chompA] = ['Idle','Walk','Chomp'].map(n => this.mixer.clipAction(clip(n)));\n    this.chompA.setLoop(THREE.LoopOnce); this.chompDur = clip('Chomp').duration;\n    this.idle.play(); this.walk.play(); this.idle.time = Math.random()*2;\n  }\n" + "  pick(blocked){                           // next point")
+r("class Guard {", """class Pet extends Mini {                                 // def.pet = its species; it never fights
+  build(){ this.body = new ToyBody(this.def.pet); this.model = this.body.root; this.model.scale.setScalar(this.def.size); this.root.add(this.model); }
+  talk(to){ this.talkLeft = 2.2; this.look = to; this.wait = this.talkLeft + .4; this.body.play('Attack'); }
+  animate(){ this.body.play(this.wait > 0 ? 'Idle' : 'Walk'); this.model.rotation.y = this.heading; }
+}
+class Guard {""")
+r("minis = VIL.npcs.map(n => {", "minis = VIL.npcs.map(n => { if (n.pet) return new Pet(null, {...n, line: n.name + ': ' + n.line});")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re

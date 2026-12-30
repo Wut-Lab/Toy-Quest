@@ -6,6 +6,7 @@ const Gate := preload("res://village/gate.gd")
 const Friends := preload("res://village/friends.gd")
 const Orders := preload("res://village/orders.gd")
 const Pointer := preload("res://village/pointer.gd")
+const Pet := preload("res://village/pet.gd")
 const Map := preload("res://village/village_map.gd")
 const MUSHROOM := {1.0: Color(0.2, 1.0, 0.86), 2.0: Color(0.6, 0.35, 1.0)}      ## the light of the two kinds in the dark forest
 const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
@@ -343,7 +344,10 @@ func _solids() -> void:
 
 
 func _denizen(n: Dictionary, kit: Node) -> void:
-	var m: CharacterBody3D = MINIS[n.color].instantiate()
+	var pet: bool = n.has("pet")
+	var m: CharacterBody3D = Pet.new() if pet else MINIS[n.color].instantiate()
+	if pet:
+		m.setup(n.pet)
 	m.name = n.name
 	m.line = n.name + ": " + n.line
 	m.lessons = n.get("lessons", [])
@@ -365,7 +369,7 @@ func _denizen(n: Dictionary, kit: Node) -> void:
 	if n.has("roam"):
 		m.roam = n.roam
 		m.route.clear()
-	m.get_node("Model").scale = Vector3.ONE * MINI_SCALE * n.size
+	m.get_node("Model").scale = Vector3.ONE * n.size * (1.0 if pet else MINI_SCALE)
 	if n.has("hat"):                     # it is already in place, so it only has to hang on his head
 		m.find_child("Head", true, false).add_child(kit.find_child(n.hat, true, false).duplicate())
 	var c := CapsuleShape3D.new()
