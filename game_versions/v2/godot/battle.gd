@@ -16,7 +16,7 @@ const STAGE := preload("res://village/village.gd").STAGE      ## where battles a
 const LEADER_AT := Vector3(1.4, 0, 0)
 const TOYS_AT: Array[Vector3] = [Vector3(1.0, 0, 0.8), Vector3(1.0, 0, -0.85), Vector3(2.35, 0, 0.6)]  ## mirrored for your side
 const PARTY_ALL := 4                  ## the most fighters on one side: a leader and three toys
-const WILD_TOYS: Array[int] = [6, 5, 6]      ## how many toys roam each path at a time (see Game.PATHS)
+const WILD_TOYS: Array[int] = [6, 5, 6, 4]      ## how many toys roam each path at a time (see Game.PATHS)
 const BOX_KEEP := 0.7
 
 ## A fighter is a Dictionary: {mine, leader, species, name, level, stats, hp, node, body, toy, at, top, card}
@@ -42,7 +42,7 @@ var fade: ColorRect
 var arena: Node3D                     # the battle screen in use
 var _hidden: Array[Node] = []
 var _waiting := false
-var _been: Array[bool] = [false, false, false]      # someone has been out on that path since it was last filled
+var _been: Array[bool] = [false, false, false, false]      # someone has been out on that path since it was last filled
 
 
 func _ready() -> void:
@@ -116,6 +116,10 @@ func _physics_process(_delta: float) -> void:
 		_been[2] = true
 	elif _been[2] and x > 75.0:
 		_stock(2)                         # across the square, or indoors
+	if Wild.Map.in_forest(at):
+		_been[3] = true
+	elif _been[3]:
+		_stock(3)
 	if Wild.Map.on_second(at):
 		_been[1] = true
 	elif _been[1] and (x < 62.0 or x > 200.0):

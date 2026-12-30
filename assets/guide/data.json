@@ -258,6 +258,34 @@
     "charm": 0.15
    }
   },
+  "swan": {
+   "name": "Clockwork Swan",
+   "type": "tin",
+   "role": "Fragile striker",
+   "hp": 16,
+   "atk": 10,
+   "def": 2,
+   "spd": 7,
+   "luck": 5,
+   "charm": 4,
+   "rarity": "Uncommon",
+   "cost": {
+    "tin": 3,
+    "glass": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Tick-tock!",
+   "special": "swan_song",
+   "up": {
+    "hp": 2.7,
+    "atk": 2.0,
+    "def": 0.5,
+    "spd": 1.0,
+    "luck": 0.5,
+    "charm": 0.2
+   }
+  },
   "golem": {
    "name": "Block Golem",
    "type": "wood",
@@ -431,6 +459,13 @@
    "note": "A big shot from afar",
    "power": 1.5,
    "shot": true,
+   "rest": 3
+  },
+  "swan_song": {
+   "name": "Swan Song",
+   "note": "Stronger the more it's hurt",
+   "power": 1.1,
+   "hurt": 0.9,
    "rest": 3
   },
   "collapse": {
@@ -614,6 +649,9 @@
    "dove",
    "goose",
    "fairy"
+  ],
+  [
+   "swan"
   ]
  ],
  "tickets": {

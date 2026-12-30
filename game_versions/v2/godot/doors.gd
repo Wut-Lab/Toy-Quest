@@ -265,7 +265,7 @@ func _process(_delta: float) -> void:
 			card.reset_size()
 			card.position = (cam.unproject_position(at) - Vector2(card.size.x * 0.5, card.size.y)) \
 					.clamp(Vector2(8, 8), get_viewport().get_visible_rect().size - card.size - Vector2(8, 8))
-	if player:
+	if player and not Game.in_battle:     # (a battle keeps the light of the place it began in)
 		var x: float = 0.0 if get_node("../Title").up() else player.global_position.x      # the title screen shows the village
 		var here := _rooms.find_custom(func(q: Dictionary) -> bool: return absf(x - q.size.x) < 50.0)
 		if (x > INDOORS) != inside or here != _here:

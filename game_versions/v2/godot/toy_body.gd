@@ -11,6 +11,7 @@ var _t := randf() * TAU
 var _tween: Tween
 var _key: Node3D                     # wind-up key, turns all the time
 var _wheels: Array[Node3D] = []
+var _gears: Dictionary[Node3D, float] = {}      # clockwork that shows: how fast each turns
 var _wings: Array[Node3D] = []        # left, right
 var _key_axis := Vector3.UP
 var _hover := 0.0
@@ -42,6 +43,8 @@ func setup(s: String) -> void:
 		_arms.append([m.find_child(a[0], true, false), Quaternion(a[1].normalized(), a[2].normalized()), a[3], a[4]])
 	if info.has("key"):
 		_key = m.find_child(info.key, true, false)
+	for g in info.get("gears", {}):
+		_gears[m.find_child(g, true, false) as Node3D] = info.gears[g]
 	for w in info.get("wheels", []):
 		_wheels.append(m.find_child(w, true, false))
 	if not found.is_empty() and found[0].has_animation("Idle"):
@@ -100,6 +103,8 @@ func _process(delta: float) -> void:
 	_t += delta * (11.0 if move == "Walk" else 3.0)
 	if _key:
 		_key.rotate_object_local(_key_axis, delta * (7.0 if move == "Walk" else 2.0))
+	for g in _gears:
+		g.rotate_object_local(Vector3.BACK, delta * _gears[g] * (4.0 if move == "Walk" or _roll > 0.0 else 1.2))
 	for i in _wings.size():
 		_wings[i].rotation.y = (1 - 2 * i) * 0.3 * sin(Time.get_ticks_msec() * 0.001 * (34.0 if move == "Walk" else 22.0))
 	if not _arms.is_empty():

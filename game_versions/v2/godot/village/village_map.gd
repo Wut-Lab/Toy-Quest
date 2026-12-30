@@ -10,7 +10,7 @@ static var boxes: Array = _all_boxes()   ## [centre x, centre z, half x, half z,
 ## All building pieces under one node: the village's, the station's, the post office's and the players' own house. The caller frees it.
 static func kit() -> Node:
 	var all: Node = load("res://village/village_kit.glb").instantiate()
-	for f in ["station_kit", "post_kit", "home_kit"]:
+	for f in ["station_kit", "post_kit", "home_kit", "glow_shrooms"]:
 		var more: Node = load("res://village/%s.glb" % f).instantiate()
 		for c in more.get_children():
 			more.remove_child(c)
@@ -103,7 +103,7 @@ static func in_town(p: Vector3) -> bool:
 ## How far is this from the middle of the nearest path?
 static func off_path(x: float, z: float) -> float:
 	var best := INF
-	for p in data.trail + data.trail2 + data.trail3:
+	for p in data.trail + data.trail2 + data.trail3 + data.trail4:
 		best = minf(best, Vector2(p[0] - x, p[1] - z).length())
 	return best
 
@@ -114,19 +114,26 @@ static func on_ridge_road(p: Vector3) -> bool:
 	return p.x > w[0] and p.x < w[1] and p.z > w[2] and p.z < w[3]
 
 
+## Is this in the dark forest behind Clock Repair?
+static func in_forest(p: Vector3) -> bool:
+	return absf(p.x - data.rooms[-1].x) < 50.0
+
+
 ## May wild toys come here? Not into the village, the station's square or the town, nor past the rat soldiers.
 static func for_toys(x: float, z: float) -> bool:
+	if x > 200.0:                         # the dark forest: only its open, level ground
+		return off_path(x, z) < 0.7
 	return x < data.lanes.woods[1] if z > data.lanes.woods[2] and x < 60.0 else x > 28.0 and (x < 70.0 or z > data.orders.clear)
 
 
 ## A random free spot on or beside one of the paths where wild toys live, clear of the village and the station.
 static func path_spot(gap: float, path := 0) -> Vector3:
-	var way: Array = [data.trail, data.trail2, data.trail3][path]
-	var wide := Vector2(2.6, 1.0) if path == 1 else Vector2(1.0, 2.6)      # the second path runs south, the others along x
+	var way: Array = [data.trail, data.trail2, data.trail3, data.trail4][path]
+	var wide := Vector2(2.6, 1.0) if path == 1 else Vector2(0.3, 0.3) if path == 3 else Vector2(1.0, 2.6)      # the second path runs south, the first and third along x
 	for i in 300:
 		var p: Array = way.pick_random()
 		var x: float = p[0] + randf_range(-wide.x, wide.x)
 		var z: float = p[1] + randf_range(-wide.y, wide.y)
-		if (path == 2 or x > 29.0) and (path != 1 or z > data.orders.clear + 1.0) and is_free(x, z, gap):
+		if (path >= 2 or x > 29.0) and (path != 1 or z > data.orders.clear + 1.0) and is_free(x, z, gap):
 			return Vector3(x, 0.02, z)
 	return Vector3(way[45][0], 0.02, way[45][1]) if path else Vector3(40, 0.02, 0)

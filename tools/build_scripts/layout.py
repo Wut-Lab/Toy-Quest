@@ -665,7 +665,7 @@ TOWNROOMS[-1:] = [TOWNROOMS[-1], room(4, 'Shop', 'shop_inside', 4.0, 3.3, [(0, -
   room(5, 'ClockShop', 'clockshop_inside', 4.2, 3.4, [(-2.35, -.30, 1.5, .32, 1.1), (-2.35, -.95, .65, .28, .48), (-2.45, -3.14, 1.55, .27, 1.8), (2.35, -3.10, 1.27, .28, 2.7), (3.74, -.15, .42, 1.27, 1.15), (2.95, -.15, .21, .21, .56), (3.25, 2.72, .70, .42, 1.7), (2.08, 3.22, .22, .15, 1.3), (-3.55, .72, .32, .32, 1.1)],      # counter, step, drawers, tall clocks, workbench, stool, spare dial and its hands, small table
     [(-2.35, 2.42, .35), (2.45, 2.42, .75)], (-3.70, 1.95, 90, 1), {'Front': 'ClockShop', 'Back': 'ClockShopBack'}),
   {**room(6, 'DarkForest', 'forest_inside', FH, FH, [], [], None, {}), 'gates': {k: list(v) for k, v in FGATES.items()}, 'tall': 14, 'tune': 'path', 'light': 'dark'}]      # not a room but a wood, a place of its own (forest_shape.py, forest.py)
-FX = 1040+120*6; at_ = lambda x: FX+x; patches.append(['turf', FX, 0, 34, 34, 0, 2.3])
+FO = 1040+120*6; at_ = lambda x: FO+x; patches.append(['turf', FO, 0, 34, 34, 0, 2.3])
 for w_ in FWAYS:                                                                                  # its paths, trodden earth
     for (a_, b_), (c_, d_) in zip(w_, w_[1:]):
         n_ = max(1, round(hypot(c_-a_, d_-b_)/1.25))
@@ -692,6 +692,9 @@ for i in range(420):
 for i in range(150):                                                                              # and on the hill
     a_, d_ = rf.uniform(0, 2*pi), FHILL[2]*rf.uniform(.2, 1.05); x, z = FHILL[0]+d_*cos(a_), FHILL[1]+d_*sin(a_)
     if all(hypot(x-q[0], z-q[1]) > .75*q[2] for q in FROCKS) and hypot(x-FITEM[0], z-FITEM[1]) > .7 and all(hypot(x-q[0], z-q[1]) > .85 for q in FCHESTS.values()) and fway(x, z) > .9: add('grass_flowers' if rf.random() < .08 else 'grass_tuft', at_(x), z, rf.uniform(0, 360), rf.uniform(.6, 1.15), 1, round(fhill(x, z), 3))
+# where its wild toys walk: open, level ground, away from the two ways in
+trail4 = [[round(at_(x), 2), round(z, 2)] for x, z in ((i*.8-FH, j*.8-FH) for i in range(61) for j in range(61))
+    if fedge(x, z) < -.9 and fhill(x, z) < .02 and all(hypot(x-a, z-b) > 4.5 for a, b, _ in FGATES.values()) and not any(abs(at_(x)-b[0]) < b[2]+.45 and abs(z-b[1]) < b[3]+.45 for b in boxes)]
 npcs.append({'name': 'Gregg', 'color': 'gregg', 'size': 1.0, 'face': 0, 'route': [[1040+120*4+.43, -1.55]], 'line': 'Welcome, welcome!', 'home': 'inside', 'y': .55, 'pin': 1})      # the shopkeeper, on a step behind it
 npcs.append({'name': 'Tin', 'color': 'tin', 'size': 1.0, 'face': 0, 'route': [[1040+120*5-2.35, -.95]], 'line': "The big clock on the square? Stuck at ten past ten, as long as I can remember. So I set all of mine to match.", 'home': 'inside', 'y': .48, 'pin': 1})      # he mends clocks
 STALL2 = {'x': 1040+120*4, 'z': -.55, 'hx': 2.18, 'hz': .40, 'top': 1.1}      # the counter where the keepsakes are sold (shop.gd, shop.js)
@@ -725,10 +728,18 @@ def at_station(rnd):
     for x, z, s in ((-9.5, -8, 1.3), (-12, -5, 1.2), (8.2, -8.5, 1.3), (10.5, -6, 1.2), (12, -2.5, 1.3)): add('tree_fir', x, z, rnd.uniform(0, 360), s)
     for x in (-4.3, 5.0): add('bush_flower', x, -5.0, rnd.uniform(0, 360), .5)
     tufts(rnd, 26, (-3.6, -2.95))
+def at_forest(rnd):                                        # the dark forest behind Clock Repair
+    for i in range(13): add('tree_fir', -10.5+i*1.75+rnd.uniform(-.3, .3), -4.9-(i % 2)*1.5, rnd.uniform(0, 360), rnd.uniform(1.15, 1.6))
+    for x, z in ((8.6, -2.6), (10.2, -.6), (11.2, 1.6), (-10.4, -2.4)): add('tree_fir', x, z, rnd.uniform(0, 360), 1.3)
+    for x, z, s, k in ((-3.6, -3.6, 1.2, 'rock_round'), (-4.9, -3.2, .6, 'rock_tall'), (4.7, -3.7, 1.35, 'rock_tall'), (.6, -4.0, .7, 'rock_round')): add(k, x, z, rnd.uniform(0, 360), s)
+    for x, z, s, k in ((-2.35, -2.75, 1.5, 'teal'), (1.75, -3.1, 1.7, 'violet'), (6.0, -2.7, 1.6, 'teal')): add('glow_shroom_'+k, x, z, rnd.uniform(0, 360), s)
+    tufts(rnd, 40, (-4.4, -1.9))
 arenas = []; TURF = ['turf', 0, 0, 80, 80, 0, 2.3]
 scene('village', -999, [TURF, ['cobble', 0, 0, 60, 2.1, .02, 2.1]], at_village)
 scene('path', END, [TURF, ['dirt', -4.6, .1, 3.9, 2.7, .012, 0], ['dirt', 4.7, -.1, 3.9, 2.7, .015, 0], ['dirt', 0, 0, 3.8, 2.9, .018, 0]], at_path)
 scene('station', FX, [TURF, ['cobble', 0, 14.7, 30, 17.4, .02, 2.1]], at_station)
+scene('forest', FO-60, [TURF, ['dirt', -4.6, .1, 3.9, 2.7, .012, 0], ['dirt', 4.7, -.1, 3.9, 2.7, .015, 0], ['dirt', 0, 0, 3.8, 2.9, .018, 0]], at_forest)
+arenas[-1]['glow'] = [[-2.35, .95, -2.2, 1], [1.75, 1.0, -2.5, 2]]      # light from its mushrooms: x, height, z, colour as in lamps
 # doors, seen from the house: wall = the door's face, front = edge of the doorstep, top / hw = its height and half width, stand = where E works
 DOOR = {'house_cottage': (2.325, 3.075, .2, .9, 3.0), 'house_player': (2.325, 3.075, .2, .9, 3.0), 'house_lodge': (2.725, 4.15, .25, .95, 3.9), 'house_round': (2.45, 3.725, .2, .75, 3.6), 'house_station': (2.67, 3.33, .15, 1.0, 3.3)}
 doors = [{'house': k, 'at': p[:2], 'rot': p[2], **dict(zip(('wall', 'front', 'top', 'hw', 'stand'), v))} for k, v in DOOR.items() for p in put[k]]
@@ -750,7 +761,7 @@ doors += [{'house': 'house_tower', 'at': [TX, TZ], 'rot': 180, 'wall': 3.325, 'f
   *({'gate': 1, 'house': '', 'at': [x, z], 'y': y, 'rot': rot, 'wall': 0, 'front': 0, 'top': 0, 'hw': 0, 'stand': 0, 'trip': .65, 'off': 1.7, 'in': way, 'to': 'DarkForest'} for x, z, y, rot, way in ((TX_, TZ_, 0, 90, 'ForestIn'), (UX, LZ, LH, 180, 'ForestOut')))]      # locked: no room inside yet
 doors += [{'house': 'house_pair%d' % k, 'at': [*beside(x, z, rot, s_)], 'rot': rot, 'wall': 2.625, 'front': 3.8, 'top': .2, 'hw': 1.0, 'stand': 3.65, 'leaf': 'Pair%d%sDoor' % (k, w_), 'side': s_} for k, x, z, rot, _n, xd in PAIRS for w_, s_ in zip(('Left', 'Right'), xd)]+[{'house': 'house_tall', 'at': [*beside(x, z, rot, 1.25)], 'rot': rot, 'wall': 2.225, 'front': 3.4, 'top': .2, 'hw': 1.05, 'stand': 3.3, 'leaf': 'TallDoor', 'side': 1.25} for x, z, rot, _n in TALLS]      # side = how far from the middle of the house; locked as well
 
-json.dump({'start': START, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
+json.dump({'start': START, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'trail4': trail4, 'square': FX, 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
 bad = [(n['name'], r) for n in npcs for r in n['route'] if any(abs(r[0]-b[0]) < b[2]+.3 and abs(r[1]-b[1]) < b[3]+.3 for b in boxes)]
 print({k: len(v) for k, v in put.items()}, 'boxes', len(boxes), 'dirt', len(dirt), 'npcs', len(npcs), 'blocked npcs', bad)
 hs = [b for b in boxes if b[4] == 6]; print('house overlaps', [(i, j) for i in range(len(hs)) for j in range(i) if abs(hs[i][0]-hs[j][0]) < hs[i][2]+hs[j][2] and abs(hs[i][1]-hs[j][1]) < hs[i][3]+hs[j][3]])

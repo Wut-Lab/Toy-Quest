@@ -65,7 +65,7 @@ const Snd = {
   finale(n){ this.hush = true; this.play(n); },          // the battle is decided: the music makes room for a short tune
   place(p){                                              // the borders have some give, so it doesn't flip back and forth; every room has one of its own
     const w = roomAt(p.x); if (w) return w.tune;
-    const give = this.now === 'path' ? 1.5 : -1.5, st = VIL.arenas.at(-1).from;
+    const give = this.now === 'path' ? 1.5 : -1.5, st = VIL.square;
     if (p.z > VIL.lanes.woods[2] - 1 && p.x < (p.z < VIL.lanes.woods[3] ? 47 : 36) + give) return 'path';      // the two paths that lead out of the town
     if (p.z > VIL.town.z0 + 3 + give) return 'town';
     if (p.x > VIL.end - give && p.x < st + give || p.x > st && p.z > VIL.south.z0 - give) return 'path';

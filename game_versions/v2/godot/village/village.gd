@@ -7,6 +7,7 @@ const Friends := preload("res://village/friends.gd")
 const Orders := preload("res://village/orders.gd")
 const Pointer := preload("res://village/pointer.gd")
 const Map := preload("res://village/village_map.gd")
+const MUSHROOM := {1.0: Color(0.2, 1.0, 0.86), 2.0: Color(0.6, 0.35, 1.0)}      ## the light of the two kinds in the dark forest
 const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
 const SCENERY := 4                    ## render layer of whatever casts shadows by lamplight
 const FLAT := ["track", "kerb", "platform", "marble_ring", "mountain", "snow", "ridge"]    ## too low, or too far away, to need shadows of their own
@@ -68,7 +69,7 @@ func _ready() -> void:
 			lamp.light_energy = 2.5
 			lamp.omni_range = 8.0
 		if l.size() > 3:                      # a glowing mushroom in the dark forest
-			lamp.light_color = Color(0.2, 1.0, 0.86) if l[3] == 1 else Color(0.6, 0.35, 1.0)
+			lamp.light_color = MUSHROOM[l[3]]
 			lamp.light_energy = 1.7
 			lamp.omni_range = 5.5
 		add_child(lamp)
@@ -127,6 +128,13 @@ func _arena(a: Dictionary, kit: Node, ground: Node) -> void:
 		lamp.light_energy = 3.0
 		lamp.omni_range = 9.0
 		g.add_child(lamp)
+	for l: Array in a.get("glow", []):       # its glowing mushrooms
+		var glow := OmniLight3D.new()
+		glow.position = Vector3(l[0], l[1], l[2])
+		glow.light_color = MUSHROOM[l[3]]
+		glow.light_energy = 3.0
+		glow.omni_range = 6.5
+		g.add_child(glow)
 	add_sibling.call_deferred(g)             # next to the village, which is hidden during a battle
 
 

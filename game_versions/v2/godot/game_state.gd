@@ -66,6 +66,14 @@ const SPECIES := {
 		"drum": [["CannonCord", Vector3(0, -0.66, -0.75), Vector3(0, -0.1, -1), 1.0, 0.12]],
 		"top": 0.7, "shout": "Bang!",
 		"special": "cork", "up": {"hp": 3.8, "atk": 1.5, "def": 0.8, "spd": 0.4, "luck": 0.3, "charm": 0.15}},
+	# hits hard and breaks easily; lives only in the dark forest. Rolls on brass cogs; its key turns and its neck and wings swing
+	"swan": {"name": "Clockwork Swan", "type": "tin", "role": "Fragile striker", "hp": 16, "atk": 10, "def": 2, "spd": 7, "luck": 5, "charm": 4, "rarity": "Uncommon", "cost": {"tin": 3, "glass": 1}, "chases": false, "xp": 6,
+		"scene": "res://clockwork_swan.glb", "scale": 1.1, "center_z": 0.0, "walk": 0.45, "hit_t": 0.25, "key": "SwanKey", "wheels": ["SwanCogs_Front", "SwanCogs_Back"],
+		"gears": {"SwanGear1": 1.0, "SwanGear2": -1.5, "SwanGear3": -2.0},      # they turn in its chest, facing forward: how fast, and which way
+		"drum": [["SwanNeck", Vector3(0, 1, 0.12), Vector3(0, 0.7, 0.72), 1.0, 0.12], ["SwanWing_L", Vector3(0.25, 0.45, -0.85), Vector3(0.95, 0.75, -0.35), 1.0, 0.14],
+			["SwanWing_R", Vector3(-0.25, 0.45, -0.85), Vector3(-0.95, 0.75, -0.35), 1.0, 0.14]],
+		"top": 0.95, "shout": "Tick-tock!",
+		"special": "swan_song", "up": {"hp": 2.7, "atk": 2.0, "def": 0.5, "spd": 1.0, "luck": 0.5, "charm": 0.2}},
 	# a stack of letter blocks, sturdy and slow. Doesn't live on a path yet: for now only Marbles has one. Its model has clips of its own for falling apart
 	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "charm": 4, "rarity": "Rare", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
 		"scene": "res://block_golem.glb", "scale": 1.25, "center_z": 0.0, "walk": 0.35, "hit_t": 0.33, "top": 1.0, "shout": "A-B-C!",
@@ -78,6 +86,7 @@ const COMMON: Array[String] = ["bonk", "brace"]
 ## Damaging moves have "power" (1 = a plain hit). Optional extras:
 ##   hits = lands this many times, first = goes before slower moves, sure = can't be dodged,
 ##   pierce = share of the target's Defense ignored, def_too = share of own Defense added to Attack,
+##   hurt = this much is added to its power as its own Health runs out,
 ##   all = hits everyone standing on the other side,
 ##   shot = fired from where it stands, without walking up,
 ##   heal = everyone still standing on its own side gets back this share of full health,
@@ -97,6 +106,7 @@ const MOVES := {
 	"goose_chase": {"name": "Wild Goose Chase", "note": "Hard peck, makes dizzy", "power": 1.1, "dizzy": 0.5, "rest": 3},
 	"delivery": {"name": "Special Delivery", "note": "Lands first, never misses", "power": 0.8, "first": true, "sure": true, "rest": 3},
 	"cork": {"name": "Cork Shot", "note": "A big shot from afar", "power": 1.5, "shot": true, "rest": 3},
+	"swan_song": {"name": "Swan Song", "note": "Stronger the more it's hurt", "power": 1.1, "hurt": 0.9, "rest": 3},
 	"collapse": {"name": "Collapse", "note": "Huge, then rebuilds a turn", "power": 2.1, "falls": true, "hit_t": 0.52, "rest": 3},
 	"rebuild": {"name": "Rebuild", "note": "Puts itself back together"},
 	"lucky_marble": {"name": "Lucky Marble", "note": "Thrown from afar, never misses", "power": 1.2, "shot": true, "sure": true, "rest": 3},
@@ -557,7 +567,7 @@ func roll_hit(who: Dictionary, at: Dictionary, id: String, can_dodge := true) ->
 		return {"dmg": 0, "big": false}
 	var big := randf() < big_hit_chance(who.stats)
 	var atk: float = who.stats.atk + who.stats.def * m.get("def_too", 0.0)
-	var dmg: float = damage(atk, at.stats.def * (1.0 - m.get("pierce", 0.0))) * m.power
+	var dmg: float = damage(atk, at.stats.def * (1.0 - m.get("pierce", 0.0))) * (m.power + m.get("hurt", 0.0) * (1.0 - who.hp / who.stats.hp))
 	var strong := beats(who.species, at.species)
 	for x in [[big, 1.5], [strong, STRONG], [who.charged, CHARGED], [at.guard, GUARD]]:
 		if x[0]:
@@ -745,8 +755,8 @@ func toggle_party(i: int) -> void:
 
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
-## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road.
-const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"]]
+## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest.
+const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["swan"]]
 
 func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []

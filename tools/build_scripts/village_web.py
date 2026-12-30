@@ -1548,6 +1548,28 @@ r("  doorTo || seatTo ? placeOver($('talk'), doorHead, doorTo ? 1.95 : 1.25, tru
 r("seatTo ? 'Sit' : 'Bonk';", "seatTo ? 'Sit' : chestTo ? 'Unlock' : 'Bonk';"); r("Sit:'Sit on the bench',", "Sit:'Sit on the bench', Unlock:'Open the treasure chest',")
 r("$('bBonk').textContent = doing;", "$('bBonk').textContent = doing === 'Unlock' ? 'Open' : doing;")
 r("updateCard(); updateTalk(); }", "updateCard(); updateTalk(); stepChests(real); }")
+# ---- the Clockwork Swan, who lives only in the dark forest, and a battle screen for that forest (at_forest in layout.py, glow_shrooms.py)
+r("  cannon: {name:'Tin Cannon',", """  swan: {name:'Clockwork Swan', type:'tin', role:'Fragile striker', special:'swan_song', hp:16, atk:10, def:2, spd:7, luck:5, up:{hp:2.7, atk:2, def:.5, spd:1, luck:.5},
+    rarity:'Uncommon', cost:{tin:3, glass:1}, xp:6, scale:1.1, cz:0, walk:.45, hitT:.25, top:.95, key:'SwanKey', keyAxis:[0,1,0], wheels:['SwanCogs_Front','SwanCogs_Back'], gears:{SwanGear1:1, SwanGear2:-1.5, SwanGear3:-2}, shout:'Tick-tock!',      // gears = clockwork that shows: how fast each turns, and which way
+    drum:[['SwanNeck', [0,1,.12], [0,.7,.72], 1, .12], ['SwanWing_L', [.25,.45,-.85], [.95,.75,-.35], 1, .14], ['SwanWing_R', [-.25,.45,-.85], [-.95,.75,-.35], 1, .14]]},
+  cannon: {name:'Tin Cannon',""")
+r("  cork: {name:'Cork Shot',", "  swan_song: {name:'Swan Song', note:\"Stronger the more it's hurt\", power:1.1, hurt:.9, rest:3},      // hurt = this much is added to its power as its own Health runs out\n  cork: {name:'Cork Shot',")
+r("*m.power*(big ?", "*(m.power + (m.hurt || 0)*(1 - a.hp/a.stats.hp))*(big ?")
+r("{key:'cannon', url: LOCAL", "{key:'swan', url: LOCAL ? 'clockwork_swan.glb' : '/_blob/63b384d2b3e0c2c65947f38b0ab20e77'}, {key:'cannon', url: LOCAL")
+r("{way: VIL.trail3, who: ['dove', 'goose', 'fairy'], n: 6}]", "{way: VIL.trail3, who: ['dove', 'goose', 'fairy'], n: 6}, {way: VIL.trail4, who: ['swan'], n: 4}]"); r("(Station Lane East, Station Lane South, Ridge Line Road)", "(Station Lane East, Station Lane South, Ridge Line Road, the dark forest)")
+r("...VIL.trail3], offPath", "...VIL.trail3, ...VIL.trail4], offPath")
+r("const forToys = (x, z) => ", "const inForest = p => roomAt(p.x)?.light === 'dark';\nconst forToys = (x, z) => x > INDOORS ? offPath(x, z) < .7 : ")
+r("wide = path === 1 ? [2.6, 1] : [1, 2.6];", "wide = path === 1 ? [2.6, 1] : path === 3 ? [.3, .3] : [1, 2.6];"); r("the second path runs south, the others along x", "the second path runs south, the first and third along x"); r("if ((path === 2 || x > 29)", "if ((path >= 2 || x > 29)")
+r("  if (onRidgeRoad(player.root.position)) been[2]", "  if (inForest(player.root.position)) been[3] = true; else if (been[3]) stockPath(3);\n  if (onRidgeRoad(player.root.position)) been[2]")
+r("const SKATES = {url:", "const SHROOMS = {url: LOCAL ? 'glow_shrooms.glb' : '/_blob/6af5486d2d01d05c4753774ed7a1f358'};\nconst SKATES = {url:")
+r("WAITING, HOME, SKATES]", "WAITING, HOME, SKATES, SHROOMS]"); r(" + 8 + CREATURES.length), loadSave()])", " + 8 + CREATURES.length), load(SHROOMS, CHARS.length + PICKUPS.length + MINIS.length + 9 + CREATURES.length), loadSave()])"); r("wait_, home_, skates]) => {", "wait_, home_, skates, shrooms]) => {")
+r("...house.scene.children]) kit.scene.add(c);", "...house.scene.children, ...shrooms.scene.children]) kit.scene.add(c);")
+r("g.from = a.from; g.name = a.name;", "g.from = a.from; g.name = a.name; g.glow = a.glow || [];")
+r("  stash = scene.children.filter(o => o.visible && !keep.has(o));", "  show.glow.forEach((l, i) => { const p = lampLights[i]; p.lamp = null; p.position.fromArray(l).add(STAGE); p.color.copy(mushroomLight(l[3])); p.intensity = 9; keep.add(p); });      // glowing mushrooms borrow the lamps' lights\n  stash = scene.children.filter(o => o.visible && !keep.has(o));")
+r("    const v = a => new THREE.Vector3(...a).normalize();\n", "    this.gears = Object.entries(info.gears || {}).map(([n, s]) => [get(n), s]); const v = a => new THREE.Vector3(...a).normalize();\n")
+r("    this.key?.rotateOnAxis(", "    for (const [o, s] of this.gears) o.rotateZ(dt*s*(walk || this.roll ? 4 : 1.2));\n    this.key?.rotateOnAxis("); r("return [s.key, s.shot,", "return [s.key, s.shot, ...Object.keys(s.gears || {}),")
+r("p.color.copy(l[3] === 1 ? srgb(.35,1,.9) : l[3] ? srgb(.72,.5,1) : srgb(1,.84,.62));", "p.color.copy(l[3] ? mushroomLight(l[3]) : srgb(1,.84,.62));"); r("let haloMat = null;", "const mushroomLight = k => k === 1 ? srgb(.35,1,.9) : srgb(.72,.5,1);\nlet haloMat = null;")
+r("function surroundings(){\n", "function surroundings(){\n  if (B) return;                                         // a battle keeps the light of the place it began in\n")
 # light copies of the models, made by slim_all.ps1
 # (upload changed ones to the artifact as assets, then put their new ids here)
 import re as _re
@@ -1560,6 +1582,7 @@ _s.copy(r'C:\BlenderAndAI\assets\models\home_kit.glb', V2+r'\home_kit.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\roller_skates.glb', V2+r'\roller_skates.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\keepsakes.glb', V2+r'\keepsakes.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\paper_dove.glb', V2+r'\paper_dove.glb')
+for _f in ('clockwork_swan', 'glow_shrooms'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_f+'.glb', V2+'\\'+_f+'.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\tin_cannon.glb', V2+r'\tin_cannon.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\station_inside.glb', V2+r'\station_inside.glb')
 _s.copy(r'C:\BlenderAndAI\assets\models\house_inside.glb', V2+r'\house_inside.glb')
@@ -1586,7 +1609,7 @@ r("function buyOrb(){\n", "function buyOrb(){\n  if (G_.level === LEVEL_MAX) ret
 r("window.__game = {toyStats,", "window.__game = {toyStats, dodgeChance, bigChance, addToyXP, buyOrb,")
 # ---- Charm (the sixth stat), the base chance to dodge, running by Speed, and a bonus to pick for a toy every ten levels
 import re as _re
-for _k, (_c, _u) in {'nutcracker':(3,.2), 'rat':(2,.1), 'friend':(5,.3), 'train':(3,.15), 'windup_rat':(3,.2), 'fairy':(5,.2), 'bear':(6,.25), 'goose':(2,.1), 'dove':(5,.2), 'cannon':(2,.15), 'golem':(4,.15)}.items():
+for _k, (_c, _u) in {'nutcracker':(3,.2), 'rat':(2,.1), 'friend':(5,.3), 'train':(3,.15), 'windup_rat':(3,.2), 'fairy':(5,.2), 'bear':(6,.25), 'goose':(2,.1), 'dove':(5,.2), 'cannon':(2,.15), 'golem':(4,.15), 'swan':(4,.2)}.items():
     _old = _re.search(r"\n  %s: \{name:.*?luck:[\d.]+, up:\{.*?luck:[\d.]+\}" % _k, t)[0]; _new = _re.sub(r"(luck:[\d.]+)(, up:\{.*?luck:[\d.]+)\}$", lambda m: f"{m[1]}, charm:{_c}{m[2]}, charm:{_u}}}", _old); assert _new != _old; r(_old, _new)
 r("spd:'Speed', luck:'Luck'}", "spd:'Speed', luck:'Luck', charm:'Charm'}"); r("const STATS = ['hp','atk','def','spd','luck'], POINT = [3, 1, 1, 1, 1],", "const STATS = ['hp','atk','def','spd','luck','charm'], POINT = [3, 1, 1, 1, 1, 1],")
 r("const q = [0, 0, 0, 0, 0], base", "const q = STATS.map(() => 0), base"); r("q[Math.floor(Math.random()*5)]++", "q[Math.floor(Math.random()*q.length)]++"); r("while (r >= 0 && k < 4);", "while (r >= 0 && k < q.length - 1);")
