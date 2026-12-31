@@ -2,18 +2,19 @@
 # blender -b --factory-startup --python homes.py -- kit pip|maple|figgy|ours          -> assets\models\<name>_inside.glb and test pictures <name>_*.png
 #   pip: the round blue house, the lamp keeper's eight-sided room    maple: the brown lodge, the toy mender's workshop    figgy: the yellow cottage, all real pine
 #   post, shop, clockshop, tower1, tower2, tower3: the post office, the keepsake shop, the clock repair shop and the tower's three floors (what is in them: town_rooms.py)
+#   market, clocktower, hickory: the market hall, the foot of the clock tower and the brown house in Minute City (city_rooms.py)
 #   ours: the house of the three nutcrackers you play as (player_house.py), where the game begins
 # The door is in the -Y wall. Walls are parts of their own, as in station_inside.py, whose helpers this borrows (and a few of house_inside.py's).
 # Sizes, solid boxes, seats, the little fir and the lamps' light are in layout.py ("the homes on the east road")
 import ast, json
-BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'; WHO = [q for q in ('pip', 'maple', 'figgy', 'ours', 'post', 'shop', 'tower1', 'tower2', 'tower3', 'clockshop') if q in __import__('sys').argv][0]
+BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'; WHO = [q for q in ('pip', 'maple', 'figgy', 'ours', 'post', 'shop', 'tower1', 'tower2', 'tower3', 'clockshop', 'market', 'clocktower', 'hickory') if q in __import__('sys').argv][0]
 exec(open(BS+'station_inside.py', encoding='utf8').read().split("\nroot = empty('station_inside')")[0])
 for r in WAYS:                                             # the station's own doors stay out of it
     for o in list(r.children)+[r]: bpy.data.objects.remove(o)
 src = open(BS+'house_inside.py', encoding='utf8').read()
 for n in ast.parse(src).body:
     if isinstance(n, ast.FunctionDef) and n.name in ('plate', 'mug', 'leg', 'chair', 'paper'): exec(ast.get_source_segment(src, n))
-W, D, H = {'pip': (3.7, 3.7, 3.5), 'maple': (4.3, 3.3, 3.5), 'figgy': (3.9, 3.1, 3.3), 'ours': (4.3, 3.4, 3.5), 'post': (4.8, 3.5, 3.7), 'shop': (4.0, 3.3, 3.6), 'tower1': (3.6, 3.4, 3.5), 'tower2': (3.5, 3.2, 3.5), 'tower3': (3.3, 3.0, 3.5), 'clockshop': (4.2, 3.4, 3.7)}[WHO]
+W, D, H = {'pip': (3.7, 3.7, 3.5), 'maple': (4.3, 3.3, 3.5), 'figgy': (3.9, 3.1, 3.3), 'ours': (4.3, 3.4, 3.5), 'post': (4.8, 3.5, 3.7), 'shop': (4.0, 3.3, 3.6), 'tower1': (3.6, 3.4, 3.5), 'tower2': (3.5, 3.2, 3.5), 'tower3': (3.3, 3.0, 3.5), 'clockshop': (4.2, 3.4, 3.7), 'market': (4.4, 3.3, 3.7), 'clocktower': (3.7, 3.5, 4.7), 'hickory': (4.3, 3.3, 3.5)}[WHO]
 WALL = {'Back': T3((0, D, 0)), 'Front': T3((0, -D, 0)) @ RZ(pi), 'Right': T3((W, 0, 0)) @ RZ(-pi/2), 'Left': T3((-W, 0, 0)) @ RZ(pi/2)}      # each is built facing -Y
 if WHO == 'pip':                                           # eight sides: the four corners are walls as well
     for n, x, y, a in (('BackRight', 1, 1, -pi/4), ('BackLeft', -1, 1, pi/4), ('FrontRight', 1, -1, -3*pi/4), ('FrontLeft', -1, -1, 3*pi/4)): WALL[n] = T3((x*W/2**.5, y*W/2**.5, 0)) @ RZ(a)
@@ -257,7 +258,8 @@ if WHO == 'ours':
     LIGHTS = ((0, .1, 2.4), (2.2, 2.4, .8)); CAMS = (('desk', (.8, -1.2, 2.0), (-2.2, 3.2, 1.3)), ('door', (-.6, 1.2, 2.3), (.5, -3.4, .9)))
 
 # ================================================ the post office and the tower
-if WHO in ('post', 'shop', 'clockshop') or WHO.startswith('tower'): exec(open(BS+'town_rooms.py', encoding='utf8').read())
+if WHO in ('post', 'shop', 'clockshop', 'market', 'clocktower', 'hickory') or WHO.startswith('tower'): exec(open(BS+'town_rooms.py', encoding='utf8').read())
+if WHO in ('market', 'clocktower', 'hickory'): exec(open(BS+'city_rooms.py', encoding='utf8').read())
 
 # ------------------------------------------------ put together, saved, and looked at
 root = empty(WHO+'_inside')

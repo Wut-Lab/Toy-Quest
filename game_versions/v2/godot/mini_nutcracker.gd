@@ -22,6 +22,7 @@ var route: Array[Vector3] = []        # its path, walked to and fro; a single po
 var loop := false                     # walks round and round instead
 var roam: Array = []                  # wanders freely inside these borders: x and z from, x and z to
 var pinned := false                   # never leaves its place, not even to fall (it stands behind a counter)
+var sits := false                     # sits on a bench or a chair, legs straight out, and never turns or gets up
 var face := 0.0                       # which way it looks while standing at its house
 var _leg := 0
 var _way := 1
@@ -52,7 +53,17 @@ func _ready() -> void:
 		SmoothLoop.apply(anim.get_animation(n), n == "Walk")
 	anim.play("Idle")
 	anim.seek(randf() * 2.0)
+	if sits:
+		anim.mixer_applied.connect(_apply_sit)
 	_pick_target()
+
+
+## No knees: sitting, the wooden legs stick straight out, like those of the three nutcrackers you play as.
+func _apply_sit() -> void:
+	var skel: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	for n in ["Leg_L", "Leg_R"]:
+		var b := skel.find_bone(n)
+		skel.set_bone_pose_rotation(b, skel.get_bone_rest(b).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, -1.5))
 
 
 ## Called by talk.gd.
@@ -136,6 +147,8 @@ func _animate() -> void:
 
 
 func _turn_to(p: Vector3, step: float) -> float:
+	if sits:
+		return 0.0
 	var off := angle_difference(heading, atan2(p.x - global_position.x, p.z - global_position.z))
 	heading = wrapf(heading + clampf(off, -step, step), -PI, PI)
 	return off

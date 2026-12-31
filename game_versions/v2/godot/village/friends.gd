@@ -29,6 +29,8 @@ func _physics_process(delta: float) -> void:
 		_after = ""
 		_who = null
 		return
+	_who.look_at_body = get_tree().current_scene.get_node("Battle").current_player()      # and no walking off now
+	_who.wait = maxf(_who.wait, 0.5)
 	_until -= delta
 	if _until <= 0.0:
 		_start()

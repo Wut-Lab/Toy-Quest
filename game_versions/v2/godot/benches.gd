@@ -9,6 +9,7 @@ const SEAT := Vector3(0, -0.05, 0.07)      ## where his feet would be while he s
 const FRONT := 0.72                   ## he stands this far in front of it before sitting and after getting up
 
 var seats: Array[Dictionary] = []     # {at, rot, side}
+var kept: Array[Dictionary] = []      # those of them that are never free
 var offer := {}
 var busy := false                     # sitting down or getting up
 var player: CharacterBody3D
@@ -27,6 +28,11 @@ func _ready() -> void:
 	for b in Map.data.benches:
 		for side in [-0.45, 0.45]:
 			seats.append({"at": Vector3(b[0], b[3] if b.size() > 3 else 0.0, b[1]), "rot": deg_to_rad(b[2]), "side": side})
+	for n in Map.data.npcs.filter(func(q: Dictionary) -> bool: return q.has("sits")):      # a denizen who sits there all day keeps that place
+		for s in seats:
+			var d := _spot(s, SEAT) - Vector3(n.route[0][0], 0, n.route[0][1])
+			if Vector2(d.x, d.z).length() < 0.3:
+				kept.append(s)
 
 
 func _spot(s: Dictionary, out: Vector3) -> Vector3:
@@ -51,7 +57,7 @@ func _seat(me: CharacterBody3D, s: Dictionary) -> void:
 func put_near(me: CharacterBody3D, at: Vector3) -> bool:
 	var taken := get_tree().get_nodes_in_group(&"nutcrackers").map(func(n: Node) -> Dictionary: return n.seat)
 	for i in seats.size():
-		if _spot(seats[i], SEAT).distance_to(at) < 0.3 and seats[i] not in taken:
+		if _spot(seats[i], SEAT).distance_to(at) < 0.3 and seats[i] not in taken and seats[i] not in kept:
 			put(me, i >> 1, i & 1)
 			return true
 	return false
@@ -92,7 +98,7 @@ func _closest(reach: float) -> Dictionary:
 	var best := {}
 	for s in seats:
 		var d := _spot(s, Vector3(0, 0, 0.5)) - player.global_position
-		if Vector2(d.x, d.z).length() < reach and absf(d.y) < 0.6 and s not in taken:
+		if Vector2(d.x, d.z).length() < reach and absf(d.y) < 0.6 and s not in taken and s not in kept:
 			reach = Vector2(d.x, d.z).length()
 			best = s
 	return best

@@ -26,6 +26,10 @@ const SPECIES := {
 	"friend": {"name": "Marbles", "type": "owner", "role": "Toy collector", "hp": 22, "atk": 6, "def": 4, "spd": 6, "luck": 6, "charm": 5, "chases": false, "friendly": true, "xp": 8, "gold": 8,
 		"scene": "res://friend.glb", "scale": 6.99, "center_z": 0.0, "walk": 0.55, "hit_t": 0.34, "top": 1.5, "shot": "TossMarble", "shot_fx": "swing",
 		"special": "lucky_marble", "up": {"hp": 3, "atk": 1.3, "def": 0.8, "spd": 1, "luck": 0.4, "charm": 0.3}},
+	# paces behind Clock Repair, and sneezes at everybody at once
+	"pepper": {"name": "Peppercorn", "type": "owner", "role": "Deep thinker", "hp": 24, "atk": 7, "def": 4, "spd": 5, "luck": 4, "charm": 4, "chases": false, "friendly": true, "xp": 8, "gold": 10,
+		"scene": "res://peppercorn.glb", "scale": 7.6, "center_z": 0.0, "walk": 0.55, "hit_t": 0.34, "top": 1.6,
+		"special": "big_sneeze", "up": {"hp": 3, "atk": 1.4, "def": 0.8, "spd": 1, "luck": 0.3, "charm": 0.2}},
 	"train": {"name": "Toy Train", "type": "wood", "role": "Tough", "hp": 30, "atk": 5, "def": 7, "spd": 2, "luck": 2, "charm": 3, "rarity": "Common", "cost": {"wood": 2, "tin": 1}, "chases": false, "xp": 6,
 		"scene": "res://toy_train.glb", "scale": 0.6, "center_z": 0.43, "walk": 0.35, "hit_t": 0.2,
 		"special": "steam", "up": {"hp": 5, "atk": 1.1, "def": 1.4, "spd": 0.4, "luck": 0.2, "charm": 0.15}},
@@ -124,6 +128,7 @@ const MOVES := {
 	"swan_song": {"name": "Swan Song", "note": "Stronger the more it's hurt", "power": 1.1, "hurt": 0.9, "rest": 3},
 	"collapse": {"name": "Collapse", "note": "Huge, then rebuilds a turn", "power": 2.1, "falls": true, "hit_t": 0.52, "rest": 3},
 	"rebuild": {"name": "Rebuild", "note": "Puts itself back together"},
+	"big_sneeze": {"name": "Big Sneeze", "note": "Hits all of them", "power": 0.7, "all": true, "sure": true, "rest": 3},
 	"lucky_marble": {"name": "Lucky Marble", "note": "Thrown from afar, never misses", "power": 1.2, "shot": true, "sure": true, "rest": 3},
 }
 const GUARD := 0.5                    ## damage taken while braced

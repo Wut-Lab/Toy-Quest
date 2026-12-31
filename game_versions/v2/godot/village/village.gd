@@ -22,6 +22,7 @@ const MINIS := {
 	"blue": preload("res://nutcracker_mini_blue.tscn"),
 	"guide": preload("res://nutcracker_mini_guide.tscn"),
 	"friend": preload("res://nutcracker_mini_friend.tscn"),
+	"pepper": preload("res://nutcracker_mini_pepper.tscn"),
 	"gregg": preload("res://nutcracker_mini_gregg.tscn"),
 	"brass": preload("res://nutcracker_mini_brass.tscn"),
 	"tin": preload("res://nutcracker_mini_tin.tscn"),
@@ -416,6 +417,7 @@ func _denizen(n: Dictionary, kit: Node) -> void:
 	m.loop = n.has("loop")
 	m.face = deg_to_rad(n.face)
 	m.pinned = n.has("pin")
+	m.sits = n.has("sits")
 	m.position = m.route[0] + Vector3(0, (0.0 if m.pinned else 0.08) + n.get("y", 0.0), 0)
 	if n.has("roam"):
 		m.roam = n.roam

@@ -1843,3 +1843,20 @@ r("h.scale.setScalar(l[1] > 3 ? 1.7 : 1.1);", "h.scale.setScalar(hangs(l) > 3 ? 
 r("function passY(x, z){", "const hangs = l => l[1]-(l[0] > 165 && l[0] < 250 ? passY(l[0], l[2]) : 0);\nfunction passY(x, z){")
 # the Block Golem lives on the pass now, the dove doesn't; named twice = twice the tickets
 r("who: ['dove', 'goose', 'bear'], n: 7}", "who: ['goose', 'goose', 'bear', 'bear', 'golem'], n: 7}")
+# ---- more life in Minute City: rooms for the market, the clock tower and the brown house (city_rooms.py), people who sit, and Peppercorn (peppercorn.py), who battles for fun
+for _k in ('market', 'clocktower', 'hickory'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'_inside.glb', V2+'\\'+_k+'_inside.glb')
+_s.copy(r'C:\BlenderAndAI\assets\models\peppercorn.glb', V2+r'\peppercorn.glb')
+r("DarkForest: {url: LOCAL ?", "Market: {url: LOCAL ? 'market_inside.glb' : '/_blob/0'}, ClockTower: {url: LOCAL ? 'clocktower_inside.glb' : '/_blob/0'}, Hickory: {url: LOCAL ? 'hickory_inside.glb' : '/_blob/0'}, DarkForest: {url: LOCAL ?")
+r("color:'friend'},\n", "color:'friend'},\n                {url: LOCAL ? 'peppercorn.glb' : '/_blob/0', color:'pepper'},\n")
+r("MODELS.friend = looks[MINIS.findIndex(m => m.color === 'friend')];", "for (const k of ['friend', 'pepper']) MODELS[k] = looks[MINIS.findIndex(m => m.color === k)];")
+r("  train: {name:'Toy Train',", """  pepper: {name:'Peppercorn', type:'owner', role:'Deep thinker', special:'big_sneeze', hp:24, atk:7, def:4, spd:5, luck:4, charm:4, up:{hp:3, atk:1.4, def:.8, spd:1, luck:.3, charm:.2},      // sneezes at everybody at once
+    friendly:true, gold:10, xp:8, scale:7.6, cz:0, walk:.55, hitT:.34, top:1.6},
+  train: {name:'Toy Train',""")
+r("  lucky_marble: {name:", "  big_sneeze: {name:'Big Sneeze', note:'Hits all of them', power:.7, all:true, sure:true, rest:3},\n  lucky_marble: {name:")
+r("if (!play || G_.inBattle) return; const g = play.g, d = g.def.duel;", "if (!play || G_.inBattle) return; const g = play.g, d = g.def.duel; if (!play.after){ g.look = player; g.wait = Math.max(g.wait, .5); }      // and no walking off now\n ")
+# a denizen who sits there all day keeps that half of the bench, and stays as he is
+r("\n// ---- treasure chests: the action key", "\nfor (const n of VIL.npcs) if (n.sits) for (const s of SEATS) if (Math.hypot(seatSpot(s, 0, .07).x-n.route[0][0], seatSpot(s, 0, .07).z-n.route[0][1]) < .3) s.kept = true;\n// ---- treasure chests: the action key")
+r("Math.abs(p.y - s.y) < .6 && !chars", "Math.abs(p.y - s.y) < .6 && !s.kept && !chars"); r(".distanceTo(new THREE.Vector3(x, y, z)) < .3 && !chars", ".distanceTo(new THREE.Vector3(x, y, z)) < .3 && !s.kept && !chars")
+r("    this.idle.play(); this.walk.play(); this.idle.time = Math.random()*2;\n  }\n  pick(", "    this.legs = this.def?.sits ? ['Leg_L','Leg_R'].map(n => this.model.getObjectByName(n)) : []; this.rest = this.legs.map(b => b.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), -1.5)));      // no knees: the legs stick straight out\n    this.idle.play(); this.walk.play(); this.idle.time = Math.random()*2;\n  }\n  pick(")
+r("    if (this.root.visible) this.mixer.update(dt); this.model.rotation.y = this.heading;", "    if (this.root.visible) this.mixer.update(dt); this.legs?.forEach((b, i) => b.quaternion.copy(this.rest[i])); this.model.rotation.y = this.heading;")
+r("  turnTo(x, z, step){\n    const p", "  turnTo(x, z, step){\n    if (this.def?.sits) return 0;\n    const p")
