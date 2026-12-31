@@ -5,7 +5,7 @@ extends CanvasLayer
 const Kit := preload("res://ui_kit.gd")
 const TITLE := "Title"                ## placeholder
 const CONTROLS := [["W A S D", "Walk and turn"], ["Shift", "Run"], ["Space", "Jump"], ["E", "Bonk, talk, open, sit"], ["F", "Switch to a nutcracker beside you"],
-		["Tab", "Next nutcracker"], ["M", "Menu"], ["Mouse", "Drag to look, wheel to zoom"], ["1 2 3 4", "Choose in battles"]]
+		["Tab", "Next nutcracker"], ["M", "Menu"], ["J", "Quests"], ["Mouse", "Drag to look, wheel to zoom"], ["1 2 3 4", "Choose in battles"]]
 
 static var seen := false              # already past it: starting over goes straight back into the game
 static var again := false             # back from the game: straight to the main menu
@@ -314,21 +314,9 @@ func _options(body: VBoxContainer) -> void:
 			n.text = "%d%%" % v
 			if not music:
 				Sound.play("gold"))
-	var looks := _row(body, "Graphics")
 	var quality := get_node("../Quality")
-	var three: Array[Button] = []
-	var mark := func() -> void:
-		for i in 3:
-			Kit.paint(three[i], Kit.BLUE, i == quality.shown())
-	for i in 3:
-		var c := _button(["Low", "Medium", "High"][i], func() -> void: pass)
-		c.custom_minimum_size = Vector2(120, 46)
-		c.pressed.connect(func() -> void:
-			quality.choose(i)
-			mark.call())
-		three.append(c)
-		looks.add_child(c)
-	mark.call()
+	_levels(_row(body, "Graphics"), quality.shown, quality.choose)
+	_levels(_row(body, "Water"), func() -> int: return Sound.water, func(i: int) -> void: get_node("../Village/Pond").choose_water(i))
 	var full := _row(body, "Full screen")
 	var b := _button("On" if Sound.full_screen else "Off", func() -> void: pass)
 	b.custom_minimum_size = Vector2(120, 46)
@@ -340,6 +328,23 @@ func _options(body: VBoxContainer) -> void:
 	body.add_child(Kit.label("Controls", 26))
 	for c in CONTROLS:
 		_row(body, c[0]).add_child(Kit.label(c[1], 20))
+
+
+## Low, Medium and High side by side; "now" tells which one it is, "choose" gets the one that is picked.
+func _levels(row: Control, now: Callable, choose: Callable) -> void:
+	var three: Array[Button] = []
+	var mark := func() -> void:
+		for i in 3:
+			Kit.paint(three[i], Kit.BLUE, i == now.call())
+	for i in 3:
+		var c := _button(["Low", "Medium", "High"][i], func() -> void: pass)
+		c.custom_minimum_size = Vector2(120, 46)
+		c.pressed.connect(func() -> void:
+			choose.call(i)
+			mark.call())
+		three.append(c)
+		row.add_child(c)
+	mark.call()
 
 
 func _knob() -> Texture2D:

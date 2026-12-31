@@ -25,6 +25,8 @@ var _fighting: Node3D                 # the soldier you are fighting
 var _beaten: Node3D                   # just lost; has yet to say something and run
 var _leaving := false                 # all three are running into the trees
 var errand: Node                      ## errand.gd: Tin and Brass
+var repairs: Node                     ## repairs.gd: the toy repair shop
+var pond: Node3D                      # the boat in the reeds, see pond.gd
 var _on_board := ""                    # what the board in the post office shows
 var _at_office := false               # you were in the post office a moment ago
 var _speaker: Node3D                  # who is telling you something in several lines, and the seconds left for this one (E = go on)
@@ -60,7 +62,7 @@ func front() -> Array[Node3D]:
 	return guards.filter(func(g): return g.index < 2 and not g.index in Game.soldiers)
 
 
-## What somebody answers when you talk to them: their part of the story, or their own line.
+## What somebody answers when you talk to them: their part of the story, or their own line. "" = they opened a window instead.
 func answer(who: Node3D) -> String:
 	var o: Dictionary = Map.data.orders
 	if who == _speaker:
@@ -103,6 +105,8 @@ func answer(who: Node3D) -> String:
 		return o.from + ": " + _about_parcel(o.parcel.ask)
 	if who.name == o.from:
 		return _round(who)
+	if errand.tells(who) or repairs.tells(who) or pond.tells(who):
+		return ""                         # they talk in the window at the bottom (lessons.gd)
 	var text: String = errand.answer(who)
 	return text if text else who.line
 

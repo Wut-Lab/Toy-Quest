@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bhn0iiokfpa7s"
-path.bptc="res://.godot/imported/mountain_519ef8.jpg-a18732ea94e9799ed718edb2148e51e0.bptc.ctex"
+uid="uid://bt671kooy6di6"
+path.bptc="res://.godot/imported/Wood_ShopWhite_56f595.jpg-7f6cdfa6da16be6edfa47a64dd578951.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/mountain_519ef8.jpg"
-dest_files=["res://.godot/imported/mountain_519ef8.jpg-a18732ea94e9799ed718edb2148e51e0.bptc.ctex"]
+source_file="res://pictures/Wood_ShopWhite_56f595.jpg"
+dest_files=["res://.godot/imported/Wood_ShopWhite_56f595.jpg-7f6cdfa6da16be6edfa47a64dd578951.bptc.ctex"]
 
 [params]
 

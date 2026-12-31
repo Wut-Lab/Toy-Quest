@@ -129,33 +129,48 @@ func _speak(who: String, lines: Array, then := Callable()) -> void:
 	orders.speak(_somebody(who), lines, then)
 
 
-## What somebody in this story answers when you talk to them; "" = nothing to do with it (now).
+## What the guards and the rat soldier in this story answer when you talk to them; "" = nothing to do with it (now).
 func answer(who: Node3D) -> String:
 	if who == rat.rat:
 		return rat.answer()
 	var n := String(who.name)
 	if n in e.guards:
 		return "" if Game.errand == 0 else n + ": " + e.guard[e.guards.find(n)]
+	return ""
+
+
+## Tin and Brass tell their story in the window at the bottom, a page at a time. Returns false when it is somebody else.
+func tells(who: Node3D) -> bool:
+	var n := String(who.name)
 	if n == e.from:
 		match Game.errand:
 			0:
 				if _asked_before():
-					return orders.tell(who, [e.again], _ask_tin)
-				Game.heard.append(int(e.id))
-				return orders.tell(who, e.ask, _ask_tin)
+					_story(e.from, [e.again], _ask_tin, "Next")
+				else:
+					Game.heard.append(int(e.id))
+					_story(e.from, e.ask, _ask_tin, "Next")
 			1:
-				return n + ": " + e.where
+				_story(e.from, [e.where])
 			2:
-				return orders.tell(who, e.read, _lift)
-		return orders.tell(who, [e.done, who.line.get_slice(": ", 1)])
+				_story(e.from, e.read, _lift, "Ready!")
+			_:
+				_story(e.from, [e.done, who.line.get_slice(": ", 1)])
+		return true
 	if n == e.to:
 		match Game.errand:
 			0, 1:
-				return orders.tell(who, [e.hush], _ask_brass.bind(0))
+				_story(e.to, [e.hush], _ask_brass.bind(0) if Game.errand else Callable(), "..." if Game.errand else "Bye")
 			2:
-				return n + ": " + e.after
-		return n + ": " + e.told
-	return ""
+				_story(e.to, [e.after])
+			_:
+				_story(e.to, [e.told])
+		return true
+	return false
+
+
+func _story(who: String, pages: Array, then := Callable(), last := "Bye") -> void:
+	_room().get_node("Lessons").story(_somebody(who), pages, then, last)
 
 
 func _asked_before() -> bool:
@@ -163,22 +178,20 @@ func _asked_before() -> bool:
 
 
 func _ask_tin() -> void:
-	_room().get_node("Lessons").ask(_somebody(e.from), e.please, [[e.yes, _accept], [e.no, _speak.bind(e.from, [e.later])]])
+	_room().get_node("Lessons").ask(_somebody(e.from), e.please, [[e.yes, _accept], [e.no, _story.bind(e.from, [e.later])]])
 
 
 func _accept() -> void:
 	Game.errand = 1
 	Game.save_game()
 	Sound.play("item")
-	_speak(e.from, e.go, _toast.bind(e.got))
+	_story(e.from, e.go, _toast.bind(e.got), "I'm off!")
 
 
 ## Brass lets you explain, one thing at a time.
 func _ask_brass(i: int) -> void:
-	if Game.errand == 0:                  # nobody has sent you
-		return
 	var said: String = e.well if i == 0 else e.tell[i - 1][1]
-	var next := _ask_brass.bind(i + 1) if i + 1 < e.tell.size() else _speak.bind(e.to, [e.tell[i][1]] + e.note, _take_note)
+	var next := _ask_brass.bind(i + 1) if i + 1 < e.tell.size() else _story.bind(e.to, [e.tell[i][1]] + e.note, _take_note, "Take the note")
 	_room().get_node("Lessons").ask(_somebody(e.to), said, [[e.tell[i][0], next], [e.leave, Callable()]])
 
 
@@ -220,4 +233,4 @@ func _lift() -> void:
 	_room().set_process_unhandled_input(true)
 	doors.busy = false
 	_room().save_here()
-	_speak(e.from, e.up, _toast.bind(e.free))
+	_story(e.from, e.up, _toast.bind(e.free))

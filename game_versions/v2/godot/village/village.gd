@@ -6,6 +6,9 @@ const Gate := preload("res://village/gate.gd")
 const Friends := preload("res://village/friends.gd")
 const Orders := preload("res://village/orders.gd")
 const Errand := preload("res://village/errand.gd")
+const Repairs := preload("res://village/repairs.gd")
+const Pond := preload("res://village/pond.gd")
+const CutRoad := preload("res://village/shortcut.gd")
 const PassRat := preload("res://village/pass_rat.gd")
 const Pointer := preload("res://village/pointer.gd")
 const Pet := preload("res://village/pet.gd")
@@ -13,7 +16,7 @@ const Map := preload("res://village/village_map.gd")
 const MUSHROOM := {1.0: Color(0.2, 1.0, 0.86), 2.0: Color(0.6, 0.35, 1.0)}      ## the light of the two kinds in the dark forest
 const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
 const SCENERY := 4                    ## render layer of whatever casts shadows by lamplight
-const FLAT := ["snow_stage", "track", "kerb", "platform", "marble_ring", "mountain", "snow", "ice", "ridge"]    ## too low, or too far away, to need shadows of their own
+const FLAT := ["snow_stage", "track", "kerb", "platform", "marble_ring", "mountain", "snow", "ice", "ridge", "pond_water"]    ## too low, or too far away, to need shadows of their own
 const CELL := 24.0                    ## batches cover this many metres, so unseen parts can be skipped
 const MINI_SCALE := 7.6               ## denizens stand about 1.5 m tall
 const MINIS := {
@@ -23,7 +26,8 @@ const MINIS := {
 	"guide": preload("res://nutcracker_mini_guide.tscn"),
 	"friend": preload("res://nutcracker_mini_friend.tscn"),
 	"pepper": preload("res://nutcracker_mini_pepper.tscn"),
-	"gregg": preload("res://nutcracker_mini_gregg.tscn"),
+	"viola": preload("res://nutcracker_mini_viola.tscn"),
+	"gregg": preload("res://nutcracker_mini_gregg.tscn"), "thimble": preload("res://nutcracker_mini_thimble.tscn"), "bodkin": preload("res://nutcracker_mini_bodkin.tscn"),
 	"brass": preload("res://nutcracker_mini_brass.tscn"),
 	"tin": preload("res://nutcracker_mini_tin.tscn"),
 }
@@ -105,11 +109,22 @@ func _ready() -> void:
 			box.position = Vector3(c.x, c.y, c.z)
 			box.rotation.y = deg_to_rad(c.rot)
 			add_child(box)
+	var cut := CutRoad.new()
+	cut.name = "Shortcut"
+	cut.kit = kit
+	add_child(cut)
+	orders.pond = Pond.new()
+	orders.pond.name = "Pond"
+	orders.pond.kit = kit
+	add_child(orders.pond)
 	kit.free()
 	orders.name = "Orders"
 	add_child(orders)
 	errand.name = "Errand"
 	add_child(errand)
+	orders.repairs = Repairs.new()
+	orders.repairs.name = "Repairs"
+	add_child(orders.repairs)
 	add_child(rat.rat)
 	add_child(rat)
 	var friends := Friends.new()
@@ -277,6 +292,24 @@ func _batch(kind: String, part: MeshInstance3D, places: Array, into: Node3D, sha
 		into.add_child(m)
 
 
+## The village's north side is open to the pond. Beyond the water only a strip leads on, to the hidden harbour: whoever wants to go there has to take the stones.
+func _pond_walls(body: StaticBody3D, h: float) -> void:
+	var near: Array = Map.data.pond.regs[0]      # each is [x0, x1, z0, z1]
+	var strip: Array = Map.data.pond.regs[1]
+	var cove: Array = Map.data.pond.regs[2]
+	for e in [[-h - 1.0, near[0]], [near[1], h + 1.0]]:
+		_box(body, (e[0] + e[1]) / 2, -h - 0.5, (e[1] - e[0]) / 2, 0.5, -1.0, 9.0)
+	for x in [near[0] - 0.5, near[1] + 0.5]:
+		_box(body, x, (near[2] - h) / 2, 0.5, (-h - near[2]) / 2 + 1, -1.0, 9.0)
+	for e in [[near[0], strip[0]], [strip[1], near[1]]]:
+		_box(body, (e[0] + e[1]) / 2, near[2] - 0.5, (e[1] - e[0]) / 2, 0.5, -1.0, 9.0)
+	_box(body, strip[0] - 0.5, (near[2] + cove[3]) / 2, 0.5, (near[2] - cove[3]) / 2, -1.0, 9.0)
+	_box(body, (cove[0] + strip[0]) / 2, cove[3] + 0.5, (strip[0] - cove[0]) / 2, 0.5, -1.0, 9.0)
+	_box(body, strip[1] + 0.5, (near[2] + cove[2]) / 2, 0.5, (near[2] - cove[2]) / 2, -1.0, 9.0)
+	_box(body, cove[0] - 0.5, (cove[2] + cove[3]) / 2, 0.5, (cove[3] - cove[2]) / 2 + 1, -1.0, 9.0)
+	_box(body, (cove[0] + cove[1]) / 2, cove[2] - 0.5, (cove[1] - cove[0]) / 2 + 1, 0.5, -1.0, 9.0)
+
+
 func _shape(body: StaticBody3D, s: Shape3D, at: Vector3) -> void:
 	var c := CollisionShape3D.new()
 	c.shape = s
@@ -341,10 +374,18 @@ func _solids() -> void:
 	for e in [[town.x0, south.x0], [south.x1, town.x1]]:
 		_box(body, (e[0] + e[1]) / 2, town.z0 - 0.5, (e[1] - e[0]) / 2, 0.5, -1.0, 9.0)
 	var lanes: Array = Map.data.lanes.values()  # two more paths lead out of its west side, one north of the other: each is [x0, x1, z0, z1]
+	var cut: Array = Map.data.short.reg         # the short cut runs from the village's south side to the first of them
 	for w: Array in lanes:
 		for z in [w[2] - 0.5, w[3] + 0.5]:
-			_box(body, (w[0] + town.x0) / 2, z, (town.x0 - w[0]) / 2, 0.5, -1.0, 9.0)
+			var from: float = cut[1] if z < cut[3] else w[0]
+			_box(body, (from + town.x0) / 2, z, (town.x0 - from) / 2, 0.5, -1.0, 9.0)
 		_box(body, w[0] - 0.5, (w[2] + w[3]) / 2, 0.5, (w[3] - w[2]) / 2 + 1, -1.0, 9.0)
+	_box(body, (cut[0] + lanes[0][0]) / 2, lanes[0][2] - 0.5, (lanes[0][0] - cut[0]) / 2, 0.5, -1.0, 9.0)
+	for x in [cut[0] - 0.5, cut[1] + 0.5]:
+		_box(body, x, (h + lanes[0][2]) / 2, 0.5, (lanes[0][2] - h) / 2, -1.0, 9.0)
+	for e in [[-h - 1.0, cut[0]], [cut[1], h + 1.0]]:
+		_box(body, (e[0] + e[1]) / 2, h + 0.5, (e[1] - e[0]) / 2, 0.5, -1.0, 9.0)
+	_pond_walls(body, h)
 	var south_of: float = lanes[-1][3]
 	_box(body, town.x0 - 0.5, (south_of + town.z1) / 2, 0.5, (town.z1 - south_of) / 2 + 1, -1.0, 9.0)
 	var b: Dictionary = Map.data.bridge          # on the east side the clock bridge leads out: reg = [x0, x1, z0, z1]
@@ -370,7 +411,6 @@ func _solids() -> void:
 		_shape(body, hull, Vector3.ZERO)
 	_box(body, (town.x0 + town.x1) / 2, town.z1 + 0.5, (town.x1 - town.x0) / 2 + 1, 0.5, -1.0, 9.0)
 	for s in [-1, 1]:
-		_box(body, 0, s * (h + 0.5), h + 1, 0.5, -1.0, 9.0)
 		_box(body, h + 0.5, s * (lane + h + 1) / 2, 0.5, (h + 1 - lane) / 2, -1.0, 9.0)
 		if s < 0:
 			_box(body, (h + far) / 2, s * (lane + 0.5), (far - h) / 2 + 1, 0.5, -1.0, 9.0)

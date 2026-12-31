@@ -344,11 +344,11 @@ for a in range(130, 300, 20):                                                   
     x, z = MB[0]+3.75*cos(radians(a)), MB[1]-3.75*sin(radians(a))
     if all(hypot(x-u, z-v) > 1.35 for u, v in fx_): n_ += 1; fx_.append((x, z)); wood_.append([round(x, 2), round(z, 2), round(r2.uniform(0, 360), 1), round(r2.uniform(1.0, 1.3), 2), 1]); box(x, z, .17, .17, 5)
 print('Marbles at', MB, 'firs taken out', len(mb_), 'put in', n_)
-# he owns toys and battles for fun (friend.py, village/friends.gd). A 'duel' in the menu = a friendly battle; it pays gold the first time only, and everybody is fixed up afterwards
+# he owns toys and battles for fun (friend.py, village/friends.gd). A 'duel' in the menu = a friendly battle; it pays gold the first time only
 npcs.append({'name': 'Marbles', 'color': 'friend', 'size': .92, 'face': 90, 'route': [[MB[0]-.75, MB[1]]], 'line': "Come back when you want to play!", 'home': 'station',
   'greet': "Hello! I'm Marbles. I collect toys too! How about a friendly battle? No hard feelings, whoever wins.", 'again': "You're back! My toys are all wound up. One more friendly battle?",
   'lessons': [{'title': "Let's play!", 'duel': 1}], 'leave': 'Not now',
-  'duel': {'species': 'friend', 'brings': ['train', 'golem'], 'picks': [[0, 1, 1, 1, 1], [0, 0, 0, 1, 0]], 'ready': "Hooray! May the best toys win!", 'win': "Well played! That gold is for you. Come back any time!", 'more': "You win again! I'm learning a lot from you.", 'lose': "Good game! I fixed everybody up. Want to try again?", 'run': "That's all right. Maybe later!"}})
+  'duel': {'species': 'friend', 'brings': ['train', 'golem'], 'picks': [[0, 1, 1, 1, 1], [0, 0, 0, 1, 0]], 'ready': "Hooray! May the best toys win!", 'win': "Well played! That gold is for you. Come back any time!", 'more': "You win again! I'm learning a lot from you.", 'lose': "Good game! That was close. Want to try again?", 'run': "That's all right. Maybe later!"}})
 add('marble_ring', MB[0]-.25, MB[1]-1.1, 0, y=.026)
 # Post and his box (post.py), at the top of the steps. 'hat' = what he wears on it
 add('post_box', 91.2, 2.05, 40, y=PLAT['top']); box(91.2, 2.05, .40, .40, 1.75)
@@ -443,7 +443,7 @@ o_ = .05; edge(TX+WQ, TZ-SQ-o_, TX+SQ, TZ-SQ-o_, (TX-RW, TX+RW)); edge(TX+WQ, TZ
 for s in (-1, 1): edge(TX+s*(RW+o_), 61.0, TX+s*(RW+o_), TZ-SQ); edge(TX+s*(RW+o_), TZ+SQ, TX+s*(RW+o_), Z2)
 edge(WX+RW, TZ-RW-o_, TX+WQ, TZ-RW-o_); edge(WX+RW+o_, ZB+RW, WX+RW+o_, TZ-RW); edge(WX+RW, ZB+RW+o_, TX+WQ, ZB+RW+o_); edge(R0+.5, ZB-RW-o_, TX+WQ, ZB-RW-o_); edge(R0+.5, ZB+RW+o_, 53.4, ZB+RW+o_); edge(53.4, Z2+o_, X2-HS, Z2+o_); edge(WX+RW, TZ+RW+o_, TX+WQ, TZ+RW+o_); edge(WX+RW+o_, TZ+RW, WX+RW+o_, Z2)      # the west road and its corner
 edge(X2-HS, Z2-o_, X2+HS, Z2-o_, (X2-HS, WX+RW), (X2-.9, X2+.9), (TX-RW, TX+RW)); [edge(X2+s*(HS+o_), Z2, X2+s*(HS+o_), HZ-2.6, (q_[0]-4.1, q_[1]+4.1)) for s, q_ in ((-1, WZ), (1, EZ))]; [edge(X2+HS, z, HE-2.6, z) for z in (EZ[0]-4.1-o_, EZ[1]+4.1+o_)]; [edge(WE+2.6, z, X2-HS, z) for z in (WZ[0]-4.1-o_, WZ[1]+4.1+o_)]
-LW = HS-RD; [edge(X2-LW, z, X2+LW, z, *gaps) for z, gaps in ((Z2+RD+o_, [(X2+q-1.0, X2+q+1.0) for q in (-2.75, 2.75)]), (Z3-o_, [(X2+.25, X2+2.25)]))]; [edge(X2+s*(LW-o_), Z2+RD, X2+s*(LW-o_), Z3) for s in (-1, 1)]      # the lawn
+LW = HS-RD; [edge(X2-LW, z, X2+LW, z, *gaps) for z, gaps in ((Z2+RD+o_, [(X2-1.4, X2+1.4)]), (Z3-o_, [(X2+.25, X2+2.25)]))]; [edge(X2+s*(LW-o_), Z2+RD, X2+s*(LW-o_), Z3) for s in (-1, 1)]      # the lawn
 edge(TX+WI, TZ-ISLE+o_, TX+ISLE, TZ-ISLE+o_, (CX-1.5, CX+1.5), (TX-1.5, TX+1.5)); edge(TX+WI, TZ+ISLE-o_, TX+ISLE, TZ+ISLE-o_); edge(TX+WI+o_, TZ-ISLE, TX+WI+o_, TZ+ISLE); edge(TX+ISLE-o_, TZ-ISLE, TX+ISLE-o_, TZ+ISLE)
 add('house_tower', TX, TZ, 180); box(TX, TZ, 3.15, 3.15, 6); add('house_clock', CX, CZ, 180); box(CX, CZ, 2.4, 2.4, 6); box(CX-2.7, CZ, .4, 1.3, 6)      # and its bay window
 for s in (-1, 1): box(TX+s*1.03, TZ-4.1, .11, .11, 3)                                              # its porch
@@ -459,10 +459,14 @@ seat_(TX+WQ+.75, TZ-3.85, 90); seat_(TX+WQ+.75, TZ+5.2, 90); bench(TX+3.6, TZ+SQ
 for x, z, k_, s in ((WI+.7, -4.2, 'bush_flower', .5), (4.2, -4.2, 'bush_flower', .5), (WI+.7, 4.2, 'bush_berry', .5), (-7.1, 4.25, 'bush_flower', .5), (-3.6, 4.2, 'bush_berry', .5), (4.2, 4.2, 'bush_berry', .5), (-3.75, -4.2, 'bush_flower', .5), (2.3, -4.25, 'bush_berry', .42), (0, 4.25, 'bush_flower', .5)): add(k_, TX+x, TZ+z, rnd.uniform(0, 360), s); box(TX+x, TZ+z, .85*s, .72*s, 1.4)
 for x, z in ((PO[0]-2.2, PO[1]-5.4), (LO[0]-3.2, LO[1]-3.75), (LO[0]+3.0, LO[1]-3.75)): rnd.uniform(0, 1); add('bush_flower', x, z, 40*x, .5); box(x, z, .42, .36, 1.4)
 # the second square: three double houses, numbers 1 to 6 from left to right as you come up to them; lamps, benches and flowers on the lawn, apple trees between the two roads
-# In the middle a tall house (number 9) that faces them, and behind it a fourth double house (7 and 8) that faces the clock tower
+# In the middle a tall house (number 9) that faces them, and behind it the toy repair shop, where numbers 7 and 8 used to be, that faces the clock tower
 # and between the brown house and the row two more of the same houses, facing the lawn (10 to 13)
-PAIRS = [(k, round(X2+(2-k)*9.35, 2), HZ, 180, 2*k-1, xd) for k, xd in ((1, (-1.05, 1.05)), (2, (-2.75, 2.75)), (3, (-2.75, 1.05)))]+[(4, round(X2, 2), round(Z2+RD+3.95, 2), 180, 7, (-2.75, 2.75)), (3, round(HE, 2), EZ[0], 270, 10, (-2.75, 1.05)), (2, round(HE, 2), EZ[1], 270, 12, (-2.75, 2.75)), (1, round(WE, 2), WZ[0], 90, 15, (-1.05, 1.05)), (2, round(WE, 2), WZ[1], 90, 17, (-2.75, 2.75))]
+PAIRS = [(k, round(X2+(2-k)*9.35, 2), HZ, 180, 2*k-1, xd) for k, xd in ((1, (-1.05, 1.05)), (2, (-2.75, 2.75)), (3, (-2.75, 1.05)))]+[(3, round(HE, 2), EZ[0], 270, 10, (-2.75, 1.05)), (2, round(HE, 2), EZ[1], 270, 12, (-2.75, 2.75)), (1, round(WE, 2), WZ[0], 90, 15, (-1.05, 1.05)), (2, round(WE, 2), WZ[1], 90, 17, (-2.75, 2.75))]
 beside = lambda x, z, rot, s: (round(x+s*round(cos(radians(rot))), 2), round(z-s*round(sin(radians(rot))), 2))             # a point s to the side of the middle of a house
+REPAIR = (round(X2, 2), 105.0); add('house_repair', *REPAIR, 180); box(*REPAIR, 4.5, 2.9, 6); [box(REPAIR[0]+s*1.75, REPAIR[1]-3.15, .15, .15, 4) for s in (-1, 1)]      # and the posts of its porch
+for s in (-1, 1):                                                                                 # its own two lamps, and a line of clipped bushes under each window
+    x, z = REPAIR[0]+s*4.70, REPAIR[1]-3.55; add('streetlight', x, z, 180); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, z])
+    for k in range(4): x = REPAIR[0]+s*(2.30+.61*k); add('bush_box', x, z, 97*k+40*s, .50); box(x, z, .30, .30, .7)
 TALLS = [(round(X2, 2), round(Z3-.15-3.4, 2), 0, 9), (*TL, 90, 14)]
 for x, z, rot, n_ in TALLS:
     add('house_tall', x, z, rot); box(x, z, *((2.95, 2.2) if rot == 0 else (2.2, 2.95)), 6); bx_, bz_ = beside(x, z, rot, -1.2); box(bx_+(2.4 if rot else 0), bz_+(0 if rot else 2.4), *((.4, 1.1) if rot else (1.1, .4)), 6)      # and its bay
@@ -476,7 +480,7 @@ for x in (X2-HS-.35, X2-9.35/2, X2+9.35/2, X2+HS+.35): add('bush_berry' if abs(x
 for s in (-1, 1):
     for z in (Z2+RD+.8, Z3-.8): x = X2+s*(LW-.8); add('streetlight', x, z, degrees(math.atan2(s, 0))); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, round(z, 2)])
     bench(X2+s*5.8, Z3-.75, 0); bench(X2+s*5.8, Z2+RD+.75, 180)
-    for x, z, k_ in ((4.75, Z3-3.0, 'bush_flower'), (4.75, Z2+RD+3.2, 'bush_berry'), (LW-.75, Z3-3.4, 'bush_berry'), (LW-.75, Z2+RD+3.4, 'bush_flower'), (5.9, (Z2+RD+Z3)/2, 'bush_flower'), (4.0, Z3-.8, 'bush_berry')): add(k_, X2+s*x, z, 70*x*s, .5); box(X2+s*x, z, .42, .36, 1.4)
+    for x, z, k_ in ((4.75, Z3-3.0, 'bush_flower'), (5.65, Z2+RD+3.6, 'bush_berry'), (LW-.75, Z3-3.4, 'bush_berry'), (LW-.75, Z2+RD+3.4, 'bush_flower'), (5.9, (Z2+RD+Z3)/2, 'bush_flower'), (4.0, Z3-.8, 'bush_berry')): add(k_, X2+s*x, z, 70*x*s, .5); box(X2+s*x, z, .42, .36, 1.4)
     x = (WX+RW+.8, TX-RW-.8)[s > 0]; add('streetlight', x, 93.0, 90*s); box(x, 93.0, .3, .3, 5); lamps.append([round(x, 2), 3.64, 93.0])
 for x, z in ((X2-5.6, 91.9), (X2+5.8, 91.6)): add('tree_apple', x, z, 60*x); box(x, z, .3, .3, 5)
 # the west side, across from the clock tower: the market at the end of the road, the clock repair shop next to it with a small yard behind its back door, then the houses
@@ -673,6 +677,124 @@ for i in range(44):
     if rr.random() < .25+.45*g: s = rr.uniform(.22, .4+.45*g); rock(x, z+.15*s, s, rr.choice(('rock_round', 'rock_tall'))); s > .4 and box(x, z+.15*s, .72*s, .64*s, 1.0*s)
     elif rr.random() < .5: add(rr.choice(('bush_berry', 'bush_flower')), x, z+.2, rr.uniform(0, 360), rr.uniform(.8, 1.2))
     for _ in range(3): add('grass_tuft', x+rr.uniform(-.5, .5), z+rr.uniform(-.35, .1), rr.uniform(0, 360), rr.uniform(.8, 1.4))
+# ---- the rest of Ridge Line Road: from its bend it goes on as a wide path, past a second toy repair shop, to the south side of the village.
+# A fir fell across it, right behind the barrier (road_kit.py). It lies there until somebody comes round the bend from Minute City for the first time (shortcut.gd, shortcut.js).
+# reg = where you can walk; opens = west and north of here you are round the bend
+rs = random.Random(17); SHOP2 = (-7.4, 38.7); SHORT = {'id': 53, 'reg': [-13.5, 9.5, 30.0, 56.5], 'opens': [1.5, 62.5], 'bar': [0, 28.0, 180], 'tree': [-3.75, 30.35, 1.2], 'stump': [-4.05, 30.35, 20], 'logs': [4.75, 32.6, 250], 'solid': [.2, 29.95, 3.1, 1.0], 'wall': [0, 28.0, 2.5, .3], 'logbox': [4.75, 32.5, .95, 1.35, 1.0], 'toast': 'The road to Pine Block Village is clear!'}
+def curve_(pts, n=12):                                                                            # a smooth line through these points
+    p = [pts[0]]+list(pts)+[pts[-1]]; return [tuple(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3) for a, b, c, d in zip(*p[i:i+4])) for i in range(len(p)-3) for t in (k/n for k in range(n))]+[tuple(pts[-1])]
+trail6 = curve_([(0, 22.6), (0, 28), (1.5, 34.5), (2.3, 41), (.6, 47.5), (-1.2, 53), (-2.5, 57.7), (-3.0, 62), (-1.6, 65.8), (R1, float(lane3(R1)))]); TURN = (1.8, 61.8); turn = lambda x, z: hypot(x-TURN[0], z-TURN[1])      # the bend: a round place, wide enough to go round either side of the trees and boulders in its middle
+off6 = lambda x, z: min(hypot(x-a, z-b) for a, b in trail6)
+yard6 = lambda x, z: -12.9 < x < -1 and 30.9 < z < 42.6 or hypot(x-SHORT['logs'][0], z-SHORT['logs'][1]) < 2.2 or -13.5 < x < -2 and 27.5 < z < 31                       # the shop, the earth in front of it, the logs, and the view of its sign from the village
+way6 = lambda x, z: z < 58 and off6(x, z) < 3.7 or yard6(x, z) or turn(x, z) < 6.5 or x < -3.9 and 64 < z < 68 and x > -5
+gone6 = {(p[0], p[1]) for l_ in (put['tree_fir'], wood_, ring[:ring_own]) for p in l_ if 26 < p[1] < 66 and way6(p[0], p[1])}
+own_ = [p for p in ring[:ring_own] if (p[0], p[1]) not in gone6]; ring_own = len(own_); ring[:] = own_; wood_[:] = [p for p in wood_ if (p[0], p[1]) not in gone6]; put['tree_fir'] = [p for p in put['tree_fir'] if (p[0], p[1]) not in gone6]
+boxes[:] = [b for b in boxes if b[2] != .17 or not (24 < b[1] < 66 and way6(b[0], b[1]) or any(hypot(b[0]-a, b[1]-c) < .02 for a, c in gone6))]; got6 = [(p[0], p[1]) for p in put['tree_fir']+wood_+ring if -30 < p[0] < 28 and 24 < p[1] < 62]
+a_, b_, c_, d_ = SHORT['reg']; in6 = lambda x, z, m=0: a_-m < x < b_+m and c_-m < z < d_+m
+for x, z in got6:                                                                                 # some of these only stood there to be seen until now
+    if in6(x, z) and not near(x, z, .02): box(x, z, .17, .17, 5)
+dirt[:] = [q for q in dirt if not (abs(q[0]) < 2 and 22 < q[1] < 28)]                             # the cobbles go on over the old end of the road, then the earth creeps over them
+patches += [['cobble', 0, 24.6, 1.6, 2.4, .024, 2.1]]+[['dirt', x, z, w, l, y, 0] for x, z, w, l, y in ((-.9, 24.9, .8, .7, .027), (.8, 25.6, 1.0, .9, .029), (-.6, 26.4, 1.5, 1.2, .031), (.2, 27.6, 3.0, 2.2, .033))]
+for s in (-1, 1): kerbs(s*1.66, 22.7, s*1.66, 25.4 if s > 0 else 24.6)
+i6 = [p for i, p in enumerate(trail6) if i % 4 == 0 and 28.5 < p[1]]; patches += [['dirt', round(x, 2), round(z, 2), 3.5, 3.1, round(.010+.003*(i % 3), 3), 0] for i, (x, z) in enumerate(i6)]
+patches += [['dirt', x, z, w, l, y, 0] for x, z, w, l, y in ((-2.4, 32.7, 2.9, 1.9, .0195), (-5.2, 32.7, 3.0, 1.8, .021), (-7.6, 32.9, 2.8, 1.7, .0225), (4.4, 32.3, 1.9, 2.1, .0195))]      # to the shop's door, and around the logs
+add('house_repair', *SHOP2, 180); box(*SHOP2, 4.5, 2.9, 6); [box(SHOP2[0]+s*1.75, SHOP2[1]-3.15, .15, .15, 4) for s in (-1, 1)]
+for s in (-1, 1):                                                                                 # its lamps and its bushes, like the one in the city
+    x, z = SHOP2[0]+s*4.70, round(SHOP2[1]-3.55, 2); add('streetlight', x, z, 180); box(x, z, .3, .3, 5); lamps.append([round(x, 2), 3.64, z])
+    for k in range(4): x = SHOP2[0]+s*(2.30+.61*k); add('bush_box', x, z, 97*k+40*s, .50); box(x, z, .30, .30, .7)
+x, z = 6.0, 24.3; add('streetlight', x, z, 180); box(x, z, .3, .3, 5); lamps.append([x, 3.64, z]); ES = (3.95, 24.7); add('ridge_end_sign', *ES, 0); box(*ES, 1.6, .2, 2.6)                                                                                # one where the village ends, beside the name sign: Ridge Line Road for whoever leaves, Pine Block Village for whoever comes in
+for x0_, x1_ in ((a_, -3.0), (3.0, b_)):                                                          # bushes on both sides of the fallen tree, so the road is the only way out. Low ones, or they would hide the shop
+    n_ = round((x1_-x0_)/1.2); box((x0_+x1_)/2, 30.35, (x1_-x0_)/2, .45, 1.4)
+    for k in range(n_): add('bush_berry' if k % 3 else 'bush_flower', x0_+(x1_-x0_)*(k+.5)/n_, 30.35+rs.uniform(-.15, .15), rs.uniform(0, 360), rs.uniform(.56, .66))
+def plant6(n, solid_):
+    k_ = t = 0
+    while k_ < n and t < 9000:
+        t += 1; x, z = (rs.uniform(a_+.4, b_-.4), rs.uniform(c_+1.2, d_-.3)) if solid_ else (rs.uniform(a_-12, b_+13), rs.uniform(37.5, 56))
+        if solid_ != in6(x, z) or off6(x, z) < 3.8 or turn(x, z) < 6.7 or yard6(x, z) or near(x, z, .8) or any(hypot(x-u, z-v) < 1.9 for u, v in got6): continue
+        k_ += 1; got6.append((x, z)); s = rs.uniform(1.0, 1.45)
+        if solid_ and x > trail6[min(range(len(trail6)), key=lambda i: abs(trail6[i][1]-z))][0]: add('tree_fir', x, z, rs.uniform(0, 360), s)      # shadows only from the side away from the sun
+        else: wood_.append([round(x, 2), round(z, 2), round(rs.uniform(0, 360), 1), round(s, 2), 1])
+        solid_ and box(x, z, .17, .17, 5)
+    return k_
+print('short cut:', round(sum(hypot(a[0]-b[0], a[1]-b[1]) for a, b in zip(trail6, trail6[1:])), 1), 'm; firs taken out', len(gone6), 'planted', plant6(60, True), plant6(70, False))
+near6 = lambda x, z: -12 < x < -2 and 31.4 < z < 34.6 or abs(x-SHOP2[0]) < 4.6 and 34 < z < 41.8 or hypot(x-4.75, z-32.5) < 1.5
+patches += [['dirt', round(TURN[0]+4.2*cos(pi*i/6), 2), round(TURN[1]+4.2*sin(pi*i/6), 2), 2.7, 2.6, round(.0115+.003*(i % 3), 4), 0] for i in range(12)]+[['dirt', 6.9, 62.3, 2.6, 2.2, .0205, 0]]      # trodden all the way round, grass in the middle
+for x, z, s in ((.35, 61.1, 1.12), (1.95, 61.55, .84), (.85, 62.7, .66)): add('tree_fir', TURN[0]-1+x, TURN[1]-61.8+z, rs.uniform(0, 360), s); box(TURN[0]-1+x, TURN[1]-61.8+z, .20, .20, 5)
+for a, r_, s, k in ((20, 2.45, 1.25, 'rock_round'), (52, 2.65, .72, 'rock_tall'), (100, 2.35, 1.05, 'rock_tall'), (128, 2.75, .55, 'rock_round'), (188, 2.40, 1.30, 'rock_round'), (222, 2.75, .62, 'rock_tall'), (285, 2.40, 1.10, 'rock_round'), (322, 2.70, .60, 'rock_round')):
+    x, z = TURN[0]+r_*cos(radians(a)), TURN[1]+r_*sin(radians(a)); add(k, x, z, rs.uniform(0, 360), s); box(x, z, .72*s, .68*s, (1.4 if k == 'rock_tall' else 1.0)*s)
+k_ = t = 0
+while k_ < 11 and t < 3000:                                                                        # and firs west of it, or you would look out of the woods there
+    t += 1; x, z = rs.uniform(-11, -6.2), rs.uniform(56.5, 69.5)
+    if turn(x, z) < 7.2 or near(x, z, .8) or any(hypot(x-u, z-v) < 1.9 for u, v in got6): continue
+    k_ += 1; got6.append((x, z)); wood_.append([round(x, 2), round(z, 2), round(rs.uniform(0, 360), 1), round(rs.uniform(1.0, 1.4), 2), 1])
+for i in range(10): x, z, s = -5.15+rs.uniform(-.15, .15), 57.4+1.25*i, rs.uniform(.62, .8); add('rock_round' if i in (3, 7) else 'bush_berry' if i % 3 else 'bush_flower', x, z, rs.uniform(0, 360), s); box(x, z, .4, .5, .8)      # where the clearing ends
+print('the bend: firs to the west', k_)
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if not turn(p[0], p[1]) < 5.9]
+for k_ in range(34): a, r_ = rs.uniform(0, 2*pi), 3.1*rs.random()**.5; x, z = TURN[0]+r_*cos(a), TURN[1]+r_*sin(a); near(x, z, .05) or add('grass_flowers' if rs.random() < .3 else 'grass_tuft', x, z, rs.uniform(0, 360), rs.uniform(.7, 1.3))
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if not (22.6 < p[1] < 58 and (off6(p[0], p[1]) < 1.9 or abs(p[0]) < 1.9 and p[1] < 27)) and not near6(p[0], p[1]) and not (abs(p[0]-ES[0]) < 1.7 and abs(p[1]-ES[1]) < .3)]
+k_ = t = 0
+while k_ < 260 and t < 9000:
+    t += 1; (x, z), w_ = rs.choice(trail6), rs.choice((-1, 1))*(2.1+6*rs.random()**2); x, z = x+w_, z+rs.uniform(-.5, .5)
+    if z < 31 or z > 61 or turn(x, z) < 6 or off6(x, z) < 2.1 or near6(x, z) or near(x, z, .1) or hypot(x-R1, z-lane3(R1)) < 3: continue
+    k_ += 1; add('grass_flowers' if rs.random() < .16 else 'grass_tuft', x, z, rs.uniform(0, 360), rs.uniform(.75, 1.4))
+pebbles += [[round(x+rs.choice((-1, 1))*rs.uniform(2.0, 2.6), 2), round(z+rs.uniform(-.2, .2), 2), round(rs.uniform(.06, .17), 2)] for x, z in trail6 if 31 < z < 56 for _ in range(rs.choice((0, 1, 1)))]
+print('clear of solid things by', round(min(hypot(max(abs(x-b[0])-b[2], 0), max(abs(z-b[1])-b[3], 0)) for x, z in trail6 for b in boxes if b[4] < 90), 2))
+# ---- the pond at the end of the village's north road (pond_shape.py, pond_kit.py): a dock, somebody whose toy boat is stuck, and stepping stones to it (pond.gd, pond.js).
+# A secret: behind the reeds that hold the boat more stones go on, to a gap between the firs on the far shore. There, in no other way to reach, is the Secret Harbour with a chest.
+exec(open(r'C:\BlenderAndAI\tools\build_scripts\pond_shape.py', encoding='utf8').read()); rl = random.Random(23)
+STONES = [(4.0, -34.7), (4.6, -36.1), (3.9, -37.5), (4.4, -38.9), (4.0, -40.3), (5.1, -41.6), (5.5, -43.1), (4.6, -44.5), (4.0, -45.9), (3.0, -47.2)]      # the first five lead to the boat
+COVE, HARBOUR = [-3.0, 7.0, -58.0, -48.5], (-1.2, -55.9, 55)
+POND = {'ids': {'asked': 55, 'free': 56, 'done': 57, 'secret': 58}, 'regs': [[-16.0, 14.5, -44.2, -30.0], [0.0, 7.0, -49.5, -43.0], COVE], 'cove': COVE, 'at': POND_AT, 'r': POND_R, 'wave': POND_WAVE, 'dry': .15, 'keep': 11, 'who': 'Minnow',
+  'boat': [2.5, -41.0, 200], 'reach': 1.9, 'way': [[2.5, -41.0], [-.5, -42.6], [-3.6, -41.2], [-4.3, -38.6], [-5.6, -37.75]], 'card': 'Push the boat   E', 'pushed': 'Off it goes!', 'found': 'You found a secret: the Secret Harbour!', 'gold': 5, 'item': 'Patch Kit',
+  'gave': 'Minnow gave you a Patch Kit and %d gold', 'gave_gold': 'Minnow gave you %d gold', 'more': 5,
+  'ask': ["Oh, hello! You haven't got a very long arm, have you? My boat is stuck in the reeds, right in the middle of the pond.", "The wind took her out there, and now she won't come back. I can't swim. I'm made of wood, so I'd float. But still.", "Those stones by the south shore go nearly all the way to her. My legs are too short for that kind of jumping. Yours aren't!"],
+  'wait': ["She's still stuck. Hop over the stones by the south shore and give her a push. If you run first, you jump further."],
+  'back': ["She's back! And hardly a scratch on her! You pushed her, didn't you? I saw the whole thing!", "Here, this is for you. I keep it for boat repairs, but it works on toys, too."],
+  'after': ["Isn't she fast? One day I'll have a whole fleet.", "Funny thing about those stones. From the end of the dock I always count ten. But there are only five to the boat."],
+  'knows': ["You've got fir needles all over your hat. So you found it, didn't you? Shh! It's called a Secret Harbour for a reason."]}
+clear7 = lambda x, z: abs(x) < 16.6 and -62 < z < -27.2
+got7 = {(p[0], p[1]) for l_ in (put['tree_fir'], wood_, ring[:ring_own]) for p in l_ if clear7(p[0], p[1])}
+own_ = [p for p in ring[:ring_own] if (p[0], p[1]) not in got7]; ring_own = len(own_); ring[:] = own_; wood_[:] = [p for p in wood_ if (p[0], p[1]) not in got7]; put['tree_fir'] = [p for p in put['tree_fir'] if (p[0], p[1]) not in got7]
+boxes[:] = [b for b in boxes if b[2] > .25 or b[4] < 3 or not any(hypot(b[0]-x, b[1]-z) < .05 for x, z in got7)]
+for k_ in list(put): put[k_] = [p for p in put[k_] if not (k_[:5] in ('grass', 'bush_') and abs(p[0]) < 16 and p[1] < -27.2)]
+patches += [['turf', 0, -63.5, 34, 12.5, -.006, 2.3]]+[['dirt', x, z, w, l, y, 0] for x, z, w, l, y in ((0, -26.5, 2.4, 2.6, .012), (.3, -29.4, 2.3, 2.5, .015), (2.4, -32.0, 2.8, 1.9, .018), (3.9, -33.4, 1.9, 1.5, .021), (-2.8, -31.5, 2.6, 1.6, .012), (-6.4, -32.6, 2.8, 1.6, .015), (-10.0, -34.2, 2.5, 1.8, .018), (-12.4, -36.8, 1.7, 2.2, .021), (-12.3, -39.0, 1.6, 1.6, .024), (2.6, -49.4, 1.5, 1.6, .012), (2.2, -52.2, 1.8, 2.2, .015), (2.4, -54.2, 2.2, 1.8, .018), (.4, -55.1, 1.8, 1.5, .021))]
+patches += [['dirt', *(round(v, 2) for v in bank(2*pi*i/22, 1.0)), 1.9, 1.7, round(.010+.003*(i % 3), 3), 0] for i in range(22)]                     # wet earth all along the shore
+raised.append({'x0': DOCK[0], 'x1': DOCK[1], 'z0': DOCK[2]-DOCK[3], 'z1': DOCK[2]+DOCK[3], 'slope': .8, 'top': DOCK[4]})
+for i, (x, z) in enumerate(STONES): add('step_stone', x, z, 47*i, 1); box(x, z, .37, .37, .24)
+for x, z, s in ((3.0, -42.2, 1.15), (3.75, -42.35, 1.0), (2.2, -42.1, .9), (6.5, -41.2, 1.0), (6.9, -42.3, .9), (6.8, -44.4, 1.0), (3.2, -44.2, .95), (.4, -47.6, 1.1), (1.0, -48.2, .9), (4.9, -47.5, 1.15), (5.7, -47.6, 1.0)): add('reeds', x, z, rl.uniform(0, 360), s)
+for i in range(26):
+    a = 2*pi*(i+rl.random())/26; x, z = bank(a, rl.uniform(.93, 1.0))
+    if hypot(x-4, z+34) < 1.7 or abs(z-DOCK[2]) < 1.9 and x < 0 or 1.2 < x < 4.6 and z < -46 or -6 < x < 2 and z > -36: continue
+    add('reeds', x, z, rl.uniform(0, 360), rl.uniform(.7, 1.1))
+for x, z in ((5.9, -40.0), (1.0, -43.6), (6.7, -45.8), (5.3, -46.3), (2.0, -45.4), (-7.2, -43.8), (-6.0, -44.9), (-3.2, -45.8), (8.4, -38.4), (7.7, -37.1), (-2.2, -35.6)): add('lily', x, z, rl.uniform(0, 360), rl.uniform(.85, 1.25))
+for i in range(90):
+    x, z = bank(rl.uniform(0, 2*pi), rl.uniform(.985, 1.05))
+    if not (abs(z-DOCK[2]) < 1 and x < 0 or hypot(x-2.6, z+48.6) < .8): add(rl.choice(('rock_round', 'rock_round', 'rock_tall')), x, z, rl.uniform(0, 360), rl.uniform(.10, .30))
+add('pond_water', 0, 0); add('pond_dock', (DOCK[0]+DOCK[1])/2, DOCK[2]); add('rowboat', -7.6, -40.5, 6, 1, 1, -.06)
+bench(-4.2, -32.0, 180); add('harbour_sign', 4.0, -52.4, 335); box(4.0, -52.4, .2, .1, 1.2)
+for x, z, rot, k in ((1.6, -56.3, 20, 'toy_boat'), (4.9, -55.3, 100, 'toy_boat'), (3.4, -56.6, 150, 'toy_boat')): add(k, x, z, rot, 1.0, 1, .02); box(x, z, .22, .22, .5)      # somebody else's fleet. One sail can be seen between the firs from the stones: the clue. The chest can't
+for x, z, s in ((-.5, -49.5, .95), (5.9, -49.7, .95), (-2.9, -50.7, .9), (-5.2, -53.4, 1.1), (6.5, -51.8, 1.0)): add('tree_fir', x, z, rl.uniform(0, 360), s); box(x, z, .17, .17, 5)                             # their branches close over the gap
+for x in (-2.3, -1.2, 6.6, 7.7): add('bush_berry', x, -49.0, rl.uniform(0, 360), .62); box(x, -49.0, .6, .75, 1.4)
+add('bush_berry', .2, -52.7, 40, .68); box(.2, -52.7, .62, .6, 1.4)                                # hides the chest from the stones
+for x0_, x1_ in ((-16, -10.0), (10.0, 14.5)):                                                      # and nobody walks round the pond
+    n_ = round((x1_-x0_)/1.1)
+    for k in range(n_): add('bush_flower' if k % 3 == 1 else 'bush_berry', x0_+(x1_-x0_)*(k+.5)/n_, -44.6+rl.uniform(-.15, .15), rl.uniform(0, 360), rl.uniform(.6, .7))
+    box((x0_+x1_)/2, -44.6, (x1_-x0_)/2, .45, 1.4)
+k_ = t = 0; T7 = []
+while k_ < 120 and t < 20000:                                                                      # firs all round, so that it is a clearing
+    t += 1; x, z = rl.uniform(-25, 24), rl.uniform(-67, -31.5)
+    if -17.0 < x < 15.5 and z > -45.5 or wet(x, z) < 1.27 or COVE[0]-1.1 < x < COVE[1]+1.1 and z > COVE[2]-1.1 or any(hypot(x-u, z-v) < 1.9 for u, v in T7) or near(x, z, .6) or any(hypot(x-p[0], z-p[1]) < 1.9 for p in put['tree_fir']+wood_+ring): continue
+    k_ += 1; T7.append((x, z)); wood_.append([round(x, 2), round(z, 2), round(rl.uniform(0, 360), 1), round(rl.uniform(1.0, 1.45), 2), 1])
+POND_TREES = [('tree_apple', -7.8, -29.9, .95), ('tree_apple', 9.4, -31.6, 1.0), ('tree_oak', -14.3, -34.0, 1.1), ('tree_oak', 13.0, -36.2, 1.15), ('tree_oak', 13.1, -41.4, .95), ('tree_oak', 9.6, -47.6, 1.05), ('tree_dead', -5.8, -49.4, 1.0), ('tree_dead', -14.4, -41.6, .9)]      # not only firs: apple trees on the village's side, oaks on the banks, two bare ones across the water
+for l_ in (wood_, put['tree_fir']): l_[:] = [p for p in l_ if not any(hypot(p[0]-x, p[1]-z) < 2.5 for _, x, z, _ in POND_TREES)]
+boxes[:] = [b for b in boxes if b[2] != .17 or not any(hypot(b[0]-x, b[1]-z) < 2.5 for _, x, z, _ in POND_TREES)]
+for k, x, z, s in POND_TREES: add(k, x, z, rl.uniform(0, 360), s); box(x, z, .29, .29, 5)
+k_ = t = 0
+while k_ < 330 and t < 9000:
+    t += 1; x, z = rl.uniform(-16, 14.5), rl.uniform(-57.5, -27.3)
+    if wet(x, z) < 1.04 or hypot(x-HARBOUR[0], z-HARBOUR[1]) < 1.1 or near(x, z, .08) or abs(x) < 1.7 and z > -31 or any(q[0] == 'dirt' and abs(x-q[1]) < q[3]*.62 and abs(z-q[2]) < q[4]*.62 for q in patches[-60:]) and rl.random() < .85: continue
+    k_ += 1; add('grass_flowers' if rl.random() < .2 else 'grass_tuft', x, z, rl.uniform(0, 360), rl.uniform(.75, 1.4))
+print('pond: firs taken out', len(got7), 'planted', len(T7), 'stones apart', [round(hypot(a[0]-b[0], a[1]-b[1]), 2) for a, b in zip(STONES, STONES[1:])], 'wet', [round(wet(*q), 2) for q in STONES], 'dock', round(wet(DOCK[0]-.8, DOCK[2]), 2), round(wet(DOCK[0], DOCK[2]), 2), round(wet(DOCK[1], DOCK[2]), 2))
 ring[:] = ring[:ring_own]+wood_
 # their rooms (town_rooms.py). 'stairs' = where a flight begins, seen from the middle of the room: rot = the way you come off it, up = 1 or -1, off = how far from it you arrive;
 # 'in' and 'out' pair the two ends like those of a door, 'to' = the room at its other end
@@ -681,7 +803,7 @@ def room(n, key, model, hx, hz, solid, lights, seat=None, ways={}, stairs=()):
     x0 = 1040+120*n; lamps.extend([x0+x, y, z] for x, y, z in lights)
     for x, z, a, b, top in solid: box(x0+x, z, a, b, top)
     if seat: x, z, turn, back = seat; benches.append([x0+x, z, turn]); box(x0+x, z, .28, .95, .45); back and box(x0+x+(.25 if x > 0 else -.25), z, .08, .95, 1.0)
-    return {'x': x0, 'z': 0, 'hx': hx, 'hz': hz, 'tall': {'PostOffice': 3.7, 'Shop': 3.6, 'Market': 3.7, 'ClockTower': 4.7, 'ClockLoft': 4.2}.get(key, 3.5), 'tune': 'town', 'model': model, 'home': key, 'ways': ways, 'stairs': list(stairs)}
+    return {'x': x0, 'z': 0, 'hx': hx, 'hz': hz, 'tall': {'PostOffice': 3.7, 'Shop': 3.6, 'Market': 3.7, 'ClockTower': 4.7, 'ClockLoft': 4.2, 'RepairShop': 3.7, 'RepairShop2': 3.7}.get(key, 3.5), 'tune': 'town', 'model': model, 'home': key, 'ways': ways, 'stairs': list(stairs)}
 flight = lambda x, z, rot, up, off, way, to: {'at': [x, z], 'rot': rot, 'up': up, 'off': off, 'in': way if up > 0 else '', 'out': '' if up > 0 else way, 'to': to}
 ladder = lambda *a: {**flight(*a), 'ladder': 1}
 TOWNROOMS = [
@@ -700,6 +822,10 @@ TOWNROOMS[-1:] = [TOWNROOMS[-1], room(4, 'Shop', 'shop_inside', 4.0, 3.3, [(0, -
     [(-2.35, 2.42, .35), (2.45, 2.42, .75)], (-3.70, 1.95, 90, 1), {'Front': 'ClockShop', 'Back': 'ClockShopBack'}),
   {**room(6, 'DarkForest', 'forest_inside', FH, FH, [], [], None, {}), 'gates': {k: list(v) for k, v in FGATES.items()}, 'tall': 14, 'tune': 'forest', 'light': 'dark'}]      # not a room but a wood, a place of its own (forest_shape.py, forest.py)
 TOWNROOMS[-1:-1] = [      # (city_rooms.py; the forest stays the last one)
+  room(14, 'RepairShop', 'repair_inside', 4.4, 3.3, [(1.70, -1.08, 1.53, .40, 1.06), (1.70, -1.76, .65, .28, .48), (-1.30, .05, .88, .38, .9), (-.85, -.57, .45, .20, .48), (-2.42, .30, .21, .21, .55), (-2.72, -2.44, 1.38, .74, .75), (-4.17, -.60, .24, 1.08, 1.9), (3.95, -2.85, .32, .32, .9)],      # desk and step, table and step, stool, the three beds, spare parts, the pot
+    [(1.7, 2.45, -.6), (-1.3, 2.4, .05), (-2.6, 2.6, -1.8)], (3.80, 1.30, 270, 1), {'Front': 'RepairShop'}),
+  room(15, 'RepairShop2', 'repair_inside', 4.4, 3.3, [(1.70, -1.08, 1.53, .40, 1.06), (1.70, -1.76, .65, .28, .48), (-1.30, .05, .88, .38, .9), (-.85, -.57, .45, .20, .48), (-2.42, .30, .21, .21, .55), (-2.72, -2.44, 1.38, .74, .75), (-4.17, -.60, .24, 1.08, 1.9), (3.95, -2.85, .32, .32, .9)],
+    [(1.7, 2.45, -.6), (-1.3, 2.4, .05), (-2.6, 2.6, -1.8)], (3.80, 1.30, 270, 1), {'Front': 'RepairShop2'}),      # the same room again, in the shop on the short cut
   room(7, 'Market', 'market_inside', 4.4, 3.3, [(-2.05, -.30, 1.55, .38, 1.1), (-2.05, -.95, .65, .28, .48), (-.60, -3.08, 2.35, .24, 2.6), (1.75, -.20, 1.0, .62, 1.6), (1.75, -.20, .62, 1.0, 1.6), (1.75, .92, .46, .06, .85),      # counter, step, shelves, the pyramid and its sign
     (-4.0, .95, .45, 1.38, .9), (3.98, 1.35, .32, .32, .9), (3.95, 2.10, .32, .32, .9), (4.0, -1.43, .33, 1.02, .8)], [(-2.05, 2.5, .45), (1.75, 2.5, .9)], None, {'Front': 'Market'}),      # fruit and vegetables, barrels, turnips
   room(8, 'ClockTower', 'clocktower_inside', 3.7, 3.5, [(-.90, -2.52, 2.80, .98, 4), (2.85, -2.50, .35, .30, 2), (2.55, 1.55, .55, .55, .8), (1.70, 1.30, .21, .21, .5), (3.54, 1.75, .16, .76, 1.9), (-3.46, 2.55, .24, .28, 4)],      # the works behind their rope, bell ropes, table, stool, shelf, ladder
@@ -735,6 +861,7 @@ box(at_(FGREAT[0]), FGREAT[1], 1.12, 1.25, 4.4)                                 
 # treasure chests, opened once each: what they hold (names in CONSUMABLES) and how much gold. In the room's model they are called Chest + id: Lid turns about its hinge, Loot0, Loot1... rise out of it (gold last).
 # 'wind' = where the great clock is: this chest holds one of the things in the list, and winding the clock fills it again, once a day
 chests = [{'id': k, 'home': 'DarkForest', 'x': at_(x), 'z': z, 'rot': turn, 'holds': holds_, 'gold': gold_, **({'wind': [round(at_(FGREAT[0]), 2), FGREAT[1], FGREAT[2]]} if k == 'GreatClock' else {})} for k, (x, z, turn, holds_, gold_) in FCHESTS.items()]
+chests.append({'id': 'Cove', 'home': '', 'x': HARBOUR[0], 'z': HARBOUR[1], 'y': 0, 'rot': HARBOUR[2], 'holds': ['Spare Spring'], 'gold': 5}); box(HARBOUR[0], HARBOUR[1], .47, .30, .62)      # in the Secret Harbour at the pond: a piece of home_kit.glb
 chests.append({'id': 'Ledge', 'home': '', 'x': CHEST_AT[0], 'z': CHEST_AT[1], 'y': PY, 'rot': CHEST_AT[2], 'holds': ['Spare Spring', 'Patch Kit'], 'gold': 10})      # out on the mountain pass, in no room: a piece of pass_kit.glb
 c_, s_ = abs(cos(radians(CHEST_AT[2]))), abs(sin(radians(CHEST_AT[2]))); box(*CHEST_AT[:2], .47*c_+.30*s_, .47*s_+.30*c_, .62, PY)
 hills = [[at_(FHILL[0]), *FHILL[1:], 2.3]]                                                        # round, low hills of turf: x, z, radius, height, metres per tile. You can walk over them
@@ -766,13 +893,25 @@ npcs += [{'name': 'Basil', 'color': 'green', 'size': 1.0, 'face': 270, 'route': 
   {'name': 'Clover', 'color': 'green', 'size': .96, 'face': 180, 'route': [[X2, 93.0]], 'roam': [60.2, 88.5, 76.2, 95.2], 'line': "I'm looking for a clover with four leaves. So far I've found nine hundred with three.", 'home': 'town'},
   {'name': 'Barley', 'color': 'blue', 'size': 1.0, 'face': 0, 'route': [[1040+120*7-2.05, -.95]], 'line': "Careful with the pumpkins! It took me all week to stack them. So no, nobody may buy one.", 'home': 'inside', 'y': .48, 'pin': 1},
   {'name': 'Pendle', 'color': 'red', 'size': 1.0, 'face': 20, 'route': [[1040+120*8+.85, -1.05]], 'line': "My lunch break starts at noon. It's been ten past ten for years. I'm very, very hungry.", 'home': 'inside'},
+  {'name': 'Thimble', 'color': 'thimble', 'size': 1.0, 'face': 0, 'route': [[1040+120*14+1.70, -1.70]], 'line': "Welcome to Toy Repair!", 'home': 'inside', 'y': .48, 'pin': 1},      # behind the desk of the toy repair shop
+  {'name': 'Bodkin', 'color': 'bodkin', 'size': 1.0, 'face': 0, 'route': [[1040+120*14-.85, -.55]], 'line': "This one bumped his head. He's being very brave. Braver than I was.", 'home': 'inside', 'y': .48, 'pin': 1},
+  {'name': 'Bobbin', 'color': 'thimble', 'size': 1.0, 'face': 0, 'route': [[1040+120*15+1.70, -1.70]], 'line': "Welcome to Toy Repair!", 'home': 'inside', 'y': .48, 'pin': 1},      # and in the shop on the short cut: Thimble's twin sister and Bodkin's twin brother
+  {'name': 'Rivet', 'color': 'bodkin', 'size': 1.0, 'face': 0, 'route': [[1040+120*15-.85, -.55]], 'line': "I sawed up that whole tree by myself. Now everything I own smells of pine.", 'home': 'inside', 'y': .48, 'pin': 1},
+  {'name': 'Minnow', 'color': 'blue', 'size': .94, 'face': 90, 'route': [[-6.0, -39.0]], 'line': "Isn't she fast? One day I'll have a whole fleet.", 'home': 'pond', 'y': DOCK[4], 'pin': 1},      # at the end of the dock
   {'name': 'Hickory', 'color': 'green', 'size': 1.0, 'face': 31.5, 'route': [[1040+120*9+.57, -1.10]], 'line': "Somebody up the mountain ordered a scarf. A very, very wide one. I didn't ask.", 'home': 'inside', 'y': .21, 'pin': 1, 'sits': 1},
   {'name': 'Gale', 'color': 'blue', 'size': .95, 'face': 75, 'route': [[1040+120*12-.75, .30]], 'line': 'I make kites! I tested the last one from the balcony. If you see it, tell it to come home.', 'home': 'inside'}]
 # Peppercorn paces up and down the path behind Clock Repair, and he owns toys (peppercorn.py): a friendly battle, like the one with Marbles
 npcs.append({'name': 'Peppercorn', 'color': 'pepper', 'size': 1.0, 'face': 90, 'route': [[round(x, 2), round(z, 2)] for x, z in PACE], 'line': "Ah... ah... No. It's gone.", 'home': 'town',
   'greet': "Mind the beard, it's mostly pepper. I'm Peppercorn, and I think best on my feet. A friendly battle might help! Ah... ah... No. It's gone.", 'again': "Back for more? Splendid! I've been pacing over my plan. Another friendly battle?",
   'lessons': [{'title': "Let's play!", 'duel': 1}], 'leave': 'Not now',
-  'duel': {'species': 'pepper', 'brings': ['dove', 'goose'], 'picks': [[0, 1, 0, 1, 0], [0, 0, 1, 0, 1]], 'ready': "Splendid! Stand well back. I may sneeze.", 'win': "Achoo! Well, bless me, you won! The gold is yours.", 'more': "Beaten again! Back to pacing, then.", 'lose': "Ha! It's the pepper that does it. I've fixed everybody up. Once more?", 'run': "Quite right. I felt a big one coming."}})
+  'duel': {'species': 'pepper', 'brings': ['dove', 'goose'], 'picks': [[0, 1, 0, 1, 0], [0, 0, 1, 0, 1]], 'ready': "Splendid! Stand well back. I may sneeze.", 'win': "Achoo! Well, bless me, you won! The gold is yours.", 'more': "Beaten again! Back to pacing, then.", 'lose': "Ha! It's the pepper that does it. Mend your toys, and come back for more!", 'run': "Quite right. I felt a big one coming."}})
+# Viola leads a band of toys (viola.py). The town asked her to practise somewhere else, so she sits on a bench of her own, a bit south of Peppercorn's path, and looks towards it
+VB = (33.0, round(float(lane4(33.0))+3.3, 2)); bench(*VB, 180); patches += [['dirt', VB[0], VB[1]-1.15, 1.75, 1.25, .0175, 0], ['dirt', VB[0]+.1, VB[1]-2.2, 1.0, 1.0, .0182, 0]]
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if hypot((p[0]-VB[0])/1.5, p[1]-VB[1]+.9) > 1.1]
+npcs.append({'name': 'Viola', 'color': 'viola', 'size': .97, 'face': 180, 'route': [[round(VB[0]+.45, 2), round(VB[1]-.07, 2)]], 'line': "And a one, and a two...", 'home': 'town', 'y': .17, 'pin': 1, 'sits': 1,
+  'greet': "Shh, count the beat with me. One, two, three... I'm Viola! The town said my band was too loud, so we practice out here. Shall we play for you?", 'again': "An encore? My favorite word! The band is warmed up. Ready when you are.",
+  'lessons': [{'title': "Let's play!", 'duel': 1}], 'leave': 'Not now',
+  'duel': {'species': 'viola', 'brings': ['bear', 'fairy'], 'picks': [[0, 0, 1, 0, 0], [0, 1, 0, 0, 1]], 'ready': "Places, everybody! From the top. And... one!", 'win': "Bravo! You kept perfect time. This gold is from the whole band.", 'more': "Bravo again! You're my best audience. And my loudest.", 'lose': "What a finale! Catch your breath. Then once more, from the top?", 'run': "A short concert, then. We're here every day!"}})
 STALL2 = {'x': 1040+120*4, 'z': -.55, 'hx': 2.18, 'hz': .40, 'top': 1.1}      # the counter where the keepsakes are sold (shop.gd, shop.js)
 # ---- how a game begins: the red one in front of their house, looking down the road; the other two on a bench under the apple tree, on the way into the village
 bench(-8.2, -6.7)
@@ -843,11 +982,20 @@ doors += [{'house': 'house_tower', 'at': [TX, TZ], 'rot': 180, 'wall': 3.325, 'f
   # no doors: you walk into the dark forest, and come out of it somewhere else. trip = how near its edge you are taken in
   *({'gate': 1, 'house': '', 'at': [x, z], 'y': y, 'rot': rot, 'wall': 0, 'front': 0, 'top': 0, 'hw': 0, 'stand': 0, 'trip': .65, 'off': 1.7, 'in': way, 'to': 'DarkForest'} for x, z, y, rot, way in ((TX_, TZ_, 0, 90, 'ForestIn'), (UX, LZ, LH, 180, 'ForestOut')))]      # locked: no room inside yet
 doors += [{'house': 'house_brass', 'at': list(CABIN), 'y': PY, 'rot': 0, 'wall': 2.15, 'front': 2.15, 'top': 0, 'hw': 0, 'stand': 2.95, 'leaf': 'BrassDoor'}]      # Brass's cabin, locked
+doors += [{'house': 'house_repair', 'at': list(at), 'rot': 180, 'wall': 3.125, 'front': 4.4, 'top': .2, 'hw': 1.3, 'stand': 4.2, 'leaf': 'RepairShopDoor', 'in': way} for at, way in ((REPAIR, 'RepairShop'), (SHOP2, 'RepairShop2'))]
 doors += [{'house': 'house_pair%d' % k, 'at': [*beside(x, z, rot, s_)], 'rot': rot, 'wall': 2.625, 'front': 3.8, 'top': .2, 'hw': 1.0, 'stand': 3.65, 'leaf': 'Pair%d%sDoor' % (k, w_), 'side': s_} for k, x, z, rot, _n, xd in PAIRS for w_, s_ in zip(('Left', 'Right'), xd)]+[{'house': 'house_tall', 'at': [*beside(x, z, rot, 1.25)], 'rot': rot, 'wall': 2.225, 'front': 3.4, 'top': .2, 'hw': 1.05, 'stand': 3.3, 'leaf': 'TallDoor', 'side': 1.25, **({'in': 'Nine1'} if n_ == 9 else {})} for x, z, rot, n_ in TALLS]      # side = how far from the middle of the house; all locked but number 9
 
 # how strong wild toys are on each path (lowest and highest level; the same order as PATHS in game_state.gd). The rat soldiers have set levels, too ('levels' in ORDERS); Marbles goes by the player's
 LEVELS = [[1, 3], [3, 6], [3, 6], [4, 8], [4, 7]]
 # Tin's errand (errand.gd, errand.js; how far it is: Game.errand): 0 = not asked yet, 1 = off to Brass, up in the mountains, 2 = on the way back with his note, 3 = the clock stands again and the back door is free
+# the toy repair shop (menders.py, repairs.gd, repairs.js): who is behind the desk, who does the hammering, and what they say
+REPAIRS = {'none': "No toys yet? Come back when you have some. We'll keep the glue warm.", 'fine': "I've looked them all over. Not a scratch!",
+  'one': "One of your toys needs mending. Shall we?", 'many': "%d of your toys need mending. Shall we?", 'yes': 'Yes, please!', 'no': 'Not now', 'later': "We're always here. Ring twice for glue.",
+  'tap': "Tap, tap, tap...", 'toast': 'All your toys are mended', 'shops': [
+  {'id': 52, 'room': 'RepairShop', 'desk': 'Thimble', 'bench': 'Bodkin', 'done': "There! Every one as good as new. Bodkin even kissed the bear better.",
+   'hello': ["Welcome to Toy Repair! I'm Thimble, and that's Bodkin at the table.", "Toys don't get better by themselves. So bring them to us! We mend them all, and it doesn't cost a thing."]},
+  {'id': 54, 'room': 'RepairShop2', 'desk': 'Bobbin', 'bench': 'Rivet', 'done': "There! Every one as good as new. Rivet says the bear was very brave.",
+   'hello': ["Welcome to Toy Repair! No, I'm not Thimble. I'm Bobbin, her twin sister. That's Rivet at the table. He's a twin, too.", "A tree fell on our road, and nobody came for ages! Rivet has just sawn it up. Trees are easy. Bears are hard.", "We mend all your toys here, just like in the city. And it doesn't cost a thing."]}]}
 ERRAND = {'id': 50, 'from': 'Tin', 'to': 'Brass', 'guards': ['Rook', 'Bastion'],
   'bar': {'at': [round(PE+.6, 2), ZB], 'rot': 270, 's': .86, 'half': 2.5, 'near': 6.5}, 'fire': [FIRE[0], PY, FIRE[1]],
   'clock': {'x': 1640, 'door': 'ClockShopBack', 'down': [-.1, -2.50, 1.5, .38, .56], 'up': [-.50, -.32, .38, .29, 2.8]},
@@ -888,7 +1036,13 @@ ERRAND = {'id': 50, 'from': 'Tin', 'to': 'Brass', 'guards': ['Rook', 'Bastion'],
     'again': ["My orders haven't changed. Nobody goes up. En garde!", "You still owe me a rematch! En garde!"],
     'lost': ["My orders don't say what to do if I lose! Retreat!", "Fine! You're just better! Don't tell the others!"],
     'open': ["The road up the mountain is open!", "The way back to town is open!"], 'hide': "No time to talk! I'm retreating!", 'woke': "You wake up by Brass's fire, good as new."}}
-json.dump({'start': START, 'levels': LEVELS, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'trail4': trail4, 'trail5': trail5, 'errand': ERRAND, 'walls': WALLS, 'ground': GROUND, 'square': FX, 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
+# the quests you have said yes to (quests.gd, quests.js; which step it is comes from the story itself). {} = a number or a name
+QUESTS = [{'id': 'boat', 'name': "Minnow's Stuck Boat", 'from': 'Minnow', 'steps': ["Hop over the stepping stones by the pond's south shore and push the boat out of the reeds.", "The boat is free. Talk to Minnow on the dock."], 'done': "Minnow's boat is back at the dock."},
+  {'id': 'letter', 'name': "The Rat Soldiers' Letter", 'from': 'Post', 'steps': ["Bring the letter to the two rat soldiers on Station Lane South.", "The letter is delivered. Tell Post at the station."], 'done': "You brought the rat soldiers their orders."},
+  {'id': 'parcel', 'name': "Post's Missing Parcel", 'from': 'Post', 'steps': ["Beat the rat soldiers on Station Lane South, one at a time. {} of 3 beaten.", "The rat soldiers left the parcel behind. Pick it up at the end of Station Lane South.", "Bring the parcel to Post at the station."], 'done': "Post has his parcel back, and you have the Roller Skates."},
+  {'id': 'rounds', 'name': "Post's Rounds", 'from': 'Post', 'steps': ["Bring today's letter to {}."], 'done': ''},
+  {'id': 'clock', 'name': "Tin's Fallen Clock", 'from': 'Tin', 'steps': ["Find Brass at the very top of the Mountain Pass. Go over the clock bridge and between the two castle towers.", "Bring Brass's note to Tin at Clock Repair."], 'done': "The grandfather clock stands again, and Tin's back door is free."}]
+json.dump({'short': SHORT, 'pond': POND, 'quests': QUESTS, 'repairs': REPAIRS, 'start': START, 'levels': LEVELS, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'trail4': trail4, 'trail5': trail5, 'errand': ERRAND, 'walls': WALLS, 'ground': GROUND, 'square': FX, 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
 bad = [(n['name'], r) for n in npcs for r in n['route'] if any(abs(r[0]-b[0]) < b[2]+.3 and abs(r[1]-b[1]) < b[3]+.3 for b in boxes)]
 print({k: len(v) for k, v in put.items()}, 'boxes', len(boxes), 'dirt', len(dirt), 'npcs', len(npcs), 'blocked npcs', bad)
 hs = [b for b in boxes if b[4] == 6]; print('house overlaps', [(i, j) for i in range(len(hs)) for j in range(i) if abs(hs[i][0]-hs[j][0]) < hs[i][2]+hs[j][2] and abs(hs[i][1]-hs[j][1]) < hs[i][3]+hs[j][3]])

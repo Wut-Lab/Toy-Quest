@@ -73,10 +73,12 @@ func reading_time(text: String) -> float:
 
 ## Talk to the mini next to you. Returns false when there is nobody to talk to (E then bonks).
 func talk() -> bool:
+	var box: Node = get_node("../Lessons")
+	if box.panel.visible and box.teacher.lessons.is_empty():
+		box.press()                       # he is telling you something, or waiting for your answer
+		return true
 	if nearby == null:
 		return false
-	if nearby.lessons.is_empty() and get_node("../Lessons").panel.visible:
-		return true                       # he is waiting for your answer
 	if nearby.lessons:
 		get_node("../Lessons").toggle(nearby)
 		if not get_node("../Lessons").panel.visible:
@@ -84,7 +86,8 @@ func talk() -> bool:
 	nearby.talk(player)
 	if not nearby.lessons:
 		var text: String = get_node("../Village/Orders").answer(nearby)      # their part in the rat soldiers' story, or just their line
-		say(nearby, text, reading_time(text) if text == nearby.line else 5.0)
+		if text:
+			say(nearby, text, reading_time(text) if text == nearby.line else 5.0)
 	get_node("../CameraRig").show_beside(nearby.global_position)
 	return true
 
@@ -95,6 +98,8 @@ func _process(_delta: float) -> void:
 		var best := talk_range
 		for m: Node3D in bubbles:
 			var d := m.global_position - player.global_position
+			if m.sits:                    # from in front of the bench, as free seats are measured; or the one beside her would win
+				d += Vector3(sin(m.face), 0, cos(m.face)) * 0.5
 			var flat := Vector2(d.x, d.z).length()
 			if flat < best and absf(d.y) < 0.6:
 				best = flat

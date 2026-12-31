@@ -1,11 +1,11 @@
 # More buildings for the town square, dressed like the village: the post office, a three-story tower (their rooms: town_rooms.py), a clock tower, a clock bridge, the shop,
-# four double houses and a tall narrow one, a market hall, a clock repair shop with a steeple, and at the foot of the mountains a castle tower with a sentry's nook and the barrier between two of them.
-# blender -b --factory-startup --python town_houses.py -- kit post|tower|clock|bridge|shop|castle|bar|pair1|pair2|pair3|pair4|tall|numbers|market|mender          -> assets\models\post_office.glb, tower.glb, clock_tower.glb or clock_bridge.glb and their pictures (post_office_*.png ...)
+# four double houses and a tall narrow one, a market hall, a clock repair shop with a steeple, the toy repair shop with its clipped bushes, and at the foot of the mountains a castle tower with a sentry's nook and the barrier between two of them.
+# blender -b --factory-startup --python town_houses.py -- kit post|tower|clock|bridge|shop|castle|bar|pair1|pair2|pair3|pair4|tall|numbers|market|mender|repair|hedge          -> assets\models\post_office.glb, tower.glb, clock_tower.glb or clock_bridge.glb and their pictures (post_office_*.png ...)
 # Built at toy size like the houses in world.py (front faces -Y), then enlarged. Doors are parts of their own, hinged at their own origin.
 import sys, os
 if 'kit' not in sys.argv: sys.argv.append('kit')
 exec(open(r'C:\BlenderAndAI\tools\build_scripts\station.py', encoding='utf8').read().split('\n# ------------------------------------------------ the train.')[0])
-FILES = {'post': 'post_office', 'tower': 'tower', 'clock': 'clock_tower', 'bridge': 'clock_bridge', 'shop': 'shop', 'castle': 'castle_tower', 'bar': 'pass_bar', 'pair1': 'pair_house_1', 'pair2': 'pair_house_2', 'pair3': 'pair_house_3', 'pair4': 'pair_house_4', 'tall': 'tall_house', 'numbers': 'house_numbers', 'market': 'market', 'mender': 'clock_shop'}; WHO = next((k for k in FILES if k in sys.argv), 'post'); FILE = FILES[WHO]; Z0 = .05; g = []
+FILES = {'post': 'post_office', 'tower': 'tower', 'clock': 'clock_tower', 'bridge': 'clock_bridge', 'shop': 'shop', 'castle': 'castle_tower', 'bar': 'pass_bar', 'pair1': 'pair_house_1', 'pair2': 'pair_house_2', 'pair3': 'pair_house_3', 'pair4': 'pair_house_4', 'tall': 'tall_house', 'numbers': 'house_numbers', 'market': 'market', 'mender': 'clock_shop', 'repair': 'repair_shop', 'hedge': 'clipped_bush'}; WHO = next((k for k in FILES if k in sys.argv), 'post'); FILE = FILES[WHO]; Z0 = .05; g = []
 PAPERW = mat('PaperWhite', (.92, .89, .80), 0, .7)
 
 # ------------------------------------------------ what they are made of
@@ -52,7 +52,7 @@ def dove(s=1, m=None):                                     # folded paper, looki
     for e in (1, -1): o.append(xform(prism([(-.045, .0), (.035, .0), (.075, .125), (.01, .10)], -.003, .003, m, 0), T3((0, e*.006, .010)) @ R3(-e*.75, 4, 'X')))
     return put(o, Matrix.Scale(s, 4))
 
-root = empty('house_'+WHO)
+root = empty('house_'+WHO); BS_ = r'C:\BlenderAndAI\tools\build_scripts'+'\\'
 # ================================================ the post office: a tall hall with an envelope for a face, a wing on either side, and doves in the roof
 if WHO == 'post':
     HX, F0, B0, E = .44, -.60, .59, .96; A = radians(47); WX, WF, WB, WE = .90, -.36, .42, .74; WA = radians(41)
@@ -311,7 +311,7 @@ if WHO == 'bar':
     part('BarDoor', g, root, (-B, 0, 0)); SHOTS = (('front', (-3, -10, 3), (0, 0, 1.2)),)
 
 # ================================================ the double houses of the second square: two homes under one roof, each with its own door, number and paint
-if 'pair' in WHO:
+if WHO.startswith('pair'):
     NR = int(WHO[-1]); HW, F0, B0 = .76, -.48, .48; Y = F0; GREEN2 = wood('GreenDeep', (.055, .29, .125), .30); BLUE2 = wood('BlueDeep', (.075, .21, .47), .30)
     REDS, GREENS, BLUES = (RED, RED2, RED), (GREEN, GREEN2, GREEN), (BLUE, BLUE2, BLUE); ACROSS = RZ(pi/2)
     LEFT, RIGHT = {1: (BLUE, YEL), 2: (RED, GREEN), 3: (YEL, RED), 4: (GREEN, BLUE)}[NR]; E1, E2 = {1: (.76, 1.26), 2: (.78, 1.30), 3: (.76, 1.20), 4: (.76, 1.24)}[NR]; EL = 1.46 if NR == 3 else E2      # house 3: its left half is taller
@@ -471,6 +471,46 @@ if WHO == 'mender':
     d_ = bpy.data.objects['RepairsRearDoor']; d_.location = BK @ d_.location; d_.rotation_euler.z = pi
     part('RepairsBody', g, root); SHOTS = (('front', (-8.5, -29, 8.0), (0, 0, 7.0)), ('door', (.6, -9.0, 2.7), (.1, -2.3, 2.3)), ('back', (11, 24, 11), (0, 0, 6.6)))
 
+# ================================================ the toy repair shop: white walls, a wide pointed roof of green and brown shingles with a gable in the middle, the sign that hangs from it, and a red door that is nearly all window
+if WHO == 'repair':
+    exec(open(BS_+'repair_kit.py', encoding='utf8').read()); WHITE = wood('ShopWhite', (.93, .91, .86), .10); SHM = (GREEN, WALNUT, PINEG2, UMBER2, LEAF, WALNUT, PINEG); HX, F0, B0, E1 = .90, -.58, .58, .76; Y = F0
+    g += [box((0, 0, Z0/2), (2*HX+.14, B0-F0+.10, Z0), GREY, .014)]+walls(-HX, HX, F0, B0, Z0, E1, WHITE, 6)+posts(-HX, HX, F0, B0, Z0, E1, OAK)+belt(-HX, HX, F0, B0, .155, GREEN, .05)
+    # the roof: four sides that meet in one point, with a rounded tile along every edge and a golden ball on top
+    OV, RH = .085, .88; bx_, by_ = HX+OV, B0+OV; ZE = E1-.005; TP = ZE+RH
+    for q, run, half in ((0, by_, bx_), (1, bx_, by_), (2, by_, bx_), (3, bx_, by_)): a = math.atan2(RH, run); g += slope((0, TP), a, (RH*RH+run*run)**.5, 0, 2*half, RZ(q*pi/2), SHM, UMBER, OAK)
+    g += [line((x*bx_, y*by_, ZE+.050), (0, 0, TP+.072), .027, WALNUT) for x in (1, -1) for y in (1, -1)]+[xform(lathe('cap', [(1e-4, -.03), (.075, -.03), (.060, .02), (.022, .05), (.012, .12), (1e-4, .12)], WALNUT, 24), T3((0, 0, TP+.05))), sphere((0, 0, TP+.19), .036, GOLD, 1, 14)]
+    # the gable in the middle, on two posts: a small porch over the step, with the sign hanging in it
+    GW, GE, GA, GY = .36, .79, radians(47), F0-.10; GT = GE+GW*math.tan(GA); g += gable(GW, GY, F0+.42, GE, GA, .055, wall=WHITE, trim=OAK, sh=SHM)+[box((0, GY+.05, GE-.02), (2*GW+.05, .14, .045), OAK, .008, 'X')]
+    g += [q for s in (1, -1) for q in (rod((s*(GW-.01), GY+.05, (Z0*.6+GE-.03)/2), .024, GE-.03-Z0*.6, OAK, seg=18), rod((s*(GW-.01), GY+.05, .055), .036, .05, GREEN, seg=18), rod((s*(GW-.01), GY+.05, GE-.075), .034, .03, GREEN, seg=18))]
+    # the sign: a round white board in a green ring, on two chains from a beam that sticks out of the gable
+    SR, SZ, SY = .190, .865, GY-.125; BZ = SZ+SR+.055; open_ = lambda o: (lambda b: (b.from_mesh(o.data), bmesh.ops.delete(b, geom=[f for f in b.faces if len(f.verts) > 4], context='FACES'), b.to_mesh(o.data), b.free()))(bmesh.new()) and o; hoop = open_(ring(SR-.022, .005, -.021, GOLD, 90)); hoop2 = open_(ring(SR-.022, .005, -.021, GOLD, 90)); SPAINT = {'ink': INKY, 'white': PAPERW, 'red': RED}
+    g += [box((0, SY+.07, BZ), (.030, .26, .030), OAK, .005, 'Y'), box((0, SY, BZ), (.27, .030, .030), OAK, .005, 'X')]+[sphere((s*.137, SY, BZ), .020, GOLD, 1, 10) for s in (1, -1)]
+    g += [xform(open_(lathe('link', [(.0085+.0030*cos(b), .0030*sin(b)) for b in [2*pi*k/4 for k in range(5)]], GOLD, 18)), T3((s*.105, SY, BZ-.022-.0155*k)) @ RZ(k*pi/2) @ R3(pi/2, 4, 'X')) for s in (1, -1) for k in range(4)]
+    g += [xform(o, T3((0, SY, SZ))) for o in [disc(SR, -.016, .016, GREEN, .005, 90), disc(SR-.022, -.021, .021, PAPERW, .002, 90), hoop]+symbol_on(SR-.032, -.021, SPAINT, .003)]
+    g += put([hoop2]+symbol_on(SR-.032, -.021, SPAINT, .003), T3((0, SY, SZ)) @ RZ(pi))      # the same on its back
+    # the door: square, red, and glass from top to bottom, with a light above it
+    DW, DH = .29, .53; g += [box((s*(DW/2+.020), Y-.012, Z0+DH/2), (.040, .070, DH+.01), WHITE, .006, 'Z') for s in (1, -1)]+[box((0, Y-.014, Z0+DH+.022), (DW+.10, .078, .044), WHITE, .007, 'X'), box((0, Y-.016, Z0+DH+.050), (DW+.12, .086, .014), GOLD, .003), box((0, Y-.016, Z0+DH/2), (DW, .033, DH), HOLE, 0)]
+    part('RepairShopDoor', glass_leaf(DW, DH, Z0, Y, RED, GLOW), root, (-DW/2, Y-.045, Z0)); g += [box((0, F0-.13, .020), (2*GW+.06, .19, .040), GREY, .012), box((0, F0-.255, .010), (.54, .09, .020), GREY, .008)]
+    for s in (1, -1): g += lamp_(s*.215, Y-.03, .47)
+    # broad windows with green shutters; on the board over each of them what goes on inside
+    for s, words in ((-1, 'Toy Repair'), (1, 'All Toys Mended')): g += put(window(.26, .27, GREEN, WALNUT), T3((s*.635, Y, .43)))+[box((s*.635, Y-.018, .668), (.46, .032, .088), GREEN, .008), box((s*.635, Y-.020, .716), (.48, .042, .012), GOLD, .002), box((s*.635, Y-.020, .620), (.48, .042, .012), GOLD, .002), xform(text(words, .068 if s < 0 else .046, PAPERW, .010), T3((s*.635, Y-.036, .668)))]
+    for s in (1, -1): g += [q for y in (-.24, .24) for q in put(window(.19, .27, GREEN), T3((s*HX, y, .44)) @ RZ(s*pi/2))]
+    g += put([q for x in (-.45, .45) for q in window(.19, .27, GREEN)[:0]+put(window(.19, .27, GREEN), T3((x, F0, .44)))], RZ(pi))
+    # a chimney at the back
+    g += [box((.46, .27, 1.30), (.13, .13, .46), WHITE, .008), box((.46, .27, 1.535), (.165, .165, .030), OAK, .006), rod((.46, .27, 1.575), .036, .06, RED, seg=16)]
+    part('RepairBody', g, root); SHOTS = (('front', (-7.0, -22, 5.4), (0, 0, 3.6)), ('door', (.9, -9.5, 2.6), (0, -2.9, 3.0)), ('back', (10, 19, 9), (0, 0, 3.8)))
+
+# ================================================ a small bush, clipped into a ball that is a little flat: a dense coat of short twigs, as a gardener's shears leave it (a real plant, so in the natural look)
+if WHO == 'hedge':
+    root.name = 'bush_box'; random.seed(12); SQ_ = lambda d: d*(1/max(abs(d.x)**3.2+abs(d.y)**3.2+abs(d.z)**3.2, 1e-9)**(1/3.2)); C_ = Vector((0, 0, .47)); SZ_ = Vector((.44, .44, .42))
+    on_ = lambda d, k=1: C_+Vector([p*q*k for p, q in zip(SQ_(d), SZ_)]); L = []; CORE = mat('ClippedCore', (.050, .095, .028), 0, .95); n = 0
+    while n < 1150:
+        d = rvec()
+        if d.z < -.72: continue
+        n += 1; p = on_(d, random.uniform(.90, .97)); t = rvec(); t = (t-d*t.dot(d)).normalized(); z = (t+d*random.uniform(.10, .45)+Vector((0, 0, .25))).normalized(); s = random.uniform(.17, .22); L.append((p-z*s*.5, z, (d+rvec()*.30).normalized(), s, (d+Vector((0, 0, .25))).normalized()))
+    core = raw('core', [on_(Vector((cos(2*pi*k/14)*sin(pi*(j+.5)/9), sin(2*pi*k/14)*sin(pi*(j+.5)/9), cos(pi*(j+.5)/9))), .90) for j in range(9) for k in range(14)], [(j*14+k, (j+1)*14+k, (j+1)*14+(k+1) % 14, j*14+(k+1) % 14) for j in range(8) for k in range(14)]+[tuple(range(14)), tuple(range(8*14+13, 8*14-1, -1))], [(0, 0)]*126, CORE)
+    part('ClippedMesh', put([core, cards(L, TW_BERRY, .10, .06, .80)]+[limb(bend((.03*s, .02*s, 0), (.05*s, 0, .25), .02, .05, 4), lambda t: .028, BARK_A, 6, 1, .6) for s in (1, -1)], qt), root); SHOTS = (('look', (-1.6, -3.4, 1.7), (0, 0, .5)),)
+
 # ================================================ the figures on the number plates of the double houses and the tall one: placed like the house itself, moved sideways to the door
 if WHO == 'numbers':
     for n in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18): e_ = empty('number_%d' % n); e_.parent = root; part('Figure%d' % n, put([xform(text(str(n), .062 if n < 10 else .052, BLUE, .010), T3((0, -.034, 0)))], T3((0, -.742, .600))), e_)
@@ -492,7 +532,7 @@ guest(r'slim\nutcracker_mini_%s.glb' % {'post': 'blue', 'tower': 'red', 'clock':
 S.world = bpy.data.worlds.new('W'); S.world.use_nodes = True; b_ = S.world.node_tree.nodes['Background'].inputs; b_[0].default_value = (.50, .58, .72, 1); b_[1].default_value = .7
 def aim(o, loc, tgt): o.location = loc; o.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(o); return o
 l = bpy.data.lights.new('Sun', 'SUN'); l.energy = 3; l.angle = .06; l.color = (1, .84, .66); aim(bpy.data.objects.new('Sun', l), (-9, -13, 11), (0, 0, 0)); bpy.ops.mesh.primitive_plane_add(size=160); bpy.context.object.data.materials.append(mat('Lawn', (.16, .30, .10), 0, .9))
-S.render.engine = 'CYCLES'; S.view_settings.view_transform = 'AgX'; S.render.resolution_x, S.render.resolution_y = (1000, 800) if WHO in ('post', 'shop', 'bar') or 'pair' in WHO or WHO in ('tall', 'market') else (800, 1000); S.cycles.samples = 32; S.cycles.use_denoising = True
+S.render.engine = 'CYCLES'; S.view_settings.view_transform = 'AgX'; S.render.resolution_x, S.render.resolution_y = (1000, 800) if WHO in ('post', 'shop', 'bar', 'repair') or WHO.startswith('pair') or WHO in ('tall', 'market') else (800, 1000); S.cycles.samples = 32; S.cycles.use_denoising = True; S.cycles.transparent_max_bounces = 40
 p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
 for d in p.devices: d.use = d.type != 'CPU'
 S.cycles.device = 'GPU'

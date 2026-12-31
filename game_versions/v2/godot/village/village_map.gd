@@ -115,7 +115,7 @@ static func on_second(p: Vector3) -> bool:
 ## Is this in Minute City, the town at the end of it (or on its bridge, the road beyond, or one of the paths that lead out of it)?
 static func in_town(p: Vector3) -> bool:
 	var t: Dictionary = data.town
-	return p.x > t.x0 and p.x < t.x1 and p.z > t.z0 or [data.bridge.reg, data.bridge.pass, data.bridge.yard, data.lanes.woods, data.lanes.yard].any(func(b: Array) -> bool:
+	return p.x > t.x0 and p.x < t.x1 and p.z > t.z0 or [data.bridge.reg, data.bridge.pass, data.bridge.yard, data.lanes.woods, data.lanes.yard, data.short.reg].any(func(b: Array) -> bool:
 		return p.x > b[0] and p.x < b[1] and p.z > b[2] and p.z < b[3])
 
 

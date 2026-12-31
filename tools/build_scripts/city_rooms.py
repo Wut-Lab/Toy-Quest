@@ -1,4 +1,4 @@
-# Three more rooms in Minute City. homes.py runs this for:  market  clocktower  hickory (the brown house)
+# More rooms in Minute City. homes.py runs this for:  market  clocktower  hickory (the brown house)  repair (the toy repair shop)
 # It fills the same lists as town_rooms.py, whose helpers it borrows: G (on the walls), F (furniture), f (floor), c (ceiling), and sets WAYS, LIGHTS and CAMS.
 def at(q, *p): return put(q, T3(p))
 flat_ = lambda q, x, y, z, a=0: put(q, T3((x, y, z)) @ RZ(a) @ R3(-pi/2, 4, 'X'))      # something made to face -Y, laid down to face up
@@ -169,3 +169,61 @@ if WHO == 'hickory':
     f += boards_((WALNUT, OAK, WALNUT, OAK), 16)+mat_(CR, -2.72)+[put(patchwork(2.2, 1.5, 6, 4, 2, 0), T3((1.35, -.25, .012-.030)) @ R3(-pi/2, 4, 'X'))][0]
     c += [bx((0, 0, H+.04), (2*W+.3, 2*D+.3, .08), PINE)]+[cyl((x, 0, H-.08), .12, 2*D, UMBER, 'Y', 12) for x in (-2.9, -1.0, 1.0, 2.9)]+hanging(-1.9, .2, 2.62, BLUE)+hanging(.9, -.4, 2.70, BLUE)
     LIGHTS = ((.9, -.4, 2.45), (-1.9, .2, 2.4), (2.2, 2.3, .8)); CAMS = (('desk', (2.6, -2.4, 2.2), (-.8, 2.2, 1.0)), ('door', (-1.2, 2.2, 2.3), (1.6, -2.8, .7)))
+
+# ================================================ the toy repair shop: a desk with somebody behind it, an operating table for toys in the middle, and beds for those who need a rest
+if WHO == 'repair':
+    exec(open(BS+'repair_kit.py', encoding='utf8').read()); CLEAN = mat('CleanWhite', (.86, .86, .81), 0, .7); MINT = mat('MintTile', (.42, .62, .50), 0, .55); SPAINT = {'ink': INK, 'white': PAPER, 'red': RED}; STRAW, BRUIN = mat('ToyStraw', (.62, .38, .13), 0, .95), mat('ToyBruin', (.27, .13, .055), 0, .95)
+    all_walls(CLEAN, CLEAN, RED, plaster=CLEAN, edge=GOLD)
+    # the red glass door, seen from inside (the same door as outside: repair_kit.py), in a white frame
+    on('Front', 0, 0, [bx((s*.70, -.035, 1.09), (.24, .11, 2.18), CREAM, .012) for s in (1, -1)]+[bx((0, -.04, 2.27), (1.72, .12, .22), CREAM, .012), bx((0, -.045, 2.40), (1.80, .15, .05), GOLD), bx((0, -.012, 1.08), (1.18, .05, 2.16), HOLE), bx((0, -.16, .012), (1.5, .34, .024), WALNUT)])
+    k_ = 1.14/.266; r_ = empty('FrontWay'); part('FrontDoor', put(glass_leaf(.27, .497, 0, 0, RED, DUSK), T3((0, .056, .02)) @ Matrix.Scale(k_, 4)), r_, (-.57, -.12, 0)); r_.matrix_world = WALL['Front']; WAYS = [r_]
+    for w_, x in (('Front', 2.65), ('Front', -2.65), ('Right', 1.0)): on(w_, x, 1.42, window_(1.1, 1.35))
+    badge = lambda r, y=0: [cyl((0, y-.02, 0), r, .04, GREEN, 'Y', 40), cyl((0, y-.03, 0), r*.90, .05, PAPER, 'Y', 40)]+symbol_on(r*.84, y-.056, SPAINT, .006)
+    def teddy(m, s=1, sew=True):                           # sits, looks towards -Y
+        o = [put([sphere((0, 0, 0), .15, m, 1.12, 10)], T3((0, 0, .17)))[0], sphere((0, -.01, .42), .125, m, .92, 10), sphere((0, -.115, .395), .055, STRAW, .8, 8), sphere((0, -.165, .41), .018, INK, .8, 6)]+[sphere((q*.045, -.112, .455), .014, INK, 1, 6) for q in (1, -1)]
+        o += [cyl((q*.095, 0, .525), .048, .035, m, 'Y', 12) for q in (1, -1)]+[put([sphere((0, 0, 0), .058, m, 1.9, 8)], T3((q*.165, -.03, .22)) @ R3(q*-.65, 4, 'Y'))[0] for q in (1, -1)]+[put([sphere((0, 0, 0), .066, m, 1.9, 8)], T3((q*.09, -.17, .065)) @ R3(pi/2, 4, 'X'))[0] for q in (1, -1)]+[cyl((q*.09, -.288, .065), .040, .02, STRAW, 'Y', 10) for q in (1, -1)]
+        if sew: o += [turned([(.118, -.022), (.131, -.018), (.131, .018), (.118, .022)], PAPER, (0, 0, 0), 'Z', 18)]; o[-1] = put([o[-1]], T3((0, -.01, .485)) @ R3(.22, 4, 'Y'))[0]; o += [bx((-.055, -.133, .485), (.050, .014, .016), RED), bx((-.055, -.133, .485), (.016, .014, .050), RED)]      # a bandage round the head
+        return put(o, Matrix.Scale(s, 4))
+    def duck(m=YEL): return [put([sphere((0, 0, 0), .15, m, .80, 10)], T3((0, 0, .13)) @ Matrix.Diagonal((1, 1.35, 1, 1)))[0], sphere((0, -.13, .30), .095, m, 1, 10), bx((0, -.235, .285), (.085, .075, .025), RED, .008)]+[sphere((q*.055, -.200, .325), .014, INK, 1, 6) for q in (1, -1)]
+    # the desk: white boards, a red top, the shop's badge in front; on it a bell, the book, a tin of buttons and a spool of thread
+    DX, DY = 1.70, 1.10; w = 2.9; d_ = [bx((0, 0, .47), (w, .60, .94), CLEAN, .012), bx((0, -.02, .97), (w+.16, .78, .07), RED, .012), bx((0, -.02, 1.012), (w+.02, .64, .014), OAK), bx((0, -.31, .07), (w+.04, .06, .14), GREEN)]+[bx((-w/2+.1+(w-.2)*k/8, -.305, .52), (.035, .02, .74), GREEN) for k in range(9) if abs(k-4) > 1]+at(badge(.36), 0, -.30, .53)
+    d_ += put(bell(0, 0, 0), T3((-.95, -.20, 1.02)))+put([bx((0, 0, .02), (.50, .36, .03), GREEN, .006)]+[bx((s*.118, 0, .042), (.225, .32, .016), PAPER) for s in (1, -1)]+[bx((s*.118, .11-.045*k, .052), (.17, .012, .003), INK) for s in (1, -1) for k in range(5)], T3((-.32, -.02, 1.02)))
+    d_ += [turned([(1e-4, 0), (.12, 0), (.12, .11), (.105, .11), (.105, .08), (1e-4, .08)], BLUE, (.62, .02, 1.02), 'Z', 18)]+[cyl((.62+.055*cos(k*2.1), .02+.055*sin(k*2.1), 1.105+.008*(k % 3)), .030, .014, (RED, YEL, CREAM, GREEN, GOLD)[k % 5], 'Z', 10) for k in range(8)]+[q for k, m in enumerate((CR, CB)) for q in (cyl((.98+.17*k, .05, 1.09), .050, .10, m, 'Z', 12), cyl((.98+.17*k, .05, 1.030), .065, .018, OAK, 'Z', 12), cyl((.98+.17*k, .05, 1.150), .065, .018, OAK, 'Z', 12))]
+    F += put(d_, T3((DX, DY, 0)))
+    # behind it on the wall: every tool in its place (one is out, and has left its shape), and jars of what toys are made of
+    b_ = [bx((0, -.025, 0), (2.7, .05, .92), OAK, .008), bx((0, -.04, .48), (2.8, .07, .05), GREEN), bx((0, -.04, -.48), (2.8, .07, .05), GREEN)]; X_ = lambda x, a, q: put(q, T3((x, -.075, 0)) @ R3(a, 4, 'Y'))
+    b_ += X_(-1.10, 0, [cyl((0, 0, -.06), .025, .52, PINE, 'Z', 8), cyl((0, 0, .24), .085, .26, WALNUT, 'X', 14)])                                        # mallet
+    b_ += X_(-.62, 0, [bx((0, 0, .26), (.52, .02, .035), STEEL), bx((.245, 0, .16), (.035, .02, .23), STEEL), bx((-.245, 0, .16), (.035, .02, .23), STEEL), bx((0, 0, .06), (.50, .008, .035), STEEL), bx((-.32, 0, .14), (.10, .045, .24), RED, .015)])      # hacksaw
+    b_ += X_(-.62, 0, [bx((-.05, 0, -.20), (.40, .02, .035), STEEL), cyl((.19, 0, -.20), .055, .03, STEEL, 'Y', 6), cyl((-.27, 0, -.20), .045, .03, STEEL, 'Y', 6)])      # spanner
+    b_ += [q for k, m in enumerate((RED, BLUE, YEL, GREEN)) for q in X_(-.06+.15*k, 0, [cyl((0, 0, .16), .028, .18, m, 'Z', 8), cyl((0, 0, -.04+.02*k), .010, .24-.03*k, STEEL, 'Z', 6)])]+X_(.17, 0, [turned([(.040, -.012), (.052, -.012), (.052, .012), (.040, .012), (.040, -.012)], RED, (q, 0, -.30), 'Y', 14) for q in (-.055, .055)]+[bx(None, (.030, .012, .26), STEEL, 0, 0, T3((q*.03, 0, -.14)) @ R3(q*.28, 4, 'Y')) for q in (1, -1)])      # screwdrivers, scissors
+    b_ += X_(.78, 0, [bx((0, .022, .10), (.10, .004, .40), INK), cyl((0, .022, .30), .075, .004, INK, 'Y', 14)])+[q for q in windup(1.12, -.075, .02, 1.5)]
+    b_ += [cyl((x, -.07, .37), .010, .06, IRON, 'Y', 6) for x in (-1.10, -.62, .17, .78, 1.12)]; on('Back', DX, 1.86, b_)
+    J_ = [bx((0, -.17, 0), (2.7, .34, .05), OAK, .008)]+[bx((s*1.15, -.10, -.12), (.05, .18, .20), GREEN) for s in (1, -1)]; r_ = random.Random(4)
+    for k, m in enumerate((CC, RED, YEL, BRASS, INK, BLUE, STEEL, CR, GREEN)): x = -1.16+.29*k; J_ += [cyl((x, -.17, .13), .095, .20, GLASS, 'Z', 14), cyl((x, -.17, .25), .080, .045, (RED, GREEN)[k % 2], 'Z', 14)]+[sphere((x+.072*cos(q*1.9), -.17-.055*abs(sin(q*1.9))-.03, .055+.024*q), .030, m, .9, 6) for q in range(7)]
+    on('Back', DX, 2.62, J_); on('Back', DX, 3.20, sign_('Toy Repair', 1.75, .38, .25, RED))
+    # the table in the middle, with a bear on it who has bumped his head, and a big lamp over him
+    TX_, TY_ = -1.30, -.05; t_ = [bx((0, 0, .80), (1.75, .74, .07), GREEN, .012), bx((0, 0, .845), (1.66, .66, .030), CREAM, .010), bx((0, 0, .24), (1.50, .56, .04), OAK), bx((0, -.32, .70), (1.60, .04, .14), CLEAN), bx((0, .32, .70), (1.60, .04, .14), CLEAN)]+[turned([(.045, 0), (.05, .03), (.035, .08), (.045, .38), (.035, .68), (.05, .77)], RED, (s*.76, q*.28, 0), 'Z', 12) for s in (1, -1) for q in (1, -1)]
+    t_ += put(teddy(BRUIN, 1.25), T3((-.12, .10, .86)) @ RZ(.15))+put([bx((0, 0, .012), (.46, .30, .024), STEEL, .006)]+[bx((-.14+.09*k, 0, .032), (.022, .22, .014), (STEEL, BRASS, STEEL)[k], 0) for k in range(3)]+[sphere((.15, .06, .05), .045, PAPER, .8, 8), cyl((.15, -.06, .045), .035, .06, CR, 'Z', 10)], T3((-.58, -.14, .86)) @ RZ(-.15))
+    t_ += [put([sphere((0, 0, 0), .10, PAPER, .7, 8)], T3((.56, .16, .91)))[0], sphere((.66, .06, .90), .07, PAPER, .8, 8), cyl((.52, -.18, .868), .050, .014, INK, 'Z', 14)]+[q for k in range(4) for q in at([bx((0, 0, 0), (.30, .30, .24), (RED, YEL, BLUE, OAK)[k], .015)], -.54+.36*k, .02, .38)]
+    F += put(t_, T3((TX_, TY_, 0))); c += [cyl((TX_, TY_, H-.42), .020, .84, BRASS, 'Z', 8), cyl((TX_, TY_, H-.03), .12, .06, GREEN, 'Z', 16), turned([(.46, 0), (.44, .06), (.22, .19), (.08, .25), (1e-4, .25)], GREEN, (TX_, TY_, H-1.05), 'Z', 28), cyl((TX_, TY_, H-1.035), .40, .02, GLOW, 'Z', 24)]
+    F += stool(TX_-1.12, TY_-.25, RED, .52)+[bx((DX, 1.76, .24), (1.3, .56, .48), OAK, .01), bx((TX_+.45, .57, .24), (.9, .40, .48), OAK, .01)]      # and a step for each of the two, who are smaller than you
+    # three small beds along the back wall for those who are to stay the night
+    for k, (x, m) in enumerate(((-3.72, CG), (-2.72, CR), (-1.72, CB))):
+        F += put(bed(Matrix(), m, [], CREAM, RED), T3((x, D-.86, 0)) @ Matrix.Scale(.68, 4))
+        on('Back', x, 1.42, [bx((0, -.03, 0), (.40, .05, .50), OAK, .006), bx((0, -.058, -.01), (.34, .01, .42), PAPER), bx((0, -.066, .21), (.12, .03, .05), BRASS)]+[bx((-.02, -.066, .10-.055*q), (.22-.05*(q % 2), .004, .012), INK) for q in range(4)]+[bx((.08, -.066, -.15), (.07, .004, .022), RED), bx((.08, -.067, -.15), (.022, .004, .07), RED)])
+    lie = lambda q, x: put(q, T3((x, D-.55, .43)))
+    F += lie(put(duck(), Matrix.Scale(.9, 4)), -3.72)+lie(put(teddy(STRAW, .78, False), T3((0, .12, -.10))), -1.72)
+    F += lie([bx((0, .05, .16), (.24, .22, .22), STEEL, .02), bx((0, -.065, .19), (.17, .01, .07), INK)]+[sphere((q*.045, -.07, .19), .018, GLOW, 1, 6) for q in (1, -1)]+[cyl((0, .05, .32), .008, .10, BRASS, 'Z', 6), sphere((0, .05, .38), .026, RED, 1, 8), bx((0, -.066, .11), (.10, .01, .012), RED)], -2.72)      # a tin robot
+    on('Back', -2.72, 2.28, at(badge(.42), 0, 0, .10)); on('Back', -2.72, 3.05, [bx((0, -.02, 0), (2.3, .04, .30), GREEN, .01)]+at(words_('Quiet, please', .17, CREAM), 0, -.045, 0))
+    # an eye chart and how to sew on an arm; a shelf of spare parts by the left wall
+    on('Left', -1.55, 1.98, [bx((0, -.02, 0), (.82, .04, 1.16), WALNUT, .008), bx((0, -.045, 0), (.74, .012, 1.08), PAPER)]+[q for s_, h, z in (('T', .26, .34), ('O Y', .19, .07), ('B E A R', .13, -.14), ('D U C K S', .095, -.30), ('AND A SPARE KEY', .050, -.43)) for q in at(words_(s_, h), 0, -.054, z)])
+    SHX = .60; s_ = [bx((0, -.13, .92), (2.1, .04, 1.84), GREEN)]+[bx((s*1.05, -.21, .92), (.06, .42, 1.84), RED) for s in (1, -1)]+[bx((0, -.21, z), (2.1, .42, .05), OAK) for z in (.08, .68, 1.28, 1.86)]
+    def box_(x, z, w, words): return [bx((x, -.22, z+.17), (w, .36, .32), PINE, .008), bx((x, -.406, z+.17), (w*.72, .012, .15), PAPER)]+at(words_(words, .095), x, -.418, z+.17)
+    for x, z, w, words in ((-.52, .105, .94, 'Wheels'), (.52, .105, .94, 'Wings'), (-.68, .705, .62, 'Ears'), (0, .705, .62, 'Tails'), (.68, .705, .62, 'Noses')): s_ += box_(x, z, w, words)
+    s_ += [q for k in range(4) for q in (cyl((-.80+.28*k, -.24, 1.44), .125, .05, (RED, YEL, BLUE, GREEN)[k], 'Y', 18), cyl((-.80+.28*k, -.24, 1.44), .035, .07, BRASS, 'Y', 10))]+[q for k in range(3) for q in windup(.38+.24*k, -.22, 1.32, .95)]+[bx((-.62, -.22, 1.99), (.44, .30, .22), YEL, .01), sphere((.05, -.22, 2.02), .15, RED, 1, 12), bx((.62, -.22, 1.97), (.50, .28, .18), BLUE, .01)]
+    on('Left', SHX, 0, s_)
+    # the bench where you wait, and a sign that is meant kindly
+    F += settee(T3((W-.60, -1.30, 0)) @ RZ(-pi/2), CG); on('Right', -1.30, 2.05, slate(1.7, .82, (('No toy is', .18, CREAM, .20), ('too broken', .18, YEL, -.02), ('(ring twice for glue)', .095, CREAM, -.25))))
+    F += pot(W-.45, D-.45)
+    n_ = 16; f += [bx((0, 0, -.08), (2*W+.32, 2*D+.32, .06), UMBER)]+[bx((-W+2*W*(i+.5)/n_, -D+2*D*(j+.5)/12, -.03), (2*W/n_-.012, 2*D/12-.012, .06), CLEAN if (i+j) % 2 else MINT) for i in range(n_) for j in range(12)]+mat_(CR, -2.72)
+    c += lid(CREAM, None, (-3.2, 0, 3.2), OAK)+hanging(DX, .75, 2.80, RED); LIGHTS = ((DX, .6, 2.5), (TX_, TY_, 2.4), (-2.6, 1.9, 2.9)); CAMS = (('desk', (-.4, -2.5, 2.2), (1.9, 2.4, 1.5)), ('door', (1.0, 2.6, 2.4), (-2.0, -2.6, .9)))

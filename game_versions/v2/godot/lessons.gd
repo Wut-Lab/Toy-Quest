@@ -5,6 +5,8 @@ extends CanvasLayer
 const Kit := preload("res://ui_kit.gd")
 const LEAVE_AT := 2.6                 ## walk this far away from him and the menu closes
 
+var _leave_at := LEAVE_AT             # further if you were further away when he began
+
 var player: Node3D
 var teacher: Node3D
 var panel: PanelContainer
@@ -76,8 +78,24 @@ func ask(who: Node3D, words: String, choices: Array) -> void:
 	_open(who)
 
 
+## Somebody tells you a story, a page at a time. "then" = what happens after the last page, "last" = what its button says.
+func story(who: Node3D, pages: Array, then := Callable(), last := "Bye") -> void:
+	Sound.play("talk")
+	who.talk(player)
+	who.talk_left = 0.0                   # no speech bubble: the words are in here
+	var rest := pages.slice(1)
+	ask(who, pages[0], [["Next   E", story.bind(who, rest, then, last)] if rest else [last + "   E", then]])
+
+
+## E goes on when there is only one thing to say. With more to pick from it does nothing.
+func press() -> void:
+	if _asked and _asked.choices.size() == 1:
+		row.get_child(0).pressed.emit()
+
+
 func _open(who: Node3D) -> void:
 	teacher = who
+	_leave_at = maxf(LEAVE_AT, player.global_position.distance_to(who.global_position) + 1.0)
 	picked = -1
 	get_node("../Menu").close()
 	for other in ["Inventory", "ToyBox", "Workbench", "Shop"]:
@@ -147,7 +165,7 @@ func _button(label: String, what: Callable) -> Button:
 func _process(_delta: float) -> void:
 	if not panel.visible:
 		return
-	if not is_instance_valid(teacher) or player.global_position.distance_to(teacher.global_position) > LEAVE_AT:
+	if not is_instance_valid(teacher) or player.global_position.distance_to(teacher.global_position) > _leave_at:
 		close()
 		return
 	teacher.look_at_body = player         # he waits and looks at you

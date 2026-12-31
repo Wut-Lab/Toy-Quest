@@ -19,6 +19,7 @@ def _curve(P, d):                                          # a smooth line throu
     q = np.vstack([*out, P[-1:]]); s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))]); k = np.linspace(0, s[-1], round(s[-1]/d)+1); return np.stack([np.interp(k, s, q[:, j]) for j in range(3)], 1)
 ROAD_ = _curve([(131, MZ, 0), (150, MZ, 0), (160, MZ, 0), (165, 69.6, .06), (170.5, 72, .45), (176, 77, 1.7), (183, 82.3, 3.4), (190, 86, 4.6), (196.5, 86.5, 5.1), (201.8, 83, 5.3), (204.4, 78.5, 5.35), (206, 73.5, 5.4), (207.3, 68, 6.6), (206.2, 62.8, 7.7), (201.5, 60.5, 8.5), (195, 60.4, TOP), (187, 60.6, TOP)], .4)
 TRAIL_ = _curve([(187, 60.8, TOP), (183.6, 61.9, TOP), (LEDGE[0], LEDGE[1], TOP)], .4)      # out to the ledge
+SHELF = (176.5, 188.0, 56.0, 62.0)                           # the open snow between his fence and the trail: you can cross it anywhere on your way to the ledge
 STUB_ = _curve([(206.2, 62.8, 7.7), (209.6, 58.8, 8.3), (214.4, 55.4, 8.9), (220, 53.8, 9.5), (226, 54.4, 10.1), (231.5, 57.4, 10.8), (235.5, 62.5, 11.5)], .4)      # the road on over the pass, to the right of Brass's place: it cuts through the rock and goes out of sight round a bend
 _k = int(np.argmin(np.abs(STUB_[:, 0]-226.2))); _d = STUB_[_k+2, :2]-STUB_[_k-2, :2]; _d = _d/np.hypot(*_d); BLOCK = (float(STUB_[_k, 0]), float(STUB_[_k, 1]), float(np.degrees(np.arctan2(-_d[0], -_d[1]))), float(STUB_[_k, 2]))      # for now a roadblock stands across it: x, z, which way it looks, height
 STREAM = [(193.5, 74.2), (198.5, 76.4), (203, 77.2), (208, 76.6), (212.6, 77.0)]; ICE, POND = 3.85, (193.5, 74.2, 3.5)      # the frozen stream runs from the foot of a frozen fall, under the bridge, into a pond inside the bend
@@ -41,7 +42,7 @@ def _deck(x, z, more=0):                                   # below 0 on the brid
 def _box(x, z, x0, x1, z0, z1, r=0): u, v = np.maximum(x0+r-x, x-x1+r), np.maximum(z0+r-z, z-z1+r); return np.hypot(np.maximum(u, 0), np.maximum(v, 0))+np.minimum(np.maximum(u, v), 0)-r
 def dry(x, z):                                              # below 0 where the mountain leaves you room, as if there were no stream
     x, z = np.asarray(x, float), np.asarray(z, float); g = near_way(x, z, [tuple(p[:2]) for p in ROAD_[70::3]]+[tuple(ROAD_[-1][:2])])-2.9
-    for q in (_box(x, z, 138, 161, MZ-8, MZ+8), _box(x, z, *LANDING, 3), _box(x, z, *YARD_, 1), near_way(x, z, [tuple(p[:2]) for p in TRAIL_])-1.4, np.hypot(x-LEDGE[0], z-LEDGE[1])-LEDGE[2], near_way(x, z, [tuple(p[:2]) for p in STUB_])-2.9): g = np.minimum(g, q)
+    for q in (_box(x, z, 138, 161, MZ-8, MZ+8), _box(x, z, *LANDING, 3), _box(x, z, *YARD_, 1), _box(x, z, *SHELF, 1), near_way(x, z, [tuple(p[:2]) for p in TRAIL_])-1.9, np.hypot(x-LEDGE[0], z-LEDGE[1])-LEDGE[2], near_way(x, z, [tuple(p[:2]) for p in STUB_])-2.9): g = np.minimum(g, q)
     return g
 def _shut(x, z): return np.where(np.asarray(x) > 216, (np.asarray(x, float)-BLOCK[0])*_d[0]+(np.asarray(z, float)-BLOCK[1])*_d[1]+.55, -99.0)      # below 0 on this side of the roadblock
 def ground_(x, z): return np.minimum(np.maximum(np.maximum(dry(x, z), _shut(x, z)), 1.9-near_way(x, z, STREAM)), _deck(x, z))      # below 0 where you can walk

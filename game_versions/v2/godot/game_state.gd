@@ -30,6 +30,10 @@ const SPECIES := {
 	"pepper": {"name": "Peppercorn", "type": "owner", "role": "Deep thinker", "hp": 24, "atk": 7, "def": 4, "spd": 5, "luck": 4, "charm": 4, "chases": false, "friendly": true, "xp": 8, "gold": 10,
 		"scene": "res://peppercorn.glb", "scale": 7.6, "center_z": 0.0, "walk": 0.55, "hit_t": 0.34, "top": 1.6,
 		"special": "big_sneeze", "up": {"hp": 3, "atk": 1.4, "def": 0.8, "spd": 1, "luck": 0.3, "charm": 0.2}},
+	# leads a band of toys, and practices with them out in the woods; at her sign they all play at once
+	"viola": {"name": "Viola", "type": "owner", "role": "Bandleader", "hp": 20, "atk": 4, "def": 4, "spd": 6, "luck": 5, "charm": 6, "chases": false, "friendly": true, "xp": 8, "gold": 12,
+		"scene": "res://viola.glb", "scale": 7.4, "center_z": 0.0, "walk": 0.55, "hit_t": 0.34, "top": 1.6,
+		"special": "downbeat", "up": {"hp": 2.5, "atk": 1, "def": 0.8, "spd": 1, "luck": 0.3, "charm": 0.3}},
 	"train": {"name": "Toy Train", "type": "wood", "role": "Tough", "hp": 30, "atk": 5, "def": 7, "spd": 2, "luck": 2, "charm": 3, "rarity": "Common", "cost": {"wood": 2, "tin": 1}, "chases": false, "xp": 6,
 		"scene": "res://toy_train.glb", "scale": 0.6, "center_z": 0.43, "walk": 0.35, "hit_t": 0.2,
 		"special": "steam", "up": {"hp": 5, "atk": 1.1, "def": 1.4, "spd": 0.4, "luck": 0.2, "charm": 0.15}},
@@ -129,6 +133,7 @@ const MOVES := {
 	"collapse": {"name": "Collapse", "note": "Huge, then rebuilds a turn", "power": 2.1, "falls": true, "hit_t": 0.52, "rest": 3},
 	"rebuild": {"name": "Rebuild", "note": "Puts itself back together"},
 	"big_sneeze": {"name": "Big Sneeze", "note": "Hits all of them", "power": 0.7, "all": true, "sure": true, "rest": 3},
+	"downbeat": {"name": "Downbeat", "note": "Hits two, always on time", "power": 0.8, "two": true, "first": true, "sure": true, "rest": 3},
 	"lucky_marble": {"name": "Lucky Marble", "note": "Thrown from afar, never misses", "power": 1.2, "shot": true, "sure": true, "rest": 3},
 }
 const GUARD := 0.5                    ## damage taken while braced
@@ -204,7 +209,8 @@ const ORB_PRICE := 5                  ## gold for one XP orb at the market stall
 const START_LEVELS := [1, 3]          ## a newly built toy starts somewhere between these
 const TRADE := 3                      ## scrap given for one of another kind
 
-const REGEN := 0.05                   ## share of full health recovered per second outside battle
+const REGEN := 0.05                   ## share of full health your nutcracker recovers per second outside battle (toys don't: see _process)
+const XP_EDGE := 0.05                 ## whoever did damage gets this much more XP for a battle, everybody else this much less (see xp_share)
 
 var level := 1
 var xp := 0
@@ -219,6 +225,7 @@ var parcel := false                   # you carry the parcel that the rat soldie
 var consumables := {}                 ## how many you have of each, by name
 var chests: Array[String] = []        ## the treasure chests you have opened, by id (see chests.gd)
 var mail := ""                        ## who the letter is for that you carry on Post's rounds
+var follow := ""                      ## the quest whose next step stays on screen, "" = none (see quests.gd)
 var errand := 0                       ## how far Tin's errand is (see village/errand.gd)
 var pass_rat := 0                     ## how often the rat soldier on the mountain road has been beaten: 0 to 2 (see village/pass_rat.gd)
 var wound_day := 0                    ## the day you last wound up the great clock, which fills its chest again (see chests.gd)
@@ -290,9 +297,31 @@ func _process(passed: float) -> void:
 	_regen = 0.0
 	var most: float = my_stats().hp
 	hp = minf(hp + most * REGEN * delta, most)
+	for t in toys:                        # toys only get better in battle or from the bag
+		_fit_health(t)
+
+
+## How much a toy can take depends on who is in the party. One in perfect shape stays so; a hurt one gets nothing for free.
+func _fit_health(t: Dictionary) -> void:
+	var full: float = toy_stats(t).hp
+	t.hp = full if t.hp >= t.get("full", full) else minf(t.hp, full)
+	t.full = full
+
+
+## Who is hurt or out of action, in the party or not; and all of them as good as new (the toy repair shop, village/repairs.gd).
+func hurt_toys() -> Array:
+	return toys.filter(func(t): return t.hp < toy_stats(t).hp - 0.01)
+
+
+func mend_toys() -> void:
 	for t in toys:
-		var full: float = toy_stats(t).hp
-		t.hp = minf(t.hp + full * REGEN * delta, full)
+		t.hp = toy_stats(t).hp
+		t.full = t.hp
+
+
+## What one of your fighters gets out of a won battle: a little more for whoever did damage, a little less for the rest. Always at least 1 XP of difference.
+func xp_share(amount: int, did_damage: bool) -> int:
+	return amount + maxi(1, floori(amount * XP_EDGE + 0.0001)) if did_damage else amount - maxi(1, ceili(amount * XP_EDGE - 0.0001))
 
 
 func stats(species: String, lv: int) -> Dictionary:
@@ -530,13 +559,6 @@ func gain_upgrade(n: String) -> void:
 ## How many times as fast the nutcrackers walk and run, with their upgrades.
 func pace() -> float:
 	return upgrades.reduce(func(k: float, n: String) -> float: return k * UPGRADES[n].get("pace", 1.0), 1.0)
-
-
-## Everybody is as good as new.
-func fix_up() -> void:
-	hp = my_stats().hp
-	for t in toys:
-		t.hp = float(toy_stats(t).hp)
 
 
 func xp_needed(lv: int) -> int:
@@ -886,9 +908,9 @@ func add_toy(species: String, lv: int) -> void:
 
 
 func save_game() -> void:
-	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", [])})      # they rest up between games
+	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", []), "hp": t.hp})
 	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "errand": errand, "pass_rat": pass_rat, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "errand": errand, "pass_rat": pass_rat, "mail": mail, "mail_day": mail_day, "follow": follow, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
 	if text == _written:
 		return
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
@@ -909,6 +931,7 @@ func load_game() -> void:
 	chests.clear()
 	mail = ""
 	mail_day = 0
+	follow = ""
 	wound_day = 0
 	errand = 0
 	pass_rat = 0
@@ -949,6 +972,7 @@ func load_game() -> void:
 				if k is String and not k in chests:
 					chests.append(k)
 			mail = str(d.get("mail", ""))
+			follow = str(d.get("follow", ""))
 			mail_day = int(d.get("mail_day", 0))
 			wound_day = int(d.get("wound_day", 0))
 			errand = int(d.get("errand", 0))
@@ -969,11 +993,14 @@ func load_game() -> void:
 					for m in (t.marks if t.get("marks") is Array else []):
 						if milestone_due(own):
 							own.marks.append(clampi(int(m), 0, 1))
-					own.hp = float(own_stats(own).hp)
+					own.hp = maxf(0.0, float(t.get("hp", INF)))      # (older saves: in perfect shape)
 					toys.append(own)
 			for i in d.get("party", [d.get("partner", -1)]):      # older saves had a single partner
 				if int(i) >= 0 and int(i) < toys.size() and party.size() < PARTY_MAX and not int(i) in party:
 					party.append(int(i))
+			for t in toys:
+				t.hp = minf(t.hp, toy_stats(t).hp)
+				t.full = float(toy_stats(t).hp)
 			if d.get("where") is Array:
 				where = d.where
 			elif d.get("where") is Dictionary and d.where.has("at"):      # for a day it held all three

@@ -89,6 +89,29 @@
     "charm": 0.2
    }
   },
+  "viola": {
+   "name": "Viola",
+   "type": "owner",
+   "role": "Bandleader",
+   "hp": 20,
+   "atk": 4,
+   "def": 4,
+   "spd": 6,
+   "luck": 5,
+   "charm": 6,
+   "chases": false,
+   "xp": 8,
+   "gold": 12,
+   "special": "downbeat",
+   "up": {
+    "hp": 2.5,
+    "atk": 1,
+    "def": 0.8,
+    "spd": 1,
+    "luck": 0.3,
+    "charm": 0.3
+   }
+  },
   "train": {
    "name": "Toy Train",
    "type": "wood",
@@ -580,6 +603,15 @@
    "note": "Hits all of them",
    "power": 0.7,
    "all": true,
+   "sure": true,
+   "rest": 3
+  },
+  "downbeat": {
+   "name": "Downbeat",
+   "note": "Hits two, always on time",
+   "power": 0.8,
+   "two": true,
+   "first": true,
    "sure": true,
    "rest": 3
   },
@@ -1162,7 +1194,7 @@
     "ready": "Hooray! May the best toys win!",
     "win": "Well played! That gold is for you. Come back any time!",
     "more": "You win again! I'm learning a lot from you.",
-    "lose": "Good game! I fixed everybody up. Want to try again?",
+    "lose": "Good game! That was close. Want to try again?",
     "run": "That's all right. Maybe later!"
    }
   },
@@ -1451,6 +1483,86 @@
    "home": "inside"
   },
   {
+   "name": "Thimble",
+   "color": "thimble",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     2721.7,
+     -1.7
+    ]
+   ],
+   "line": "Welcome to Toy Repair!",
+   "home": "inside",
+   "y": 0.48,
+   "pin": 1.0
+  },
+  {
+   "name": "Bodkin",
+   "color": "bodkin",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     2719.15,
+     -0.55
+    ]
+   ],
+   "line": "This one bumped his head. He's being very brave. Braver than I was.",
+   "home": "inside",
+   "y": 0.48,
+   "pin": 1.0
+  },
+  {
+   "name": "Bobbin",
+   "color": "thimble",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     2841.7,
+     -1.7
+    ]
+   ],
+   "line": "Welcome to Toy Repair!",
+   "home": "inside",
+   "y": 0.48,
+   "pin": 1.0
+  },
+  {
+   "name": "Rivet",
+   "color": "bodkin",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     2839.15,
+     -0.55
+    ]
+   ],
+   "line": "I sawed up that whole tree by myself. Now everything I own smells of pine.",
+   "home": "inside",
+   "y": 0.48,
+   "pin": 1.0
+  },
+  {
+   "name": "Minnow",
+   "color": "blue",
+   "size": 0.94,
+   "face": 90.0,
+   "route": [
+    [
+     -6.0,
+     -39.0
+    ]
+   ],
+   "line": "Isn't she fast? One day I'll have a whole fleet.",
+   "home": "pond",
+   "y": 0.28,
+   "pin": 1.0
+  },
+  {
    "name": "Hickory",
    "color": "green",
    "size": 1.0,
@@ -1540,8 +1652,62 @@
     "ready": "Splendid! Stand well back. I may sneeze.",
     "win": "Achoo! Well, bless me, you won! The gold is yours.",
     "more": "Beaten again! Back to pacing, then.",
-    "lose": "Ha! It's the pepper that does it. I've fixed everybody up. Once more?",
+    "lose": "Ha! It's the pepper that does it. Mend your toys, and come back for more!",
     "run": "Quite right. I felt a big one coming."
+   }
+  },
+  {
+   "name": "Viola",
+   "color": "viola",
+   "size": 0.97,
+   "face": 180.0,
+   "route": [
+    [
+     33.45,
+     85.02
+    ]
+   ],
+   "line": "And a one, and a two...",
+   "home": "town",
+   "y": 0.17,
+   "pin": 1.0,
+   "sits": 1.0,
+   "greet": "Shh, count the beat with me. One, two, three... I'm Viola! The town said my band was too loud, so we practice out here. Shall we play for you?",
+   "again": "An encore? My favorite word! The band is warmed up. Ready when you are.",
+   "lessons": [
+    {
+     "title": "Let's play!",
+     "duel": 1.0
+    }
+   ],
+   "leave": "Not now",
+   "duel": {
+    "species": "viola",
+    "brings": [
+     "bear",
+     "fairy"
+    ],
+    "picks": [
+     [
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      1.0
+     ]
+    ],
+    "ready": "Places, everybody! From the top. And... one!",
+    "win": "Bravo! You kept perfect time. This gold is from the whole band.",
+    "more": "Bravo again! You're my best audience. And my loudest.",
+    "lose": "What a finale! Catch your breath. Then once more, from the top?",
+    "run": "A short concert, then. We're here every day!"
    }
   }
  ],

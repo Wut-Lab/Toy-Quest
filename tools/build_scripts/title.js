@@ -7,7 +7,7 @@ const Title = {
   init(){
     const el = $('title'), can = document.fullscreenEnabled || document.webkitFullscreenEnabled, touch = document.body.classList.contains('touch');
     this.keysText = touch ? [['Round pad', 'Walk and turn; push far up to run'], ['Jump', 'Jump'], ['Bonk', 'Bonk what is in front of you'], ['Cards', 'Tap Talk, Open, Sit or Switch when they show'], ['Swap', 'Next nutcracker'], ['Drag', 'Look around; pinch to zoom']]
-      : [['W A S D', 'Walk and turn'], ['Shift', 'Run'], ['Space', 'Jump'], ['E', 'Bonk, talk, open, sit'], ['F', 'Switch to a nutcracker beside you'], ['Tab', 'Next nutcracker'], ['M', 'Menu'], ['Mouse', 'Drag to look, wheel to zoom'], ['1 2 3 4', 'Choose in battles']];
+      : [['W A S D', 'Walk and turn'], ['Shift', 'Run'], ['Space', 'Jump'], ['E', 'Bonk, talk, open, sit'], ['F', 'Switch to a nutcracker beside you'], ['Tab', 'Next nutcracker'], ['M', 'Menu'], ['J', 'Quests'], ['Mouse', 'Drag to look, wheel to zoom'], ['1 2 3 4', 'Choose in battles']];
     const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     $('tKeys').innerHTML = this.keysText.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
     $('tCred').innerHTML = CREDITS.sections.map((s, i) => `<h3>${i+1}. ${esc(s.title)}</h3>` + s.items.map((e, k) => `<section><h4>${i+1}.${k+1} ${esc(e.head)}</h4>${e.lines.map(l => `<p>${esc(l)}</p>`).join('')}${e.url ? `<p><a href="https://${e.url}" target="_blank" rel="noopener">${e.url}</a></p>` : ''}</section>`).join('')).join('')
@@ -23,7 +23,7 @@ const Title = {
       else if (['menu', 'files'].includes(this.page) && ['ArrowUp', 'ArrowDown'].includes(e.key)){ e.preventDefault(); const all = [...$('title').querySelectorAll(this.page === 'menu' ? '#tMenu button' : '#tSlots button:enabled')], at = all.indexOf(document.activeElement); all[(at + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length].focus(); }
     }, true);
     for (const [id, k] of [['tMusic', 'music'], ['tSounds', 'sounds']]) $(id).addEventListener('input', () => { Snd.setVolume(k, $(id).value/100); this.levels(); if (k === 'sounds') Snd.play('gold'); });
-    $('tLooks').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ chooseLooks(+b.value); this.levels(); } });
+    $('tLooks').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ chooseLooks(+b.value); this.levels(); } }); $('tWater').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ chooseWater(+b.value); this.levels(); } });
     const full = $('tFull'); full.parentElement.hidden = !can;
     full.addEventListener('click', () => { const d = document, r = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else Promise.resolve((r.requestFullscreen || r.webkitRequestFullscreen).call(r)).catch(() => {}); });
     for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { full.textContent = document.fullscreenElement || document.webkitFullscreenElement ? 'On' : 'Off'; });
@@ -35,7 +35,7 @@ const Title = {
     const list = mk('div', 'board'), side = mk('div', 'board'); side.id = 'menuS'; list.append(...$('menuL').children, sv, o, b); $('menuL').append(list, side);
     addEventListener('resize', () => { this.drawn = 0; }); document.body.classList.add('titled'); this.go('start');
   },
-  levels(){ const now = [2, 1, 1, 0][Q.level]; for (const b of $('tLooks').children) b.setAttribute('aria-pressed', +b.value === now);
+  levels(){ const now = [2, 1, 1, 0][Q.level]; for (const b of $('tLooks').children) b.setAttribute('aria-pressed', +b.value === now); for (const b of $('tWater').children) b.setAttribute('aria-pressed', +b.value === waterLevel);
     for (const [id, k] of [['tMusic', 'music'], ['tSounds', 'sounds']]){ const v = Math.round(Snd.volume(k)*100); $(id).value = v; $(id).nextElementSibling.textContent = v + '%'; } },
   options(){ this.over = true; document.body.classList.add('over'); this.go('options'); document.querySelector('#tOptions [data-go]').focus({preventScroll:true, focusVisible:false}); },      // from the game's own menu, over the paused game
   go(p){ if (this.over && p !== 'options'){ this.over = false; document.body.classList.remove('over'); $('optB').focus({preventScroll:true, focusVisible:false}); return; }

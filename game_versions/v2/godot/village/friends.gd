@@ -1,5 +1,5 @@
 extends Node
-## Friendly battles: a denizen who owns toys asks you to play (its menu: lessons.gd). Nobody is sent home, everybody is
+## Friendly battles: a denizen who owns toys asks you to play (its menu: lessons.gd). Nobody is sent home or
 ## fixed up afterwards, and you can play as often as you like. Only the first win pays gold (Game.pals).
 ## Who, with which toys, and the words: "duel" in the map (layout.py).
 

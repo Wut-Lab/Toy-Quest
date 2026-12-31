@@ -942,7 +942,7 @@ r("  const all = teacher.def.lessons, now = all[lesson], more = teacher.def.bloc
 r("!now ? teacher.def.greet :", "!now ? (duel && (teacher.met || G_.pals.includes(duel.species)) ? teacher.def.again : teacher.def.greet) :")
 r("mk('button', '', 'Leave')", "mk('button', '', teacher.def.leave || 'Leave')")
 r("function pickLesson(i){\n", "function pickLesson(i){\n  if (teacher.def.lessons[i].duel){ toggleLessons(false); cv.focus({preventScroll:true}); play = {g:teacher, t:1.6}; friendSays(teacher, teacher.def.duel.ready, 1.6); return; }      // a friendly battle instead\n")
-r("function watchLessons(){", """// friendly battles: nobody is sent home, everybody is fixed up afterwards, and only the first win pays gold (G_.pals)
+r("function watchLessons(){", """// friendly battles: nobody is sent home, nobody is fixed up afterwards, and only the first win pays gold (G_.pals)
 let play = null;                                         // {g, t, wild, after}: who is about to play, in how many seconds; the stand-in on the battle screen; what is said once you are back
 function friendSays(g, text, time){ Snd.play('talk'); g.look = player; g.talkLeft = time; g.wait = time + .4; sayer = g; $('say').textContent = g.def.name + ': ' + text; }
 function watchPlay(dt){
@@ -989,7 +989,7 @@ r("B.my[i]?.hp > 0, B.my[i] ? typeName", "B.my[i]?.hp > 0 && !B.my[i].down, B.my
 # ---- the Menu in the painted-toy look (Godot: ui_kit.gd toy_board/toy_button and menu.gd; both use the pictures in godot\\icons)
 import base64 as _b64, glob as _gl, os as _os
 _IC = r'C:\BlenderAndAI\game_versions\v2\godot\icons'+'\\'
-_ic = {b: open(_IC+f+'.svg', encoding='utf8').read().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').replace('width="48" height="48"', 'width="26" height="26"').replace('#fff5dc', 'currentColor') for b, f in {'bag': 'bag', 'toysB': 'toys', 'benchB': 'bench', 'saveB': 'save', 'optB': 'options', 'mainB': 'home'}.items()}
+_ic = {b: open(_IC+f+'.svg', encoding='utf8').read().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').replace('width="48" height="48"', 'width="26" height="26"').replace('#fff5dc', 'currentColor') for b, f in {'bag': 'bag', 'toysB': 'toys', 'benchB': 'bench', 'questsB': 'quests', 'saveB': 'save', 'optB': 'options', 'mainB': 'home'}.items()}
 _pics = {_os.path.basename(f)[4:-5]: 'data:image/webp;base64,'+_b64.b64encode(open(f, 'rb').read()).decode() for f in sorted(_gl.glob(_IC+'pic_*.webp'))}
 r("$('menuL').append(list, side);", "$('menuL').append(list, side); for (const [id, svg] of Object.entries("+_j.dumps(_ic).replace('</', '<\\/')+")) (document.getElementById(id) || [sv, o, b].find(e => e.id === id)).querySelector('svg').outerHTML = svg;")
 r('Toys<kbd>T</kbd>', 'Toy Box<kbd>T</kbd>'); r('Craft<kbd>C</kbd>', 'Workbench<kbd>C</kbd>'); r('then build it with Craft.', 'then build it at the Workbench.')
@@ -1870,3 +1870,73 @@ r("const doorWords = d => d.climb ?", "const doorWords = d => d.ladder ? d.climb
 r("h1 = Math.atan2(e.x-p.x, e.z-p.z);\n  me.guided", "h1 = d.ladder ? d.rot + Math.PI : Math.atan2(e.x-p.x, e.z-p.z);\n  me.guided")
 r("doorTo ? doorTo.climb ? 'Stairs' :", "doorTo ? doorTo.ladder ? 'Climb' : doorTo.climb ? 'Stairs' :"); r("Stairs:'Take the stairs', ", "Stairs:'Take the stairs', Climb:'Climb the ladder', ")
 r("guide(me, d, 0, stairs ? -1.2 :", "guide(me, d, 0, d.ladder ? -2.2 : stairs ? -1.2 :"); r("wait(stairs ? .75 : .55)", "wait(d.ladder ? 1.5 : stairs ? .75 : .55)")
+import re as _re
+# ---- Viola (viola.py), the third friendly toy owner; the Quests window (quests.js); Tin and Brass tell their story in a window with their picture
+_s.copy(r'C:\BlenderAndAI\assets\models\viola.glb', V2+r'\viola.glb')
+r("color:'pepper'},\n", "color:'pepper'},\n                {url: LOCAL ? 'viola.glb' : '/_blob/0', color:'viola'},\n"); r("for (const k of ['friend', 'pepper']) MODELS[k]", "for (const k of ['friend', 'pepper', 'viola']) MODELS[k]")
+r("  train: {name:'Toy Train',", """  viola: {name:'Viola', type:'owner', role:'Bandleader', special:'downbeat', hp:20, atk:4, def:4, spd:6, luck:5, charm:6, up:{hp:2.5, atk:1, def:.8, spd:1, luck:.3, charm:.3},      // at her sign they all play at once
+    friendly:true, gold:12, xp:8, scale:7.4, cz:0, walk:.55, hitT:.34, top:1.6},
+  train: {name:'Toy Train',""")
+r("  lucky_marble: {name:", "  downbeat: {name:'Downbeat', note:'Hits two, always on time', power:.8, two:true, first:true, sure:true, rest:3},\n  lucky_marble: {name:")
+r("function findSeat(){", open(BS+r'\quests.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
+r("if (asked && lessonsOpen()) return true; if (talkTo.def.lessons)", "if (talkTo.def.lessons)"); r("function talk(){ if (!talkTo) return false;", "function talk(){ if (asked && lessonsOpen()){ if (asked.choices.length === 1) $('lessonRow').firstChild.click(); return true; } if (!talkTo) return false; if (errandTells(talkTo)){ showBeside(talkTo); updateTalk(); return true; }")
+r("player.root.position.distanceTo(teacher.root.position) > 2.6){ toggleLessons(false); return; }", "player.root.position.distanceTo(teacher.root.position) > (asked ? leaveAt : 2.6)){ toggleLessons(false); return; }")
+r("'inv', 'box', 'bench'].some(w => $(w).classList.contains('show')));", "'inv', 'box', 'bench', 'quests'].some(w => $(w).classList.contains('show')));")
+r("!['KeyT', 'KeyC', 'KeyM',", "!['KeyT', 'KeyC', 'KeyJ', 'KeyM',"); r("  if (e.code === 'KeyM') toggleMenu();", "  if (e.code === 'KeyM') toggleMenu();\n  if (e.code === 'KeyJ') toggleQuests();"); r("if (e.code === 'Escape'){ toggleMenu(false);", "if (e.code === 'Escape'){ toggleQuests(false); toggleMenu(false);")
+r("closest?.('#lessons,#shop,#inv,#box,#bench,#menuL')", "closest?.('#lessons,#shop,#inv,#box,#bench,#quests,#menuL')")
+r("wasBattle = !!B?.on; showGoal();", "wasBattle = !!B?.on; showGoal(); watchFollow();")
+r("G_.inBattle = true; toggleLessons(false);", "G_.inBattle = true; toggleQuests(false); toggleLessons(false);"); r("toggleShop(false); toggleLessons(false);\n  Object.assign(G_, {where:null,", "toggleShop(false); toggleLessons(false); toggleQuests(false);\n  Object.assign(G_, {where:null, follow:'',")
+r("mail_day:G_.mailDay,", "mail_day:G_.mailDay, follow:G_.follow,"); r("window.__game = {foeToy,", "window.__game = {allQuests, toggleQuests, foeToy,")
+r("G_.mailDay = d.mail_day|0;", "G_.mailDay = d.mail_day|0; G_.follow = VIL.quests.some(q => q.id === d.follow) ? d.follow : '';"); r("mail:'', mailDay:0, woundDay:0, errand:0, passRat:0, orders:0,", "mail:'', mailDay:0, follow:'', woundDay:0, errand:0, passRat:0, orders:0,")
+_b = _re.search(r'<button id="benchB".*?</button>', t).group(0); r(_b, _b+_b.replace('benchB', 'questsB').replace('aria-controls="bench"', 'aria-controls="quests"').replace('Workbench<kbd>C</kbd>', 'Quests<kbd>J</kbd>'))
+r("$('questsX').addEventListener(", "$('questsB').addEventListener('click', e => { toggleQuests(); if (e.detail) cv.focus({preventScroll:true}); });\n$('questsX').addEventListener(")
+r("const q = m.root.position, d = Math.hypot(q.x-p.x, q.z-p.z);\n    if (d < best && Math.abs(q.y-p.y) < 0.6)", "const q = m.root.position, s = m.def.sits ? .5 : 0, f = (m.def.face||0)*Math.PI/180, d = Math.hypot(q.x-p.x+Math.sin(f)*s, q.z-p.z+Math.cos(f)*s);      // someone on a bench: from in front of it, as free seats are measured\n    if (d < best && Math.abs(q.y-p.y) < 0.6)")
+# toys don't recover between battles, only your nutcracker does; and a little more XP for whoever did damage, a little less for the rest (same as game_state.gd)
+r("REGEN = .05,", "REGEN = .05, XP_EDGE = .05,"); r("'Out of action, resting'", "'Out of action'")
+r("  for (const t of G_.toys){ const f = toyStats(t).hp; t.hp = Math.min(f, t.hp + f*REGEN*dt); }", "  for (const t of G_.toys) fitHealth(t);")
+r("function regen(dt){", """// how much a toy can take depends on who is in the party. One in perfect shape stays so; a hurt one gets nothing for free
+function fitHealth(t){ const full = toyStats(t).hp; t.hp = t.hp >= (t.full ?? full) ? full : Math.min(t.hp, full); t.full = full; }
+const xpShare = (n, didDamage) => didDamage ? n + Math.max(1, Math.floor(n*XP_EDGE + 1e-4)) : n - Math.max(1, Math.ceil(n*XP_EDGE - 1e-4));      // always at least 1 XP of difference
+function regen(dt){""")
+r("o.hp = ownStats(o).hp; return o; });", "o.hp = Number.isFinite(t.hp) ? Math.max(0, t.hp) : Infinity; return o; });      // (older saves: in perfect shape)")
+r("i => G_.toys[i]).slice(0, PARTY_MAX);", "i => G_.toys[i]).slice(0, PARTY_MAX); for (const t of G_.toys){ t.full = toyStats(t).hp; t.hp = Math.min(t.hp, t.full); }")
+r("quirk:t.quirk, marks:t.marks || []})", "quirk:t.quirk, marks:t.marks || [], hp:t.hp})")
+r("  if (friendly && res !== 'run'){ G_.hp = fullHp(); for (const t of G_.toys) t.hp = toyStats(t).hp; }      // everybody is fixed up, and nobody is sent home", "  if (friendly) G_.hp = Math.max(1, G_.hp);      // nobody is sent home: back on your feet, but no better than that")
+r("const gain = B.foes.reduce((s, f) => s + SPECIES[f.species].xp + 2*f.level, 0), ups = [];", "const gain = B.foes.reduce((s, f) => s + SPECIES[f.species].xp + 2*f.level, 0), mine = xpShare(gain, B.me.dealt), ups = [];")
+r("You got ${gain} XP.", "You got ${mine} XP."); r("if (addXP(gain))", "if (addXP(mine))"); r("addToyXP(f.toy, Math.round(gain*(worn().toyXp || 1)))", "addToyXP(f.toy, xpShare(Math.round(gain*(worn().toyXp || 1)), f.dealt))")
+r("canDodge); land(q, hit,", "canDodge); if (hit.dmg) a.dealt = true; land(q, hit,")
+r("window.__game = {allQuests,", "window.__game = {xpShare, fitHealth, allQuests,")
+# ---- the toy repair shop (repairs.js; menders.py makes the two who work there)
+for _k in ('repair_inside', 'thimble', 'bodkin'): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'.glb', V2+'\\'+_k+'.glb')
+r("Hickory: {url: LOCAL ?", "RepairShop: {url: LOCAL ? 'repair_inside.glb' : '/_blob/0'}, Hickory: {url: LOCAL ?")
+r("color:'viola'},\n", "color:'viola'},\n                {url: LOCAL ? 'thimble.glb' : '/_blob/0', color:'thimble'},\n                {url: LOCAL ? 'bodkin.glb' : '/_blob/0', color:'bodkin'},\n")
+r("function findSeat(){", open(BS+r'\repairs.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
+r("if (errandTells(talkTo))", "if (errandTells(talkTo) || repairTells(talkTo))"); r("window.__game = {xpShare,", "window.__game = {hurtToys, mendToys, xpShare,")
+# ---- the short cut from Ridge Line Road to the village's south road, with a repair shop of its own (shortcut.js)
+r("RepairShop: {url: LOCAL ?", "RepairShop2: {url: LOCAL ? 'repair_inside.glb' : '/_blob/0'}, RepairShop: {url: LOCAL ?")
+r("function findSeat(){", open(BS+r'\shortcut.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
+r("placeErrand(kit.scene);", "placeErrand(kit.scene); placeShortcut(kit.scene);"); r("watchErrand(clock.value);", "watchErrand(clock.value); watchShortcut();")
+r("VIL.bridge.yard, VIL.lanes.woods, VIL.lanes.yard]", "VIL.bridge.yard, VIL.lanes.woods, VIL.lanes.yard, VIL.short.reg]", 2)
+# ---- the pond north of the village: a favour on the stepping stones and the first secret (pond.js)
+r("function findSeat(){", open(BS+r'\pond.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
+r("placeShortcut(kit.scene);", "placeShortcut(kit.scene); placePond(kit.scene);"); r("watchShortcut(); updateOrbs", "watchShortcut(); watchPond(dt, clock.value); updateOrbs"); r("VIL.short.reg].map(v =>", "VIL.short.reg, ...VIL.pond.regs].map(v =>")
+r("repairTells(talkTo))", "repairTells(talkTo) || pondTells(talkTo))"); r("snow|ice|ridge)$/", "snow|ice|ridge|pond_water)$/"); r("< CHEST_REACH) chestTo = c;\n", "< CHEST_REACH) chestTo = c;\n  if (boatNear(p)) chestTo = BOAT;                        // not a chest, but the same button does it\n")
+r("const c = chestTo; if (!c || G_.inBattle) return false;\n", "const c = chestTo; if (!c || G_.inBattle) return false; if (c.push){ pushBoat(); return true; }\n")
+r("TALK.label = canWind(chestTo) ?", "TALK.label = chestTo.push ? 'Push the boat' : canWind(chestTo) ?"); r("chestTo ? canWind(chestTo) ? 'Wind' :", "chestTo ? chestTo.push ? 'Push' : canWind(chestTo) ? 'Wind' :")
+# how much detail the water has, in Options (Godot: pond.gd, title.gd)
+t = t.replace('#tLooks', ':is(#tLooks,#tWater)')
+r('<div class="tRow"><span>Full screen</span>', '<div class="tRow"><span>Water</span><div id="tWater" role="group" aria-label="Water"><button value="0">Low</button><button value="1">Medium</button><button value="2">High</button></div></div><div class="tRow"><span>Full screen</span>')
+r("im.matrixAutoUpdate = false; scene.add(im); if (isGrass)", "im.matrixAutoUpdate = false; scene.add(im); pondBed(im, kind, list); if (isGrass)")
+r("im.castShadow = true; im.computeBoundingSphere(); im.matrixAutoUpdate = false; scene.add(im);", "im.castShadow = true; im.computeBoundingSphere(); im.matrixAutoUpdate = false; scene.add(im); pondBed(im, kind, list);")
+r("else if (been[2] && x > 75) stockPath(2);      // across the square, or indoors", "else if (been[2] && (x > 75 || player.root.position.z < 25)) stockPath(2);      // across the square, back in the village, or indoors")
+# its look, like the other windows
+t = t.replace('#bench button,#shop button', '#bench button,#quests button,#shop button').replace(':is(.board,#inv,#box,#bench,#shop', ':is(.board,#inv,#box,#bench,#quests,#shop')
+r("</style>", """#quests{display:none;position:fixed;z-index:4;left:50%;top:calc(env(safe-area-inset-top) + 16px);transform:translateX(-50%);width:min(660px,calc(100vw - 24px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:14px 16px;--f:var(--orange);--e:var(--orange)}#quests.show{display:block}
+#quests header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#quests h2{margin:0;font-size:24px}#quests button{min-height:44px;padding:4px 12px;font-size:15px}#questList{display:grid;gap:10px}#questList p{margin:2px 0 0;font-size:16px;line-height:1.35}#questList h3{margin:2px 0 -2px;padding-top:10px;border-top:3px solid var(--rule);font-size:17px}
+.quest{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(90,55,20,.09)}.quest img{width:60px;height:60px;border:2px solid var(--rule);border-radius:10px;background:#9ec2d6}.quest b{font-size:18px}#questList .over p{font-size:14px}#questList .over b{white-space:pre-wrap}
+@media (max-width:560px){.quest{grid-template-columns:52px 1fr}.quest img{width:48px;height:48px;align-self:start}.quest button{grid-column:1/3}#questList p{font-size:15px}}
+#follow{display:none;box-sizing:border-box;max-width:min(260px,calc(100vw - 24px));padding:5px 9px 6px;border:3px solid var(--orange);border-radius:10px;background:rgba(246,232,201,.92);color:var(--grain);font-size:12.5px;line-height:1.3;pointer-events:none}#follow.show{display:block}#follow b{display:block;font-weight:600}
+body:has(:is(#menuL,#inv,#box,#bench,#shop,#lessons,#quests).show) #follow{display:none}body:has(#quests.show) :is(#help,#stick,#btns){display:none!important}
+@media (max-height:460px){body:has(#say.show) #follow{display:none}}
+</style>""")
+r("#menu #optB{--e:var(--orange)}", "#menu #optB,#menu #questsB{--e:var(--orange)}")

@@ -198,7 +198,7 @@ static func paint(b: Button, color: Color, on := false) -> void:
 		sb.content_margin_top = 8 + sb.down
 		sb.content_margin_bottom = 8 - sb.down
 		b.add_theme_stylebox_override(state, sb)
-	var ink := (GRAIN if color.get_luminance() > 0.4 else IVORY) if on else GRAIN
+	var ink := (GRAIN if color.get_luminance() > 0.5 else IVORY) if on else GRAIN
 	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(c, ink)
 	b.add_theme_color_override("font_disabled_color", Color(GRAIN, 0.5))

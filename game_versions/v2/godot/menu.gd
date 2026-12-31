@@ -4,7 +4,7 @@ extends CanvasLayer
 ## To add an entry: add a line to ENTRIES. The node must have a toggle() and a "panel".
 
 const Kit := preload("res://ui_kit.gd")
-const ENTRIES := [["Bag", "I", "Inventory", "bag", Kit.BLUE], ["Toy Box", "T", "ToyBox", "toys", Kit.RED], ["Workbench", "C", "Workbench", "bench", Kit.GREEN]]      # text, shortcut, node, picture, colour
+const ENTRIES := [["Bag", "I", "Inventory", "bag", Kit.BLUE], ["Toy Box", "T", "ToyBox", "toys", Kit.RED], ["Workbench", "C", "Workbench", "bench", Kit.GREEN], ["Quests", "J", "Quests", "quests", Kit.ORANGE]]      # text, shortcut, node, picture, colour
 
 var open_button: Button
 var panel: HBoxContainer               ## the list, and beside it who you are playing with
@@ -56,7 +56,7 @@ func _ready() -> void:
 	side.add_child(_side)
 
 
-## The game stands still while the Menu, the Bag, the Toy Box or the Workbench is open. They go on working.
+## The game stands still while the Menu or a window of its list is open. They go on working.
 func _watch() -> void:
 	var all: Array[Control] = [panel]
 	for e in ENTRIES:

@@ -354,7 +354,7 @@ func _patient(title: String, pic: String, health: float, most: float, t: Diction
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.disabled = not Game.can_use(using, health, most, not t.is_empty())
 	b.pressed.connect(_mend.bind(t))
-	_strip(title, "Health  %d / %d" % [ceili(health), roundi(most)] if health >= 1.0 else "Out of action, resting", pic).add_child(b)
+	_strip(title, "Health  %d / %d" % [ceili(health), roundi(most)] if health >= 1.0 else "Out of action", pic).add_child(b)
 
 
 ## t = the toy that gets it, or nothing for the nutcrackers.

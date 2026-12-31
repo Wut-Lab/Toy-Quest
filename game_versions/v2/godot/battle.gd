@@ -120,8 +120,8 @@ func _physics_process(_delta: float) -> void:
 	var x := at.x
 	if Wild.Map.on_ridge_road(at):
 		_been[2] = true
-	elif _been[2] and x > 75.0:
-		_stock(2)                         # across the square, or indoors
+	elif _been[2] and (x > 75.0 or at.z < 25.0):
+		_stock(2)                         # across the square, back in the village, or indoors
 	if Wild.Map.in_forest(at):
 		_been[3] = true
 	elif _been[3]:
@@ -256,7 +256,7 @@ func _fighter(mine: bool, species: String, lv: int, node: Node3D, body: Node3D, 
 	return f
 
 
-## The other side battles for fun: nobody is sent home, and everybody is fixed up afterwards.
+## The other side battles for fun: nobody is sent home. Nobody is fixed up afterwards either.
 func _friendly() -> bool:
 	return Game.SPECIES[foe.species].get("friendly", false)
 
@@ -548,6 +548,8 @@ func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> 
 			await _shoot(who, at)
 		for t in targets:
 			var hit := Game.roll_hit(who, t, id, can_dodge)
+			if hit.dmg > 0:
+				who.dealt = true              # counts for the XP
 			_land(t, hit, (t.at - who.at).normalized())
 			if hit.dmg > 0 and m.has("dizzy") and t.hp > 0.0:
 				t.dizzy = m.dizzy
@@ -660,18 +662,19 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 			for f in foes:
 				gain += Game.SPECIES[f.species].xp + 2 * f.level
 			Sound.finale("win")
-			message.text = "You won! You got %d XP." % gain
+			var mine := Game.xp_share(gain, me.has("dealt"))
+			message.text = "You won! You got %d XP." % mine
 			var before := Game.level
 			var ups: Array[String] = []
 			for f in my_toys:
-				if Game.add_toy_xp(f.toy, roundi(gain * Game.keepsake().get("toy_xp", 1.0))):
+				if Game.add_toy_xp(f.toy, Game.xp_share(roundi(gain * Game.keepsake().get("toy_xp", 1.0)), f.has("dealt"))):
 					ups.append("Your %s is now level %d!" % [f.name, f.toy.level])
 					if Game.milestone_due(f.toy) and f.level / Game.MILESTONE_EVERY < f.toy.level / Game.MILESTONE_EVERY:
 						ups.append("A milestone! Pick a bonus for your %s in the Toy Box (T)." % f.name)
 			var pay := 0 if foe.species in Game.pals else Game.gold_for(foe.species, foe.level, foes.size() - 1)
 			var loot := {"scrap": {}, "sheets": []} if Game.SPECIES[foe.species].type == "owner" else Game.take_loot(foes.map(func(f): return f.species))      # toy owners only leave gold
 			Game.gold += pay
-			Game.add_xp(gain)                # this also saves
+			Game.add_xp(mine)                # this also saves
 			await _pause(1.3)
 			if loot.scrap:
 				message.text = "They left some scrap: %s." % Game.scrap_text(loot.scrap)
@@ -704,8 +707,8 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 	for f in my_toys:
 		f.node.queue_free()
 	my_toys.clear()
-	if _friendly() and result != "run":
-		Game.fix_up()
+	if _friendly():
+		Game.hp = maxf(Game.hp, 1.0)      # back on your feet, but no better than that
 	elif result == "lose":
 		Game.hp = Game.my_stats().hp
 		var rat: Node = room.get_node("Village/PassRat")
@@ -720,6 +723,7 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 		foe.line_up()
 		foe.calm = 5.0                   # leaves you alone for a moment
 		foe.frozen = false
+	Game.save_game()                     # how the toys came out of it
 	over.emit(result)
 	foe = null
 	foes.clear()
@@ -768,12 +772,12 @@ func _pause_room(on: bool) -> void:
 			for n in get_tree().get_nodes_in_group(g):
 				if n != player and n != foe:
 					_hidden.append(n)
-		_hidden.append_array([room.get_node("XPOrbs"), room.get_node("Menu"), room.get_node("Inventory"), room.get_node("ToyBox"), room.get_node("Workbench"), room.get_node("Shop"),
+		_hidden.append_array([room.get_node("XPOrbs"), room.get_node("Menu"), room.get_node("Inventory"), room.get_node("ToyBox"), room.get_node("Workbench"), room.get_node("Quests"), room.get_node("Shop"),
 				room.get_node("HUD"), room.get_node("Talk"), room.get_node("CameraRig"), room.get_node("ToyTrain")])
 	for n in _hidden:
 		if not is_instance_valid(n):
 			continue
-		n.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_ALWAYS if n.name in [&"Menu", &"Inventory", &"ToyBox", &"Workbench"] else Node.PROCESS_MODE_INHERIT      # (these work while the game is paused)
+		n.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_ALWAYS if n.name in [&"Menu", &"Inventory", &"ToyBox", &"Workbench", &"Quests"] else Node.PROCESS_MODE_INHERIT      # (these work while the game is paused)
 		if "visible" in n:
 			n.visible = not on
 	if on:
@@ -781,6 +785,7 @@ func _pause_room(on: bool) -> void:
 		room.get_node("Inventory").panel.visible = false
 		room.get_node("ToyBox").panel.visible = false
 		room.get_node("Workbench").panel.visible = false
+		room.get_node("Quests").panel.visible = false
 		room.get_node("Shop").panel.visible = false
 		room.get_node("Lessons").panel.visible = false
 		room.get_node("Talk").card.visible = false

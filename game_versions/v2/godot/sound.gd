@@ -6,7 +6,7 @@ extends Node
 const SETTINGS := "user://sound.cfg"
 const SONGS: Array[String] = ["town", "station", "path", "battle", "forest"]
 const FX: Array[String] = ["step", "step2", "jump", "land", "swing", "bonk", "talk", "click", "gold", "buy", "item", "level", "upgrade", "build", "door", "start",
-		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon", "wind"]
+		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon", "wind", "splash"]
 const MUSIC_LEVEL := 0.5
 const STEP := 0.47                    ## metres walked between two footsteps
 const STEP_GAP := 0.27                ## and at least this many seconds: running, only some of them are heard, or it rattles
@@ -16,6 +16,7 @@ var sounds_on := true
 var music_volume := 1.0               # set in Options
 var sounds_volume := 1.0
 var full_screen := false
+var water := 2                        # how much detail the water has: low 0, medium 1, high 2 (pond.gd)
 var graphics := -1                    # low 0, medium 1, high 2; -1 = not chosen: quality.gd finds out by itself
 var menu := false                     # the title screen or main menu is up: it plays the paths' tune
 var now := ""                         # the tune for where you are
@@ -41,6 +42,7 @@ func _ready() -> void:
 		music_volume = c.get_value("sound", "music_volume", 1.0)
 		sounds_volume = c.get_value("sound", "sounds_volume", 1.0)
 		graphics = c.get_value("screen", "graphics", -1)
+		water = clampi(int(c.get_value("screen", "water", 2)), 0, 2)
 		if c.get_value("screen", "full", false) and DisplayServer.get_name() != "headless":
 			_fill_screen.call_deferred(true)
 	for s in SONGS:
@@ -96,6 +98,11 @@ func set_graphics(to: int) -> void:
 	_save()
 
 
+func set_water(to: int) -> void:
+	water = to
+	_save()
+
+
 func set_full_screen(on: bool) -> void:
 	_fill_screen(on)
 	_save()
@@ -115,6 +122,7 @@ func _save() -> void:
 	c.set_value("sound", "sounds_volume", sounds_volume)
 	c.set_value("screen", "full", full_screen)
 	c.set_value("screen", "graphics", graphics)
+	c.set_value("screen", "water", water)
 	c.save(SETTINGS)
 
 
@@ -150,6 +158,10 @@ func _place(at: Vector3) -> String:
 			return room.tune
 	var give := 1.5 if now == "path" else -1.5
 	var station: float = map.square
+	if at.z < -28.0 + give and absf(at.x) < 20.0:
+		return "path"                     # the pond north of the village
+	if at.z > map.short.reg[2] - give and at.z < map.short.reg[3] and at.x < 15.0:
+		return "path"                     # the short cut to the village
 	if at.z > map.lanes.woods[2] - 1.0 and at.x < (47.0 if at.z < map.lanes.woods[3] else 36.0) + give:
 		return "path"                     # the two paths that lead out of the town
 	if at.z > map.town.z0 + 3.0 + give:
