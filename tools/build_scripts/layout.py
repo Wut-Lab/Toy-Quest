@@ -681,8 +681,9 @@ def room(n, key, model, hx, hz, solid, lights, seat=None, ways={}, stairs=()):
     x0 = 1040+120*n; lamps.extend([x0+x, y, z] for x, y, z in lights)
     for x, z, a, b, top in solid: box(x0+x, z, a, b, top)
     if seat: x, z, turn, back = seat; benches.append([x0+x, z, turn]); box(x0+x, z, .28, .95, .45); back and box(x0+x+(.25 if x > 0 else -.25), z, .08, .95, 1.0)
-    return {'x': x0, 'z': 0, 'hx': hx, 'hz': hz, 'tall': {'PostOffice': 3.7, 'Shop': 3.6, 'Market': 3.7, 'ClockTower': 4.7}.get(key, 3.5), 'tune': 'town', 'model': model, 'home': key, 'ways': ways, 'stairs': list(stairs)}
+    return {'x': x0, 'z': 0, 'hx': hx, 'hz': hz, 'tall': {'PostOffice': 3.7, 'Shop': 3.6, 'Market': 3.7, 'ClockTower': 4.7, 'ClockLoft': 4.2}.get(key, 3.5), 'tune': 'town', 'model': model, 'home': key, 'ways': ways, 'stairs': list(stairs)}
 flight = lambda x, z, rot, up, off, way, to: {'at': [x, z], 'rot': rot, 'up': up, 'off': off, 'in': way if up > 0 else '', 'out': '' if up > 0 else way, 'to': to}
+ladder = lambda *a: {**flight(*a), 'ladder': 1}
 TOWNROOMS = [
   room(0, 'PostOffice', 'post_inside', 4.8, 3.5, [(0, -3.23, 2.2, .29, 3), (0, -.62, 2.08, .38, 1.06), (3.0, -2.85, .72, .4, .8), (-.55, -1.65, .21, .21, .56), (4.5, .55, .31, 1.4, 2.6), (3.55, 2.55, .65, .5, 1.2),      # pigeonholes, counter, sacks, stool, parcels, cart
     (-4.65, .95, .17, 1.0, 1.5), (-4.35, -1.35, .33, .65, 1.1), (-3.65, -1.35, .21, .21, .5)], [(-2.0, 2.7, .9), (2.0, 2.7, .9)], None, {'Front': 'PostOffice'}),      # letter boxes, desk, stool
@@ -702,9 +703,18 @@ TOWNROOMS[-1:-1] = [      # (city_rooms.py; the forest stays the last one)
   room(7, 'Market', 'market_inside', 4.4, 3.3, [(-2.05, -.30, 1.55, .38, 1.1), (-2.05, -.95, .65, .28, .48), (-.60, -3.08, 2.35, .24, 2.6), (1.75, -.20, 1.0, .62, 1.6), (1.75, -.20, .62, 1.0, 1.6), (1.75, .92, .46, .06, .85),      # counter, step, shelves, the pyramid and its sign
     (-4.0, .95, .45, 1.38, .9), (3.98, 1.35, .32, .32, .9), (3.95, 2.10, .32, .32, .9), (4.0, -1.43, .33, 1.02, .8)], [(-2.05, 2.5, .45), (1.75, 2.5, .9)], None, {'Front': 'Market'}),      # fruit and vegetables, barrels, turnips
   room(8, 'ClockTower', 'clocktower_inside', 3.7, 3.5, [(-.90, -2.52, 2.80, .98, 4), (2.85, -2.50, .35, .30, 2), (2.55, 1.55, .55, .55, .8), (1.70, 1.30, .21, .21, .5), (3.54, 1.75, .16, .76, 1.9), (-3.46, 2.55, .24, .28, 4)],      # the works behind their rope, bell ropes, table, stool, shelf, ladder
-    [(1.35, 2.95, .6), (-1.35, 2.95, .6)], (-3.20, .55, 90, 1), {'Front': 'ClockTower'}),
+    [(1.35, 2.95, .6), (-1.35, 2.95, .6)], (-3.20, .55, 90, 1), {'Front': 'ClockTower'}, [ladder(-3.0, 2.55, 90, 1, .75, 'Clock ladder', 'ClockLoft')]),
   room(9, 'Hickory', 'hickory_inside', 4.3, 3.3, [(-1.75, -3.06, 1.5, .26, 2.4), (2.2, -2.90, .98, .42, 3.5), (.85, -2.85, .24, .24, .4), (-2.65, -.15, .52, 1.12, .95), (-1.75, -.10, .21, .21, .5), (.55, -1.15, .42, .45, 1.3),      # wool, hearth, firewood, quilt frame, stool, rocking chair
-    (-3.05, 2.25, .75, .60, .7), (-.75, -1.75, .36, .36, .4), (3.35, 2.35, .62, .32, 1.2)], [(.9, 2.45, .4), (-1.9, 2.4, -.2), (2.2, .8, -2.3)], (3.80, .55, 270, 1), {'Front': 'Hickory'})]      # the scarf, basket, spinning wheel
+    (-3.05, 2.25, .75, .60, .7), (-.75, -1.75, .36, .36, .4), (3.35, 2.35, .62, .32, 1.2)], [(.9, 2.45, .4), (-1.9, 2.4, -.2), (2.2, .8, -2.3)], (3.80, .55, 270, 1), {'Front': 'Hickory'}),      # the scarf, basket, spinning wheel
+  # (tall_rooms.py) behind the faces of the clock tower, and the three floors of number 9
+  room(10, 'ClockLoft', 'clocktop_inside', 3.2, 3.2, [(0, 0, .66, .66, 1.1), (2.60, -2.42, .32, .28, 4), (-2.45, -2.40, .24, .24, .5), (-1.80, -2.62, .21, .21, .5), (-2.62, 2.10, .58, .58, 1.1)],      # the shaft, ropes, bucket, stool, hatch
+    [(1.3, 3.2, -1.3), (-1.3, 3.2, 1.3)], (2.70, 1.35, 270, 1), {}, [ladder(-2.05, 2.10, 90, -1, .75, 'Clock ladder', 'ClockTower')]),
+  room(11, 'Nine1', 'nine1_inside', 3.5, 3.0, [(.135, -2.475, 1.885, .56, 3.5), (-1.35, .35, .50, .50, .8), (-1.35, 1.27, .23, .23, .9), (-1.35, -.57, .23, .23, .9), (3.10, -.30, .40, .52, 2), (3.18, .90, .33, .57, 1), (1.24, 2.74, .25, .22, .45), (2.55, -2.45, .32, .32, .8), (3.05, -2.10, .30, .30, .8)],      # stairs, table, chairs, stove, sink, boots, barrel, parcels
+    [(-1.35, 2.4, .35), (1.8, 2.7, .6)], (-3.0, .90, 90, 1), {'Front': 'Nine1'}, [flight(-1.75, -2.475, 270, 1, 1.0, 'Nine stairs', 'Nine2')]),
+  room(12, 'Nine2', 'nine2_inside', 3.5, 3.0, [(.68, -2.475, 1.24, .58, 1.1), (-2.97, -.135, .56, 1.885, 3.5), (.75, .45, 1.05, .53, .9), (.40, 1.37, .21, .21, .5), (3.29, -.06, .21, 1.18, 2.4), (-1.0, -2.55, .20, .20, 1.2)],      # the way down, stairs, table, stool, shelves, sticks
+    [(.75, 2.3, .45), (-1.9, 2.7, 1.4)], (3.0, 2.05, 270, 1), {}, [flight(1.85, -2.475, 90, -1, .75, 'Nine stairs', 'Nine1'), flight(-2.975, 1.75, 0, 1, .75, 'Attic stairs', 'Nine3')]),
+  room(13, 'Nine3', 'nine3_inside', 3.5, 3.0, [(-2.98, -.58, .58, 1.2, 1.1), (2.75, -1.90, .56, 1.10, .7), (1.85, -2.68, .28, .26, .8), (-.35, -2.45, .68, .36, .9), (-.35, -1.85, .21, .21, .5), (-1.95, 2.62, .50, .30, .8)],      # the way down, bed, nightstand, desk, stool, chest
+    [(.55, 2.4, .45), (-1.8, 2.7, 1.0), (2.0, 2.6, -1.2)], (3.0, 1.05, 270, 1), {}, [flight(-2.975, -1.75, 180, -1, .65, 'Attic stairs', 'Nine2')])]
 FO = 1040+120*6; at_ = lambda x: FO+x; patches.append(['turf', FO, 0, 34, 34, 0, 2.3])
 for w_ in FWAYS:                                                                                  # its paths, trodden earth
     for (a_, b_), (c_, d_) in zip(w_, w_[1:]):
@@ -756,7 +766,8 @@ npcs += [{'name': 'Basil', 'color': 'green', 'size': 1.0, 'face': 270, 'route': 
   {'name': 'Clover', 'color': 'green', 'size': .96, 'face': 180, 'route': [[X2, 93.0]], 'roam': [60.2, 88.5, 76.2, 95.2], 'line': "I'm looking for a clover with four leaves. So far I've found nine hundred with three.", 'home': 'town'},
   {'name': 'Barley', 'color': 'blue', 'size': 1.0, 'face': 0, 'route': [[1040+120*7-2.05, -.95]], 'line': "Careful with the pumpkins! It took me all week to stack them. So no, nobody may buy one.", 'home': 'inside', 'y': .48, 'pin': 1},
   {'name': 'Pendle', 'color': 'red', 'size': 1.0, 'face': 20, 'route': [[1040+120*8+.85, -1.05]], 'line': "My lunch break starts at noon. It's been ten past ten for years. I'm very, very hungry.", 'home': 'inside'},
-  {'name': 'Hickory', 'color': 'green', 'size': 1.0, 'face': 31.5, 'route': [[1040+120*9+.57, -1.10]], 'line': "Somebody up the mountain ordered a scarf. A very, very wide one. I didn't ask.", 'home': 'inside', 'y': .21, 'pin': 1, 'sits': 1}]
+  {'name': 'Hickory', 'color': 'green', 'size': 1.0, 'face': 31.5, 'route': [[1040+120*9+.57, -1.10]], 'line': "Somebody up the mountain ordered a scarf. A very, very wide one. I didn't ask.", 'home': 'inside', 'y': .21, 'pin': 1, 'sits': 1},
+  {'name': 'Gale', 'color': 'blue', 'size': .95, 'face': 75, 'route': [[1040+120*12-.75, .30]], 'line': 'I make kites! I tested the last one from the balcony. If you see it, tell it to come home.', 'home': 'inside'}]
 # Peppercorn paces up and down the path behind Clock Repair, and he owns toys (peppercorn.py): a friendly battle, like the one with Marbles
 npcs.append({'name': 'Peppercorn', 'color': 'pepper', 'size': 1.0, 'face': 90, 'route': [[round(x, 2), round(z, 2)] for x, z in PACE], 'line': "Ah... ah... No. It's gone.", 'home': 'town',
   'greet': "Mind the beard, it's mostly pepper. I'm Peppercorn, and I think best on my feet. A friendly battle might help! Ah... ah... No. It's gone.", 'again': "Back for more? Splendid! I've been pacing over my plan. Another friendly battle?",
@@ -832,7 +843,7 @@ doors += [{'house': 'house_tower', 'at': [TX, TZ], 'rot': 180, 'wall': 3.325, 'f
   # no doors: you walk into the dark forest, and come out of it somewhere else. trip = how near its edge you are taken in
   *({'gate': 1, 'house': '', 'at': [x, z], 'y': y, 'rot': rot, 'wall': 0, 'front': 0, 'top': 0, 'hw': 0, 'stand': 0, 'trip': .65, 'off': 1.7, 'in': way, 'to': 'DarkForest'} for x, z, y, rot, way in ((TX_, TZ_, 0, 90, 'ForestIn'), (UX, LZ, LH, 180, 'ForestOut')))]      # locked: no room inside yet
 doors += [{'house': 'house_brass', 'at': list(CABIN), 'y': PY, 'rot': 0, 'wall': 2.15, 'front': 2.15, 'top': 0, 'hw': 0, 'stand': 2.95, 'leaf': 'BrassDoor'}]      # Brass's cabin, locked
-doors += [{'house': 'house_pair%d' % k, 'at': [*beside(x, z, rot, s_)], 'rot': rot, 'wall': 2.625, 'front': 3.8, 'top': .2, 'hw': 1.0, 'stand': 3.65, 'leaf': 'Pair%d%sDoor' % (k, w_), 'side': s_} for k, x, z, rot, _n, xd in PAIRS for w_, s_ in zip(('Left', 'Right'), xd)]+[{'house': 'house_tall', 'at': [*beside(x, z, rot, 1.25)], 'rot': rot, 'wall': 2.225, 'front': 3.4, 'top': .2, 'hw': 1.05, 'stand': 3.3, 'leaf': 'TallDoor', 'side': 1.25} for x, z, rot, _n in TALLS]      # side = how far from the middle of the house; locked as well
+doors += [{'house': 'house_pair%d' % k, 'at': [*beside(x, z, rot, s_)], 'rot': rot, 'wall': 2.625, 'front': 3.8, 'top': .2, 'hw': 1.0, 'stand': 3.65, 'leaf': 'Pair%d%sDoor' % (k, w_), 'side': s_} for k, x, z, rot, _n, xd in PAIRS for w_, s_ in zip(('Left', 'Right'), xd)]+[{'house': 'house_tall', 'at': [*beside(x, z, rot, 1.25)], 'rot': rot, 'wall': 2.225, 'front': 3.4, 'top': .2, 'hw': 1.05, 'stand': 3.3, 'leaf': 'TallDoor', 'side': 1.25, **({'in': 'Nine1'} if n_ == 9 else {})} for x, z, rot, n_ in TALLS]      # side = how far from the middle of the house; all locked but number 9
 
 # how strong wild toys are on each path (lowest and highest level; the same order as PATHS in game_state.gd). The rat soldiers have set levels, too ('levels' in ORDERS); Marbles goes by the player's
 LEVELS = [[1, 3], [3, 6], [3, 6], [4, 8], [4, 7]]

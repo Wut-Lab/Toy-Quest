@@ -86,9 +86,9 @@ if WHO == 'clocktower':
     # the ropes of the bells: one for each quarter, and nobody ever gets to pull them
     for k, m in enumerate((CR, CB, CN)): x, y = 2.55+.30*k, 2.72-.22*k; F += [cyl((x, y, (1.15+H)/2), .024, H-1.15, CC, 'Z', 8)]+[cyl((x, y, 1.45+.09*j), .040, .055, m if j % 2 else CC, 'Z', 10) for j in range(6)]+[turned([(1e-4, 0), (.055, .01), (.04, .10), (.025, .16)], m, (x, y, 1.02), 'Z', 10)]
     on('Right', -2.05, 2.55, sign_('For noon only', 1.35, .34, .19, BLUE))
-    # a ladder up to the next floor (the hatch is shut), oil in every size, rags
-    lx = -2.72; G['Left'] += put([bx((s*.24, 0, 2.3), (.07, .06, 4.7), OAK) for s in (1, -1)]+[cyl((0, 0, .32+.33*j), .026, .48, PINE, 'X', 8) for j in range(13)], T3((-W+.24, -2.55, 0)) @ RZ(pi/2) @ R3(-.045, 4, 'X'))
-    c += [bx((-W+.55, -2.55, H-.03), (.95, .95, .05), WALNUT, .01), bx((-W+.55, -2.55, H-.06), (.80, .80, .03), OAK), turned([(.07, -.01), (.085, 0), (.07, .01)], BRASS, (-W+.55, -2.80, H-.10), 'Z', 12)]
+    # a ladder up to the top floor (tall_rooms.py), oil in every size, rags
+    lx = -2.72; G['Left'] += put([bx((s*.24, 0, 2.7), (.07, .06, 5.4), OAK) for s in (1, -1)]+[cyl((0, 0, .32+.33*j), .026, .48, PINE, 'X', 8) for j in range(16)], T3((-W+.24, -2.55, 0)) @ RZ(pi/2) @ R3(-.045, 4, 'X'))
+    hatch = (-W+.02, -W+1.02, -3.05, -2.05); c += [bx((-W+.52+(s*.53 if q else 0), -2.55+(0 if q else s*.53), H-.03), (.08, 1.14, .10) if q else (1.14, .08, .10), WALNUT, .008) for q in (0, 1) for s in (1, -1)]
     def can(s, m): return [q for q in put([turned([(1e-4, 0), (.10, 0), (.105, .02), (.10, .12), (.035, .20), (.028, .24), (1e-4, .24)], m, (0, 0, 0), 'Z', 14), pipe([(.02, 0, .20), (.12, 0, .26), (.24, 0, .40)], .010, BRASS, 6), pipe([(-.09, 0, .04), (-.17, 0, .10), (-.10, 0, .17)], .010, BRASS, 6)], Matrix.Scale(s, 4))]
     q = [bx((0, -.16, z), (1.50, .32, .05), OAK) for z in (0, .52)]+[bx((s*.70, -.10, z-.10), (.05, .20, .16), WALNUT) for s in (1, -1) for z in (0, .52)]+at(can(1.5, RED), -.46, -.16, .025)+at(can(1.15, BLUE), .05, -.16, .025)+at(can(.8, GREEN), .45, -.16, .025)+at(can(.55, YEL), .65, -.18, .025)
     q += [cyl((-.45+.25*j, -.16, .545+h/2), .085, h, m, 'Z', 14) for j, (h, m) in enumerate(((.22, BRASS), (.18, RED), (.26, CREAM), (.16, BLUE)))]+[bx(None, (.22, .20, .05+.03*j), (CR, CC, CB)[j], .02, 0, T3((.58, -.16, .575+.055*j)) @ RZ(.15*j)) for j in range(3)]
@@ -104,7 +104,7 @@ if WHO == 'clocktower':
     for j, s_ in enumerate(('XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI')): a = 2*pi*j/12; f += put(words_(s_, .30, INK), T3((R_*.76*sin(a), FY+R_*.76*cos(a), .022)) @ RZ(-a) @ R3(-pi/2, 4, 'X'))
     for k, l, w, m in (((10+1/6)/12, .88, .13, INK), (1/6, 1.22, .10, RED2)): f += put([prism([(-w*.5, -.22), (w*.5, -.22), (w*.62, l*.70), (0, l), (-w*.62, l*.70)], -.004, .004, m, 0)], T3((0, FY, .030 if m is INK else .036)) @ RZ(-2*pi*k) @ R3(-pi/2, 4, 'X'))
     f += [cyl((0, FY, .035), .13, .03, CG, 'Z', 20)]+mat_(CN, -2.98)
-    c += lid(CREAM, None, (-1.2, 1.2), OAK)+hanging(1.35, -.6, 3.25, RED)+hanging(-1.35, -.6, 3.25, RED)
+    c += lid(CREAM, hatch, (-1.2, 1.2), OAK)+hanging(1.35, -.6, 3.25, RED)+hanging(-1.35, -.6, 3.25, RED)
     LIGHTS = ((1.35, -.6, 2.95), (-1.35, -.6, 2.95), (-.5, 1.7, 3.4)); CAMS = (('desk', (1.6, -2.7, 2.3), (-.8, 2.8, 1.9)), ('door', (-1.2, 1.2, 2.6), (1.9, -2.8, .9)))
 
 # ================================================ Hickory, who knits and quilts: the dark brown house. Wool in every colour, and a scarf that got a little out of hand

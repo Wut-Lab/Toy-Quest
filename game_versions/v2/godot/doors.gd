@@ -13,7 +13,8 @@ const Insides := {"station_inside": preload("res://station_inside.glb"), "house_
 		"ours_inside": preload("res://ours_inside.glb"), "post_inside": preload("res://post_inside.glb"),
 		"tower1_inside": preload("res://tower1_inside.glb"), "tower2_inside": preload("res://tower2_inside.glb"), "tower3_inside": preload("res://tower3_inside.glb"), "shop_inside": preload("res://shop_inside.glb"),
 		"clockshop_inside": preload("res://clockshop_inside.glb"), "forest_inside": preload("res://forest_inside.glb"),
-		"market_inside": preload("res://market_inside.glb"), "clocktower_inside": preload("res://clocktower_inside.glb"), "hickory_inside": preload("res://hickory_inside.glb")}
+		"market_inside": preload("res://market_inside.glb"), "clocktower_inside": preload("res://clocktower_inside.glb"), "hickory_inside": preload("res://hickory_inside.glb"),
+		"clocktop_inside": preload("res://clocktop_inside.glb"), "nine1_inside": preload("res://nine1_inside.glb"), "nine2_inside": preload("res://nine2_inside.glb"), "nine3_inside": preload("res://nine3_inside.glb")}
 const Switcher := preload("res://character_switcher.gd")
 
 const INDOORS := 260.0                ## from this x on you are in one of the rooms
@@ -21,6 +22,8 @@ const REACH := 1.4                    ## how near the doorstep you must be
 const OPEN := 1.5                     ## radians the door swings
 const ASIDE := Vector2(0.45, 1.35)    ## where he waits while it swings: to the right, metres from the door
 const STEEP := 0.94                   ## metres the stairs climb for every metre forward
+const LADDER := 1.3                   ## metres up a ladder for every step he would have walked, and down through a hatch
+const HATCH := 0.4                    ## how far over the hatch he goes first
 const TRIP := 0.65                    ## so near its edge the dark forest takes him in
 const GATE_OUT := 1.7                 ## and so far from it he comes out
 const PACE := 1.5                     ## m/s while he is guided through
@@ -175,7 +178,7 @@ func _build_inside(size: Dictionary) -> void:
 		_gate(_station.position + Vector3(g[0], 0, g[1]), deg_to_rad(g[2]), "", n)
 	for s: Dictionary in size.get("stairs", []):
 		doors.append({"leaf": null, "at": _station.position + Vector3(s.at[0], 0, s.at[1]), "rot": deg_to_rad(s.rot), "wall": 0.0, "stand": 0.55,
-				"front": 0.0, "top": 0.0, "climb": STEEP * s.up, "off": s.off, "in": s.in, "out": s.out})
+				"front": 0.0, "top": 0.0, "climb": (LADDER if s.has("ladder") else STEEP) * s.up, "ladder": s.has("ladder"), "off": s.off, "in": s.in, "out": s.out})
 
 
 # ---------- opening ----------
@@ -228,6 +231,8 @@ func exists(p: Vector3) -> bool:
 
 
 func _words(d: Dictionary) -> String:
+	if d.get("ladder", false):
+		return "Climb up   E" if d.climb > 0.0 else "Climb down   E"
 	if d.has("climb"):
 		return "Go upstairs   E" if d.climb > 0.0 else "Go downstairs   E"
 	return "Locked" if locked(d) else "Blocked   E" if errand.blocks(d) else "Open door   E"
@@ -238,7 +243,11 @@ func _spot(d: Dictionary, x: float, z: float) -> Vector3:
 	var up := 0.0
 	if d.top > 0.0:
 		up = d.top * clampf((d.front + 0.2 - z) / 0.4, 0.0, 1.0)
-	if d.has("climb"):
+	if d.get("ladder", false):            # straight up it, or a step out over the hatch and down
+		var over: float = 0.0 if d.climb > 0.0 else HATCH
+		up = d.climb * maxf(0.0, -z - over)
+		z = maxf(z, -over)
+	elif d.has("climb"):
 		up = d.climb * maxf(0.0, -z)
 	return d.at + Vector3(x, up, z).rotated(Vector3.UP, d.rot)
 
@@ -321,9 +330,10 @@ func _go(d: Dictionary) -> void:
 	if not stairs and Vector2(me.global_position.x - hinge.x, me.global_position.z - hinge.z).length() < 1.65:
 		await _walk(me, d, ASIDE.x, d.wall + ASIDE.y)
 	me.heading = _facing(me, _spot(d, 0, d.wall))
-	if stairs:                            # a few steps, and the next floor fades in
-		_fade(1.0, 0.3, 0.75)
-		await _walk(me, d, 0, -1.2)
+	if stairs:                            # a few steps (or rungs), and the next floor fades in
+		var rungs: bool = d.get("ladder", false)
+		_fade(1.0, 0.3, 1.5 if rungs else 0.75)
+		await _walk(me, d, 0, -2.2 if rungs else -1.2)
 	else:
 		await _swing(d, OPEN, 0.55)
 		_fade(1.0, 0.3, 0.55)
@@ -372,7 +382,7 @@ func _facing(me: Node3D, to: Vector3) -> float:
 func _walk(me: CharacterBody3D, d: Dictionary, x: float, z: float) -> void:
 	var a: Vector3 = (me.global_position - d.at).rotated(Vector3.UP, -d.rot)
 	var h0: float = me.heading
-	var h1 := _facing(me, _spot(d, 0, minf(z, d.wall) - 0.3))      # he keeps his eyes on the door
+	var h1: float = d.rot + PI if d.get("ladder", false) else _facing(me, _spot(d, 0, minf(z, d.wall) - 0.3))      # he keeps his eyes on the door
 	me.puppet_walk = true
 	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	tw.tween_method(func(k: float) -> void:

@@ -1468,6 +1468,20 @@
    "sits": 1.0
   },
   {
+   "name": "Gale",
+   "color": "blue",
+   "size": 0.95,
+   "face": 75.0,
+   "route": [
+    [
+     2479.25,
+     0.3
+    ]
+   ],
+   "line": "I make kites! I tested the last one from the balcony. If you see it, tell it to come home.",
+   "home": "inside"
+  },
+  {
    "name": "Peppercorn",
    "color": "pepper",
    "size": 1.0,
