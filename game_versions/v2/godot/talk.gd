@@ -59,7 +59,7 @@ func forget(m: Node3D) -> void:
 
 ## Have somebody say something without being asked.
 func say(m: Node3D, text: String, time := 3.0) -> void:
-	Sound.play("talk")
+	Sound.play(m.voice if "voice" in m else "talk")
 	_fill(bubbles[m], text)
 	m.look_at_body = player
 	m.talk_left = time
@@ -74,7 +74,7 @@ func reading_time(text: String) -> float:
 ## Talk to the mini next to you. Returns false when there is nobody to talk to (E then bonks).
 func talk() -> bool:
 	var box: Node = get_node("../Lessons")
-	if box.panel.visible and box.teacher.lessons.is_empty():
+	if box.panel.visible and not box._asked.is_empty():
 		box.press()                       # he is telling you something, or waiting for your answer
 		return true
 	if nearby == null:

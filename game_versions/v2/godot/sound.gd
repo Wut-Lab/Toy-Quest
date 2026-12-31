@@ -6,7 +6,7 @@ extends Node
 const SETTINGS := "user://sound.cfg"
 const SONGS: Array[String] = ["town", "station", "path", "battle", "forest"]
 const FX: Array[String] = ["step", "step2", "jump", "land", "swing", "bonk", "talk", "click", "gold", "buy", "item", "level", "upgrade", "build", "door", "start",
-		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon", "wind", "splash"]
+		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon", "wind", "splash", "coo"]
 const MUSIC_LEVEL := 0.5
 const STEP := 0.47                    ## metres walked between two footsteps
 const STEP_GAP := 0.27                ## and at least this many seconds: running, only some of them are heard, or it rattles
@@ -16,7 +16,9 @@ var sounds_on := true
 var music_volume := 1.0               # set in Options
 var sounds_volume := 1.0
 var full_screen := false
-var water := 2                        # how much detail the water has: low 0, medium 1, high 2 (pond.gd)
+var water_pick := -1                  # what the player chose in Options (-1 = nothing yet)
+var water: int:                       # how much detail the water has: low 0, medium 1, high 2 (pond.gd); without a choice, no true reflection on the lowest graphics
+	get: return water_pick if water_pick >= 0 else 1 if load("res://quality.gd").level == 3 else 2
 var graphics := -1                    # low 0, medium 1, high 2; -1 = not chosen: quality.gd finds out by itself
 var menu := false                     # the title screen or main menu is up: it plays the paths' tune
 var now := ""                         # the tune for where you are
@@ -42,7 +44,7 @@ func _ready() -> void:
 		music_volume = c.get_value("sound", "music_volume", 1.0)
 		sounds_volume = c.get_value("sound", "sounds_volume", 1.0)
 		graphics = c.get_value("screen", "graphics", -1)
-		water = clampi(int(c.get_value("screen", "water", 2)), 0, 2)
+		water_pick = clampi(int(c.get_value("screen", "water", -1)), -1, 2)
 		if c.get_value("screen", "full", false) and DisplayServer.get_name() != "headless":
 			_fill_screen.call_deferred(true)
 	for s in SONGS:
@@ -99,7 +101,7 @@ func set_graphics(to: int) -> void:
 
 
 func set_water(to: int) -> void:
-	water = to
+	water_pick = to
 	_save()
 
 
@@ -122,7 +124,7 @@ func _save() -> void:
 	c.set_value("sound", "sounds_volume", sounds_volume)
 	c.set_value("screen", "full", full_screen)
 	c.set_value("screen", "graphics", graphics)
-	c.set_value("screen", "water", water)
+	c.set_value("screen", "water", water_pick)
 	c.save(SETTINGS)
 
 

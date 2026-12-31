@@ -5,6 +5,7 @@ extends Node3D
 
 const Map := preload("res://village/village_map.gd")
 const Switcher := preload("res://character_switcher.gd")
+const FLAT := 1 << 19                 ## the layer for the ground
 const SAIL := 0.75                    ## m/s
 const PLANTS := {"reeds": [0.3, 0.55, 1.0], "lily": [0.0, 0.5, 1.0]}      ## share of them that is drawn with the water on low, medium and high (Options)
 const UNDER := 0.6                    ## seconds until he is out of the water again
@@ -13,7 +14,10 @@ var kit: Node                         ## the pieces to build it from; the villag
 var boat: Node3D
 var card: Button
 var sailed := -1.0                    # metres since it was pushed; -1 = not on its way
-var _water: BaseMaterial3D
+var _water: ShaderMaterial
+var _detail := 2
+var _mirror: SubViewport              # the reflection: the scene once more, half as fine, from a camera that hangs mirrored below the water
+var _eye: Camera3D
 var _beds := []                       # the batches of water plants: [batch, their kind, how many always stay]
 var _dry := Vector3.INF               # where he last stood dry, and who that was
 var _who: Node3D
@@ -27,8 +31,7 @@ func _ready() -> void:
 	add_to_group(&"talk")                 # E asks this group first, then bonks
 	boat = kit.find_child("toy_boat", true, false).duplicate()
 	add_child(boat)
-	_water = (kit.find_child("PondWater", true, false) as MeshInstance3D).mesh.surface_get_material(0)
-	_water.metallic_specular = 0.25       # or it takes on too much of the pink sky
+	_make_water((kit.find_child("PondWater", true, false) as MeshInstance3D).mesh)
 	_find_beds()
 	kit = null
 	choose_water(Sound.water, false)
@@ -56,13 +59,72 @@ func _find_beds() -> void:
 				_beds.append([bed.multimesh, kind, stay])
 
 
-## Low 0, Medium 1 or High 2, for slower computers: plain water without any shine, still water and fewer plants, or all of it.
+## The water's own paint (water.gdshader), and the camera for what it mirrors.
+func _make_water(mesh: Mesh) -> void:
+	var old: BaseMaterial3D = mesh.surface_get_material(0)
+	_water = ShaderMaterial.new()
+	_water.shader = load("res://village/water.gdshader")
+	_water.set_shader_parameter("waves", old.normal_texture)
+	_water.set_shader_parameter("middle", Vector2(p.at[0], p.at[1]))
+	_water.set_shader_parameter("size", Vector2(p.r[0], p.r[1]))
+	_water.set_shader_parameter("stones", PackedVector3Array(Map.data.put.step_stone.map(func(s: Array) -> Vector3: return Vector3(s[0], s[1], 0.53 * s[3]))))
+	mesh.surface_set_material(0, _water)
+	_mirror = SubViewport.new()
+	_mirror.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_mirror.positional_shadow_atlas_size = 0
+	add_child(_mirror)
+	_eye = Camera3D.new()
+	_eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_mirror.add_child(_eye)
+	_water.set_shader_parameter("mirror", _mirror.get_texture())
+	RenderingServer.frame_pre_draw.connect(_reflect)
+
+
+## Just before the picture is drawn, and only when the pond is in it. The mirrored picture is upside down, and the water reads it upside down.
+func _reflect() -> void:
+	if not is_inside_tree():
+		return
+	if Sound.water != _detail:             # (the graphics have stepped down)
+		choose_water(Sound.water, false)
+	var cam := get_viewport().get_camera_3d()
+	var middle := Vector3(p.at[0], 0.0, p.at[1])
+	var on: bool = Sound.water == 2 and cam != null and not Game.in_battle and cam.global_position.distance_to(middle) < 32.0 \
+			and (middle - cam.global_position).dot(-cam.global_basis.z) > -float(p.r[0])
+	_mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	if not on:
+		return
+	var full := get_viewport().get_visible_rect().size
+	_mirror.size = Vector2i(maxi(2, int(full.x / 2.0)), maxi(2, int(full.y / 2.0)))
+	if _eye.environment == null:
+		_leave_out_ground()
+		# the same sky, but the colours as they are: the water goes through the last steps itself
+		_eye.environment = cam.get_world_3d().environment.duplicate()
+		_eye.environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		_eye.environment.glow_enabled = false
+	var at := cam.get_global_transform_interpolated()
+	var b := at.basis.orthonormalized()
+	_eye.fov = cam.fov
+	_eye.near = cam.near
+	_eye.far = cam.far
+	_eye.global_transform = Transform3D(Basis(b.x * Vector3(1, -1, 1), b.y * Vector3(-1, 1, -1), b.z * Vector3(1, -1, 1)),
+			Vector3(at.origin.x, 2.0 * 0.045 - at.origin.y, at.origin.z))
+
+
+## From below the ground would hide everything, so whatever lies flat on it is not in the mirrored picture: it is drawn on a layer of its own.
+func _leave_out_ground() -> void:
+	for g: GeometryInstance3D in get_parent().find_children("*", "GeometryInstance3D", true, false):
+		var box := g.global_transform * g.get_aabb()
+		if box.end.y < 0.08 and box.size.x * box.size.z > 0.5:
+			g.layers = FLAT
+	_eye.cull_mask = 0xFFFFF & ~FLAT
+
+
+## Low 0, Medium 1 or High 2, for slower computers: still water, moving water that only mirrors the colours of the sky, or a true reflection; and fewer plants.
 func choose_water(to: int, keep := true) -> void:
 	if keep:
 		Sound.set_water(to)
-	_water.normal_enabled = to > 0
-	_water.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL if to else BaseMaterial3D.SHADING_MODE_PER_VERTEX
-	_water.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX if to else BaseMaterial3D.SPECULAR_DISABLED
+	_detail = to
+	_water.set_shader_parameter("detail", to)
 	for b: Array in _beds:
 		b[0].visible_instance_count = maxi(b[2], ceili(b[0].instance_count * PLANTS[b[1]][to]))
 
@@ -138,8 +200,6 @@ func _process(delta: float) -> void:
 	var room := _room()
 	if room == null or not room.has_node("Inventory"):
 		return
-	if Sound.water == 2:
-		_water.uv1_offset += Vector3(0.012, 0.007, 0) * delta
 	_move_boat(delta)
 	var me: CharacterBody3D = room.get_node(room.players[room.active])
 	_swim(me, delta)

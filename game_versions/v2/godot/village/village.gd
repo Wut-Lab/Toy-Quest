@@ -8,6 +8,8 @@ const Orders := preload("res://village/orders.gd")
 const Errand := preload("res://village/errand.gd")
 const Repairs := preload("res://village/repairs.gd")
 const Pond := preload("res://village/pond.gd")
+const Perch := preload("res://village/perch.gd")
+const Tips := preload("res://village/tips.gd")
 const CutRoad := preload("res://village/shortcut.gd")
 const PassRat := preload("res://village/pass_rat.gd")
 const Pointer := preload("res://village/pointer.gd")
@@ -441,6 +443,11 @@ func _denizen(n: Dictionary, kit: Node) -> void:
 	if pet:
 		m.setup(n.pet)
 	m.name = n.name
+	if n.name == Map.data.orders.from:      # his Paper Dove sits on his box
+		var dove := Perch.new()
+		dove.name = "Stamp"
+		dove.post = m
+		add_child(dove)
 	m.line = n.name + ": " + n.line
 	m.lessons = n.get("lessons", [])
 	m.greet = n.get("greet", "")
@@ -475,3 +482,8 @@ func _denizen(n: Dictionary, kit: Node) -> void:
 		var gate := Gate.new()
 		gate.setup(m, n.block)
 		add_child(gate)
+	if n.has("tips"):
+		var tips := Tips.new()
+		tips.guide = m
+		tips.words = n.tips
+		add_child(tips)
