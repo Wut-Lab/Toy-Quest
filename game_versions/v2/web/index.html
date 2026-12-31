@@ -1173,7 +1173,7 @@ void main(){
 }`});
 }
 function mirrorPond(){                                    // just before the picture is drawn, and only when the pond is in it
-  if (pondWater && !waterPicked && waterLevel !== (Q.level === 3 ? 1 : 2)) chooseWater(Q.level === 3 ? 1 : 2, false);      // without a choice in Options: no true reflection on the lowest graphics
+  if (pondWater && !waterPicked && waterLevel !== (coarse || Q.level === 3 ? 1 : 2)) chooseWater(coarse || Q.level === 3 ? 1 : 2, false);      // without a choice in Options: no true reflection on phones or the lowest graphics
   if (!pondWater || waterLevel < 2 || G_.inBattle || camera.position.distanceTo(MIRROR.ball.center) > 32 || !view.intersectsSphere(MIRROR.ball)) return;
   const M = MIRROR, size = renderer.getDrawingBufferSize(pondWater.uniforms.screen.value), w = Math.ceil(size.x/2), h = Math.ceil(size.y/2);
   if (!M.at) pondWater.uniforms.mirror.value = (M.at = new THREE.WebGLRenderTarget(w, h, {type: THREE.HalfFloatType})).texture; else if (M.at.width !== w || M.at.height !== h) M.at.setSize(w, h);
@@ -1191,7 +1191,7 @@ function chooseWater(n, keep = true){                     // for slower computer
 }
 function placePond(kit){
   boatObj = kit.getObjectByName('toy_boat').clone(true); boatObj.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); boatObj.rotation.order = 'YXZ'; scene.add(boatObj);
-  waterMesh.renderOrder = 2; pondWater = makeWater(waterMesh.material.normalMap);
+  waterMesh.renderOrder = 2; { let paint = waterMesh.material; for (const [m, p] of plainOf) if (p === paint) paint = m; pondWater = makeWater(paint.normalMap); }      // (phones' plain paint has lost the ripples)
   chooseWater(waterLevel, false); pondRings = new THREE.Group(); const g = new THREE.TorusGeometry(.66, .04, 6, 28).rotateX(Math.PI/2), m = new THREE.MeshBasicMaterial({color: srgb(.86, .94, .95), transparent: true, opacity: .65});
   for (let i = 0; i < 3; i++) pondRings.add(new THREE.Mesh(g, m)); pondRings.visible = false; scene.add(pondRings);
 }
