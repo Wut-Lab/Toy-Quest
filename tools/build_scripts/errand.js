@@ -25,7 +25,7 @@ function watchErrand(t){
 const blocked = d => G_.errand < 3 && d.out === ERR.clock.door;
 function stuckDoor(){ Snd.play('bonk'); speak(ERR.from, [ERR.stuck]); }
 // talking
-function speak(who, all, then){ const m = somebody(who), text = tell(m, all, then); personSays(m, text, lineLeft + .3); }
+function speak(who, all, then){ const m = typeof who === 'string' ? somebody(who) : who, text = tell(m, all, then); personSays(m, text, lineLeft + .3); }
 let asked = null;                                        // somebody asks you something: {text, choices: [[what the button says, what happens]]}
 function ask(who, text, choices){ toggleLessons(true, somebody(who)); asked = {text, choices}; showLessons(); }
 function showAsked(){
@@ -33,7 +33,7 @@ function showAsked(){
   $('lessonRow').replaceChildren(...asked.choices.map(([words, then]) => { const b = mk('button', '', words); b.addEventListener('click', () => { toggleLessons(false); cv.focus({preventScroll:true}); then?.(); }); return b; }));
 }
 function errandAnswer(who){                               // what somebody in this story says when you talk to them; '' = nothing to do with it (now)
-  const n = who.def.name, at = G_.errand;
+  if (who === prat) return ratAnswer(); const n = who.def.name, at = G_.errand;
   if (ERR.guards.includes(n)) return at ? n + ': ' + ERR.guard[ERR.guards.indexOf(n)] : '';
   if (n === ERR.from){
     if (at === 0){ const again = G_.heard.includes(ERR.id); if (!again) G_.heard.push(ERR.id); return tell(who, again ? [ERR.again] : ERR.ask, askTin); }

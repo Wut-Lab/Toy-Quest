@@ -960,7 +960,7 @@ function watchLessons(){""")
 r("      watchGate(h); watchGuards(h);", "      watchGate(h); watchPlay(h); watchGuards(h);")
 # ---- the Block Golem, whose Collapse leaves it in pieces for a round
 r("shout:'Bang!',      // shot", "shout:'Bang!',      // shot "); r("[0,-.1,-1], 1, .12]]}};", """[0,-.1,-1], 1, .12]]},
-  golem: {name:'Block Golem', type:'wood', role:'Sturdy bruiser', special:'collapse', hp:25, atk:7, def:5, spd:2, luck:3, up:{hp:4.2, atk:1.4, def:1, spd:.4, luck:.3},      // for now only Marbles has one
+  golem: {name:'Block Golem', type:'wood', role:'Sturdy bruiser', special:'collapse', hp:25, atk:7, def:5, spd:2, luck:3, up:{hp:4.2, atk:1.4, def:1, spd:.4, luck:.3},      // a rare find on the Mountain Pass; Marbles has one, too
     rarity:'Rare', cost:{wood:4, paper:1}, xp:6, scale:1.25, cz:0, walk:.35, hitT:.33, top:1, shout:'A-B-C!'}};""")
 r("  lucky_marble: {name:", "  collapse: {name:'Collapse', note:'Huge, then rebuilds a turn', power:2.1, falls:true, hitT:.52, rest:3}, rebuild: {name:'Rebuild', note:'Puts itself back together'},      // falls = in pieces until the end of the next round\n  lucky_marble: {name:")
 r("{key:'cannon', url: LOCAL", "{key:'golem', url: LOCAL ? 'block_golem.glb' : '/_blob/d5946a14f2b58abf65dd35e3387d01a3'}, {key:'cannon', url: LOCAL")
@@ -1799,3 +1799,47 @@ r("watchPath(); updateOrbs(dt);", "watchPath(); watchErrand(clock.value); update
 r('.fc:not(.lead) small{display:none}', '')
 r("'in pieces' : B.my[i] ? typeName(", "'in pieces' : B.my[i] ? `Lv ${B.my[i].level}  ` + typeName(")
 r('@media (max-width:600px){.fc:not(.lead) .ty{font-size:0}.fc:not(.lead) .ty::before{margin:0}}', '@media (max-width:600px) and (min-height:461px){.fc:not(.lead) .fh{flex-wrap:wrap;row-gap:0}.fc:not(.lead) .fh b{flex-basis:100%}}@media (max-width:600px) and (max-height:460px){.fc:not(.lead) .ty{font-size:0}.fc:not(.lead) .ty::before{margin:0}}')      # upright phones: name and level, and below them type and health
+
+# ---- the rat soldier on the mountain road (pass_rat.js)
+r('// Howard stands in the middle of the road and lets nobody by', open(BS+r'\pass_rat.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+'// Howard stands in the middle of the road and lets nobody by')
+r('x > VIL.bridge.climb[0] + 1.5 && x <', 'x > VIL.errand.rat.toys && x <'); r('(path !== 1 || z > VIL.orders.clear + 1) && isFree', '(path !== 1 || z > VIL.orders.clear + 1) && (path !== 4 || x > VIL.errand.rat.toys) && isFree')
+r('setGuards(); setGate(); restock(true);', 'setGuards(); resetRat(); setGate(); restock(true);'); r('setGate(); setGuards(); showXP(false);', 'setGate(); setGuards(); resetRat(); showXP(false);')
+r('watchGuards(h); if', 'watchGuards(h); watchRat(h); if'); r('duelOver(res, wild); playOver(res, wild);', 'duelOver(res, wild); ratOver(res, wild); playOver(res, wild);')
+r("G_.hp = fullHp(); home = new THREE.Vector3(); homeH = 0; }", "G_.hp = fullHp(); const fire = ratRest(home); home = fire || new THREE.Vector3(); homeH = fire ? Math.PI : 0; }")
+r('errand:0, orders:0,', 'errand:0, passRat:0, orders:0,'); r('errand:0, level:1', 'errand:0, passRat:0, level:1'); r('errand:G_.errand,', 'errand:G_.errand, pass_rat:G_.passRat,')
+r('G_.errand = clamp(d.errand|0, 0, 3);', 'G_.errand = clamp(d.errand|0, 0, 3); G_.passRat = clamp(d.pass_rat ?? G_.errand - 1, 0, 2)|0;')      # (older saves: he was not there yet)
+
+# ---- the mountain pass as a real climb (mountain_shape.py): the height of its ground is a table (VIL.ground), and a line runs round everything you can walk on (VIL.walls: x0, z0, x1, z1, with the ground on its right as you see it on a map)
+r("const INDOORS = 200;", "const INDOORS = 260;")
+r("  const br = VIL.bridge; if (x > br.climb[0] && x < 200){ const k = Math.min(1, (x - br.climb[0])/(br.climb[1] - br.climb[0])); return br.climb[2]*k*k*(3 - 2*k); }      // up the mountain pass", "  const br = VIL.bridge; if (x > br.foot && x < INDOORS) return passY(x, z);      // up the mountain pass")
+r("function roadY(x, z){\n", """function passY(x, z){                                     // read off a table with a height for every metre, in centimetres
+  const g = VIL.ground, u = x - g.x, v = z - g.z; if (u < 0 || v < 0 || u >= g.nx - 1 || v >= g.nz - 1) return 0;
+  const i = Math.floor(u), j = Math.floor(v), k = j*g.nx + i, a = u - i, b = v - j; return ((g.h[k]*(1-a) + g.h[k+1]*a)*(1-b) + (g.h[k+g.nx]*(1-a) + g.h[k+g.nx+1]*a)*b)/100;
+}
+function holdIn(p, rad){                                   // nobody walks off the mountain
+  for (const [ax, az, bx, bz] of VIL.walls){
+    if (Math.min(ax, bx) > p.x + 1 || Math.max(ax, bx) < p.x - 1 || Math.min(az, bz) > p.z + 1 || Math.max(az, bz) < p.z - 1) continue;
+    const ux = bx - ax, uz = bz - az, l = Math.hypot(ux, uz), t = ((p.x-ax)*ux + (p.z-az)*uz)/(l*l), side = ((p.z-az)*ux - (p.x-ax)*uz)/l;      // side = how far on the right side of it he is
+    if (t >= 0 && t <= 1){ if (side < rad && side > -.9){ p.x -= uz/l*(rad - side); p.z += ux/l*(rad - side); } continue; }
+    const cx = t < 0 ? ax : bx, cz = t < 0 ? az : bz, dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz); if (d < rad && d > 1e-5 && side > 0){ p.x = cx + dx/d*rad; p.z = cz + dz/d*rad; }
+  }
+}
+function roadY(x, z){
+""")
+r("const BOXES = VIL.boxes.map(([x, z, hx, hz, top]) => ({x, z, hx, hz, top}));", "const BOXES = VIL.boxes.map(([x, z, hx, hz, top, base = 0]) => ({x, z, hx, hz, top, house: top - base >= 6}));      // base = the height of the ground there; houses stop the camera")
+r("for (const b of BOXES) if (b.top >= 6){", "for (const b of BOXES) if (b.house){"); r("for (const b of BOXES) if (b.top < 6 && ey", "for (const b of BOXES) if (!b.house && ey")
+r("    [p.x, p.z] = keepIn(p.x, p.z, RAD);\n", "    [p.x, p.z] = keepIn(p.x, p.z, RAD); if (p.x > VIL.bridge.foot - 1 && p.x < INDOORS) holdIn(p, RAD);\n")
+r("  const ex = t.x + ux*far, ez = t.z + uz*far, ey", "  if (onPass(t)) for (let k = .9; k < far; k += .3) if (passY(t.x + ux*k, t.z + uz*k) > cam.y - Math.sin(cam.pitch)*k - .25){ far = Math.max(.9, k - .3); break; }      // not into the mountainside either\n  const ex = t.x + ux*far, ez = t.z + uz*far, ey")
+r("  const x = Math.round(p.x), z = Math.round(p.z); sun.target.position.set(x, 0, z); sun.position.set(x-30, 18, z+19.4); }", "  const x = Math.round(p.x), z = Math.round(p.z), y = onPass(p) ? Math.round(p.y) : 0; sun.target.position.set(x, y, z); sun.position.set(x-30, y+18, z+19.4); farther(p); }\nlet highUp = 0;\nfunction farther(p){                                       // phones see less far, except from high up: there is a view over the town from the ledge\n  const k = coarse && !Title.on && onPass(p) ? clamp((p.y - 7.4)/1.4, 0, 1) : 0; if (Math.abs(k - highUp) < .02 && (k !== 0 || !highUp)) return;\n  highUp = k; scene.fog.density = .025 - .013*k; camera.far = 56 + 44*k; camera.updateProjectionMatrix();\n}")
+r("onPass = p => p.x > VIL.bridge.climb[0] && p.x < INDOORS;", "onPass = p => p.x > VIL.bridge.foot && p.x < INDOORS;")
+r("x > VIL.errand.rat.toys && x < VIL.bridge.pass[1] - 3 && z > VIL.bridge.pass[2] + 1 :", "x > VIL.errand.rat.toys && offPath(x, z) < 2.2 :"); r("(path !== 4 || x > VIL.errand.rat.toys) && isFree", "(path !== 4 || forToys(x, z)) && isFree")
+r("who: ['dove', 'goose', 'bear'], n: 5}", "who: ['dove', 'goose', 'bear'], n: 7}"); r("|platform|mountain|snow|ridge)$/", "|platform|mountain|snow|ice|ridge)$/")
+# the treasure chest on the ledge stands out of doors: home = ''
+r("roomOfChest = c => VIL.rooms.find(q => q.home === c.home).node;", "outdoors = new THREE.Group(), roomOfChest = c => c.home ? VIL.rooms.find(q => q.home === c.home).node : outdoors;")
+r("seen = here?.home === c.home;", "seen = (here?.home ?? '') === c.home;"); r("doorHead.root.position.set(chestTo.x, 0, chestTo.z);", "doorHead.root.position.set(chestTo.x, chestTo.y || 0, chestTo.z);")
+r("scene.add(gate, flame);\n", "scene.add(gate, flame, outdoors);\n  for (const c of VIL.chests) if (!c.home){ const box = kit.getObjectByName('Chest' + c.id).clone(true); box.position.set(c.x, c.y, c.z); box.rotation.y = c.rot*Math.PI/180; box.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); outdoors.add(box); }\n")
+# lanterns and the fire high up on the pass are small lights: what counts is how high they hang above the ground
+r("h.scale.setScalar(l[1] > 3 ? 1.7 : 1.1);", "h.scale.setScalar(hangs(l) > 3 ? 1.7 : 1.1);"); r("p.lamp[1] > 3 ? 26 : 5)", "hangs(p.lamp) > 3 ? 26 : 5)")
+r("function passY(x, z){", "const hangs = l => l[1]-(l[0] > 165 && l[0] < 250 ? passY(l[0], l[2]) : 0);\nfunction passY(x, z){")
+# the Block Golem lives on the pass now, the dove doesn't; named twice = twice the tickets
+r("who: ['dove', 'goose', 'bear'], n: 7}", "who: ['goose', 'goose', 'bear', 'bear', 'golem'], n: 7}")

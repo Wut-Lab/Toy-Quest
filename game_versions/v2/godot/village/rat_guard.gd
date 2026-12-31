@@ -35,7 +35,7 @@ func _ready() -> void:
 ## Off it goes. Nothing stops it.
 func run(where: Array[Vector3]) -> void:
 	way = where
-	global_position.y = 0.0
+	global_position.y = Map.climb(global_position.x, global_position.z)
 	collision_layer = 0
 	collision_mask = 0
 	model.anim.speed_scale = 2.0
@@ -55,6 +55,7 @@ func _physics_process(delta: float) -> void:
 		model.anim.speed_scale = 1.0
 	if way:
 		velocity.y = 0.0
+		global_position.y = Map.climb(global_position.x, global_position.z)
 	elif not is_on_floor():
 		velocity.y -= gravity * delta
 	talk_left = maxf(0.0, talk_left - delta)

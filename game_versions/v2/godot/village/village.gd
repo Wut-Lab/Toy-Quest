@@ -6,13 +6,14 @@ const Gate := preload("res://village/gate.gd")
 const Friends := preload("res://village/friends.gd")
 const Orders := preload("res://village/orders.gd")
 const Errand := preload("res://village/errand.gd")
+const PassRat := preload("res://village/pass_rat.gd")
 const Pointer := preload("res://village/pointer.gd")
 const Pet := preload("res://village/pet.gd")
 const Map := preload("res://village/village_map.gd")
 const MUSHROOM := {1.0: Color(0.2, 1.0, 0.86), 2.0: Color(0.6, 0.35, 1.0)}      ## the light of the two kinds in the dark forest
 const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
 const SCENERY := 4                    ## render layer of whatever casts shadows by lamplight
-const FLAT := ["snow_stage", "track", "kerb", "platform", "marble_ring", "mountain", "snow", "ridge"]    ## too low, or too far away, to need shadows of their own
+const FLAT := ["snow_stage", "track", "kerb", "platform", "marble_ring", "mountain", "snow", "ice", "ridge"]    ## too low, or too far away, to need shadows of their own
 const CELL := 24.0                    ## batches cover this many metres, so unseen parts can be skipped
 const MINI_SCALE := 7.6               ## denizens stand about 1.5 m tall
 const MINIS := {
@@ -59,7 +60,7 @@ func _ready() -> void:
 		lamp.light_size = 0.04
 		lamp.omni_range = 13.0
 		lamp.omni_attenuation = 1.4
-		lamp.shadow_enabled = l[1] > 3.0      # not the small ones on a wall
+		lamp.shadow_enabled = l[1] - (Map.climb(l[0], l[2]) if l[0] > 165.0 and l[0] < 250.0 else 0.0) > 3.0      # not the small ones on a wall, nor the lanterns and the fire high up on the pass
 		lamp.shadow_bias = 0.06
 		lamp.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID      # two pictures instead of six
 		lamp.distance_fade_enabled = true     # far lamps: no shadows, then no light
@@ -93,11 +94,23 @@ func _ready() -> void:
 	errand.flame = kit.find_child("camp_flame", true, false).duplicate()
 	errand.orders = orders
 	orders.errand = errand
+	var rat := PassRat.new()
+	rat.name = "PassRat"
+	rat.orders = orders
+	errand.rat = rat
+	for c in Map.data.chests:                 # a treasure chest out of doors: see chests.gd
+		if c.home == "":
+			var box: Node3D = kit.find_child("Chest" + c.id, true, false).duplicate()
+			box.position = Vector3(c.x, c.y, c.z)
+			box.rotation.y = deg_to_rad(c.rot)
+			add_child(box)
 	kit.free()
 	orders.name = "Orders"
 	add_child(orders)
 	errand.name = "Errand"
 	add_child(errand)
+	add_child(rat.rat)
+	add_child(rat)
 	var friends := Friends.new()
 	friends.name = "Friends"
 	add_child(friends)
@@ -276,6 +289,32 @@ func _box(body: StaticBody3D, x: float, z: float, hx: float, hz: float, bottom: 
 	_shape(body, s, Vector3(x, (top + bottom) / 2, z))
 
 
+## The ground up the mountain pass, which also keeps the camera out of the rock, and the line around it that nobody crosses.
+func _mountain_pass(body: StaticBody3D, tall: StaticBody3D) -> void:
+	var g: Dictionary = Map.data.ground
+	var spot := func(i: int, j: int) -> Vector3: return Vector3(g.x + i, g.h[j * int(g.nx) + i] * 0.01, g.z + j)
+	var faces := PackedVector3Array()
+	for j in int(g.nz) - 1:
+		for i in int(g.nx) - 1:
+			for c: Array in [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]:
+				faces.append(spot.call(i + c[0], j + c[1]))
+	_faces(tall, faces)
+	faces = PackedVector3Array()
+	for l: Array in Map.data.walls:
+		var a := Vector3(l[0], -1.0, l[1])
+		var b := Vector3(l[2], -1.0, l[3])
+		var up := Vector3(0, 40, 0)
+		faces.append_array([a, b, b + up, a, b + up, a + up])
+	_faces(body, faces)
+
+
+func _faces(body: StaticBody3D, faces: PackedVector3Array) -> void:
+	var s := ConcavePolygonShape3D.new()
+	s.backface_collision = true
+	s.set_faces(faces)
+	_shape(body, s, Vector3.ZERO)
+
+
 func _solids() -> void:
 	var body := StaticBody3D.new()
 	var tall := StaticBody3D.new()        # houses also stop the camera (layer 2)
@@ -283,7 +322,7 @@ func _solids() -> void:
 	add_child(body)
 	add_child(tall)
 	for b in Map.data.boxes:
-		_box(tall if b[4] >= 6 else body, b[0], b[1], b[2], b[3], 0.0, b[4])
+		_box(tall if Map.is_house(b) else body, b[0], b[1], b[2], b[3], 0.0, b[4])
 	var h: float = Map.data.half
 	var far: float = Map.data.east[0]     # the path runs on to here, in a lane this wide to each side
 	var lane: float = Map.data.east[1]
@@ -312,23 +351,13 @@ func _solids() -> void:
 		_box(body, town.x1 + 0.5, (e[0] + e[1]) / 2, 0.5, (e[1] - e[0]) / 2, -1.0, 9.0)
 	for z in [b.reg[2] - 0.5, b.reg[3] + 0.5]:
 		_box(body, (town.x1 + b.pass[0]) / 2, z, (b.pass[0] - town.x1) / 2, 0.5, -1.0, 12.0)
-	var w: Array = b.pass                        # beyond it, the road to the mountain pass, which is wider
-	var yard: Array = b.yard                     # and Brass's place, on the north side of that
-	_box(body, (w[0] + w[1]) / 2, w[3] + 0.5, (w[1] - w[0]) / 2 + 1, 0.5, -1.0, 9.0)
-	_box(body, (w[0] + yard[0]) / 2, w[2] - 0.5, (yard[0] - w[0]) / 2, 0.5, -1.0, 9.0)
-	_box(body, yard[0] - 0.5, (yard[2] + w[2]) / 2, 0.5, (w[2] - yard[2]) / 2, -1.0, 9.0)
-	_box(body, (yard[0] + yard[1]) / 2, yard[2] - 0.5, (yard[1] - yard[0]) / 2 + 1, 0.5, -1.0, 9.0)
+	var w: Array = b.pass                        # beyond it, the road to the castle towers, which is wider
+	for z in [w[2] - 0.5, w[3] + 0.5]:
+		_box(body, (w[0] + w[1]) / 2 - 0.7, z, (w[1] - w[0]) / 2, 0.5, -1.0, 9.0)
 	for e in [[w[2], b.reg[2]], [b.reg[3], w[3]]]:
 		_box(body, w[0] - 0.5, (e[0] + e[1]) / 2, 0.5, (e[1] - e[0]) / 2, -1.0, 9.0)
-	_box(body, w[1] + 0.5, (yard[2] + w[3]) / 2, 0.5, (w[3] - yard[2]) / 2 + 1, -1.0, 9.0)
-	_box(body, (110 + w[1]) / 2, b.z, (w[1] - 110) / 2 + 1, 10, -1.0, 0.0)
-	for x in range(int(b.climb[0]), int(w[1]) + 1):      # the ground climbs up the pass, a metre at a time
-		var step := PackedVector3Array()
-		for z in [yard[2] - 1.0, w[3] + 1.0]:
-			step.append_array([Vector3(x, -0.5, z), Vector3(x + 1, -0.5, z), Vector3(x, Map.climb(x), z), Vector3(x + 1, Map.climb(x + 1), z)])
-		var ramp := ConvexPolygonShape3D.new()
-		ramp.points = step
-		_shape(body, ramp, Vector3.ZERO)
+	_box(body, (110 + w[1]) / 2, b.z, (w[1] - 110) / 2, 10, -1.0, 0.0)
+	_mountain_pass(body, tall)
 	for i in b.prof.size() - 1:
 		var p: Array = b.prof[i]
 		var q: Array = b.prof[i + 1]

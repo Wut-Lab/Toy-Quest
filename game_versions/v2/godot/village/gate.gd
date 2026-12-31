@@ -3,7 +3,7 @@ extends Node
 ## heard enough of his lessons (see lessons.gd; what he says and how many he wants is in the map, layout.py). Then he steps aside to his place under the lamp.
 
 const Lessons := preload("res://lessons.gd")
-const VILLAGE_END := 200.0            ## beyond this x is the room indoors
+const VILLAGE_END := 260.0            ## beyond this x is the room indoors
 
 var guide: Node3D
 var post: Vector3                     # his place under the lamp

@@ -40,9 +40,17 @@
 ## 3. Tin's quest
 - [x] Find it: Tin frets over the fallen clock; he can't lift it alone and won't let just anyone touch it
 - [x] Tin sends you to a friend whose word he trusts: Brass, a reclusive clock mender up in the mountains (instead of the walk with steady hands)
-- [x] The Mountain Pass is open once Tin has asked you: a snowy road with its own wild toys (levels 4 to 7), ending at boulders for now
+- [x] The Mountain Pass is open once Tin has asked you: a snowy road with its own wild toys (levels 4 to 7), ending at a roadblock for now
 - [x] Brass's place on a path off that road: log cabin, roof with a fire pit and two logs to sit on, rail fence with a gap, a sign
 - [x] Brass first says only "...", then lets you explain; he gives you a note for Tin
+- [x] A rat soldier with a Wind-up Rat and a Tin Cannon guards the road just past the gate: he has orders (level 6). Beaten, he runs into the trees
+- [x] He is back when you carry Brass's note and wants a rematch before he lets you into town (level 7). Lose, and you wake up by Brass's fire
+- [x] The way up is a real climb: a wide landing with few trees, two bends, a frozen pond and waterfall, a wooden bridge, Brass at the top
+- [x] A side ledge with a log seat, a treasure chest (Spare Spring, Patch Kit, 10 gold) and a view over Minute City
+- [x] The road goes on to the right of Brass's cabin, cut through the rock, up to a roadblock ("The snow won. We are digging.")
+- [ ] What lies beyond the roadblock
+- [x] Toys on the pass: Teddy Drummer, Glass Goose and, rarely, a wild Block Golem (Paper Dove moved out)
+- [ ] Plush Yeti, the surprise beyond the roadblock: designed, saved for later (see `Design - Plush Yeti.md`)
 - [ ] Inside Brass's cabin (?)
 - [x] Lift it together: he takes the top, you take the bottom; the clock ends up beside his counter and the back door is free
 - [ ] The clock is mended a bit more after each milestone (?):

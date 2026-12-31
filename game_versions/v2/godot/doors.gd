@@ -15,7 +15,7 @@ const Insides := {"station_inside": preload("res://station_inside.glb"), "house_
 		"clockshop_inside": preload("res://clockshop_inside.glb"), "forest_inside": preload("res://forest_inside.glb")}
 const Switcher := preload("res://character_switcher.gd")
 
-const INDOORS := 200.0                ## from this x on you are in one of the rooms
+const INDOORS := 260.0                ## from this x on you are in one of the rooms
 const REACH := 1.4                    ## how near the doorstep you must be
 const OPEN := 1.5                     ## radians the door swings
 const ASIDE := Vector2(0.45, 1.35)    ## where he waits while it swings: to the right, metres from the door
@@ -216,6 +216,8 @@ func home() -> String:
 
 ## The room that belongs to somebody, by the name home() gives it.
 func room_of(owner_name: String) -> Node3D:
+	if owner_name.is_empty():              # out of doors
+		return get_node("../Village")
 	return _rooms[_rooms.find_custom(func(q: Dictionary) -> bool: return q.size.get("home", "") == owner_name)].node
 
 

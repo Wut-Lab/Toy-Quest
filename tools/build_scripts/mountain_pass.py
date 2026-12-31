@@ -1,5 +1,5 @@
 # The snowy pass behind Minute City's castle towers (its shape: mountain_shape.py): the mountains, the ground you walk on there, and the place of Brass, who mends clocks too but keeps to himself:
-# a log cabin with a roof beside it over a fire pit, logs to sit on, and a rail fence. Everything is built in metres, fronts face -Y.
+# a log cabin with a roof beside it over a fire pit, logs to sit on, and a rail fence. Also the wooden bridge over the frozen stream, its ice, and the treasure chest on the ledge. Everything is built in metres, fronts face -Y.
 # blender -b --factory-startup --python mountain_pass.py -- kit          -> assets\models\pass_kit.glb and pictures pass_*.png. Then slim_all.ps1 pass_kit
 import sys, os
 BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'
@@ -11,13 +11,13 @@ SNOW = tex_mat('Snow', 'snow.jpg', .8); ROCK = tex_mat('Rock', 'rock.jpg', .95)
 # ------------------------------------------------ the mountains: one picture, seen from above
 mix = lambda p, q, t: p*(1-t[..., None])+q*t[..., None]
 def mountain_tex(n=1024):
-    v, u = np.mgrid[0:n, 0:n]/(n-1); x, z = X0+u*(X1-X0), MZ+HALFZ-v*2*HALFZ; h = height(x, z); dz, dx = np.gradient(h, 2*HALFZ/(n-1), (X1-X0)/(n-1)); steep = np.hypot(dx, dz)
+    v, u = np.mgrid[0:n, 0:n]/(n-1); x, z = X0+u*(X1-X0), MZ+HALFZ-v*2*HALFZ; h = seen(height, .5, (X0, X1, MZ-HALFZ, MZ+HALFZ))(x, z); dz, dx = np.gradient(h, 2*HALFZ/(n-1), (X1-X0)/(n-1)); steep = np.hypot(dx, dz)
     a, b, f = smooth(n, 30), smooth(n, 7), smooth(n, 1.6); band = np.sin(h*2.1+a*2.2+b*.8)
     rock = np.array([.41, .385, .36])*(1+.10*a+.09*b+.09*f+.05*band)[..., None]; col = mix(np.array([.235, .30, .10])*(1+.10*b+.10*f+.06*a)[..., None], rock, step((steep-.62+.16*b+(h-9)*.05)/.45))
     here = np.clip(1.9-np.abs(z-MZ)/34, 0, 1); col = mix(col, np.array([.90, .92, .96])*(1+.018*f+.012*b)[..., None], step((h+23*here-13-3.0*a-1.6*b)/4)*step((1.75+.75*here+.35*b+.15*f-steep)/.6)); save_tex('mountain', col)      # snow: deep in the pass, only high up to its left and right
 def mountain():
     root = empty('mountain'); nx, nz = 78, 150; bm = bmesh.new(); g = []
-    for j in range(nz+1): g.append([bm.verts.new((x-X0, -(z-MZ), float(height(x, z))-.06-.25*float(step((PASS_END+3-x)/2)*step(1-outside(x, z)/1.5)))) for x, z in ((X0+(X1-X0)*i/nx, MZ-HALFZ+2*HALFZ*j/nz) for i in range(nx+1))])      # a little lower under the ground you walk on
+    for j in range(nz+1): g.append([bm.verts.new((x-X0, -(z-MZ), float(height(x, z))-.06-1.3*float(step((6.5-outside(x, z))/3)))) for x, z in ((X0+(X1-X0)*i/nx, MZ-HALFZ+2*HALFZ*j/nz) for i in range(nx+1))])      # well below the finer ground around the road
     uv_ = bm.loops.layers.uv.new('UVMap')
     for j in range(nz):
         for i in range(nx):
@@ -25,28 +25,85 @@ def mountain():
             for l in f.loops: l[uv_].uv = (l.vert.co.x/(X1-X0), (l.vert.co.y+HALFZ)/(2*HALFZ))
     me = bpy.data.meshes.new('MountainMesh'); bm.to_mesh(me); bm.free(); me.materials.append(MOUNT); o = bpy.data.objects.new('MountainMesh', me); S.collection.objects.link(o); o.parent = root; return root
 # ------------------------------------------------ the ground up there: snow with the road and Brass's path trodden into it, one picture with its finer grain painted in
-GX0, GX1, GZ0, GZ1 = 153.0, 203.0, 33.0, 93.0
+GX0, GX1, GZ0, GZ1 = 153.0, 241.0, 33.0, 99.0
+_trail, _stub, _spur, _door = [tuple(p[:2]) for p in TRAIL_[::3]]+[LEDGE[:2]], [tuple(p[:2]) for p in STUB_[::3]], SPUR, [SPUR[-1], (189.0, 51.2), (CABIN[0], 50.0), (CABIN[0], 49.0)]
+_side = seen(lambda x, z: np.minimum(np.minimum(near_way(x, z, _spur)-.85, near_way(x, z, _door)-.60), np.minimum(near_way(x, z, _trail)-.55, np.minimum(near_way(x, z, _stub)-1.45, np.hypot((x-FIRE[0])*.92, z-FIRE[1]-.2)-2.35))))
 def paths_(x, z, wob=0):                                   # 1 on a trodden path ... 0 in deep snow
-    road = np.abs(z-way(x))/np.hypot(1, .35)*step((x-157)/3)+9*(1-step((x-157)/3)); spur = near_way(x, z, SPUR); door = near_way(x, z, [SPUR[-1], (189.0, 51.2), (CABIN[0], 50.0), (CABIN[0], 49.0)])
-    d = np.minimum(np.minimum(road-1.45, spur-.85), door-.60); d = np.minimum(d, np.hypot((x-FIRE[0])*.92, z-FIRE[1]-.2)-2.35); return step((.45+wob-d)/.85)*step((PASS_END-.5-x)/2)
+    return step((.45+wob-np.minimum(roadd(x, z)-1.45+9*(1-step((x-157)/3)), _side(x, z)))/.85)
+_high = seen(height); _steep = seen(lambda x, z: np.hypot(height(x+.4, z)-height(x-.4, z), height(x, z+.4)-height(x, z-.4))/.8)
+_bed = seen(lambda x, z: np.minimum(near_way(x, z, STREAM)-1.15, np.hypot(x-POND[0], z-POND[1])-POND[2]))      # how far from the ice
 def ground_tex(n=2048):
     v, u = np.mgrid[0:n, 0:n].astype(np.float32)/(n-1); x, z = GX0+u*(GX1-GX0), GZ1-v*(GZ1-GZ0); a, b, c, f = smooth(n, 60), smooth(n, 14), smooth(n, 4), smooth(n, 1.1)
     col = np.array([.90, .925, .965], np.float32)*(1+.010*a+.010*b+.016*f)[..., None]
-    k = paths_(x, z, .30*a+.20*b+.08*c); mud = np.array([.40, .325, .25], np.float32)*(1+.09*b+.08*c+.10*f)[..., None]; slush = np.array([.70, .69, .69], np.float32)*(1+.04*c+.05*f)[..., None]
+    band = np.sin(_high(x, z)*3.4+a*1.6+b*.7); rock = np.array([.41, .385, .36], np.float32)*(1+.10*a+.08*b+.07*c+.08*f+.07*band)[..., None]      # layers of rock where it is too steep for snow to lie
+    col = mix(col, rock, step((_steep(x, z)-1.05-.95*np.maximum(step((x-205)/7), np.maximum(step((z-88)/6), step((44-z)/6)))+.16*b+.14*c+.10*band)/.45))
+    k = paths_(x, z, .30*a+.20*b+.08*c)*step(_bed(x, z)/.8); mud = np.array([.40, .325, .25], np.float32)*(1+.09*b+.08*c+.10*f)[..., None]; slush = np.array([.70, .69, .69], np.float32)*(1+.04*c+.05*f)[..., None]
     col = mix(col, slush, k*.85); col = mix(col, mud, step((k-.52+.20*b+.14*c+.05*f)/.34)*step(k*5-.6)*.92)      # packed snow at the edges, bare earth where most feet go
     ash = step((1.25+.12*b-np.hypot(x-FIRE[0], z-FIRE[1]))/.6)*.45; save_tex('pass_ground', mix(col, np.array([.23, .20, .18], np.float32)*(1+.1*f)[..., None], ash))
 def ground():
-    root = empty('snow'); d = .55; nx, nz = int((GX1-GX0)/d), int((GZ1-GZ0)/d); X, Z = np.meshgrid(np.linspace(GX0, GX1, nx+1), np.linspace(GZ0, GZ1, nz+1)); n_ = rough(X*3.1, Z*3.1)*.5+rough(X*1.3+40, Z*1.3)*.5; up = step((X-160)/5)
+    root = empty('snow'); d = .5; nx, nz = int((GX1-GX0)/d), int((GZ1-GZ0)/d); X, Z = np.meshgrid(np.linspace(GX0, GX1, nx+1), np.linspace(GZ0, GZ1, nz+1)); n_ = rough(X*3.1, Z*3.1)*.5+rough(X*1.3+40, Z*1.3)*.5; up = step((X-160)/5)
     low = .16*np.clip((X-158.5)/9, -1, 1)+.045*n_-.07*step((2.6-np.abs(Z-way(X)))/1.6)+.02      # by the towers the snow ends in ragged edges, and the earth of the road shows
-    deep = .035+.022*np.clip(n_, -1.5, 1.5)-.028*paths_(X, Z)+np.clip(outside(X, Z)/4, 0, 1)*.10; H = low*(1-up)+deep*up; H = np.where(H > .2, .2+(H-.2)*.4, H)
-    edge = np.minimum(np.minimum(X-GX0, GX1-X), np.minimum(Z-GZ0, GZ1-Z)); H = H-.5*step(1-edge/2.5); Y = np.maximum(height(X, Z), 0)+H
-    bm = bmesh.new(); g = [[bm.verts.new((X[j, i]-X0, -(Z[j, i]-MZ), float(Y[j, i]))) for i in range(nx+1)] for j in range(nz+1)]; uv_ = bm.loops.layers.uv.new('UVMap'); G_ = height(X, Z)
+    out_ = outside(X, Z); wet = step(_bed(X, Z)/.8); deep = (.035+.022*np.clip(n_, -1.5, 1.5)-.028*paths_(X, Z)+np.clip(out_/4, 0, 1)*(.10+.10*np.clip(n_, -1, 1.5)))*wet; H = low*(1-up)+deep*up; H = np.where(H > .2, .2+(H-.2)*.4, H)
+    edge = np.minimum(np.minimum(X-GX0, GX1-X), np.minimum(Z-GZ0, GZ1-Z)); H = H-1.6*step(1-edge/2.5); hi = height(X, Z); H = H-.9*step((out_-6-1.2*np.clip(n_, -1.5, 1.5))/2.5)*step((1.2-hi)/.8)*(X > 160); Y = np.maximum(hi, 0)+H      # at the foot it thins out into the grass
+    cliff = _steep(X+d/2, Z+d/2) > 1.75; cut_ = (X > 206) & (Z < 74); cliff &= (X < 202) | cut_ & (_steep(X+d/2, Z+d/2) > 2.7)      # the bank below the ledge, and the walls of the cut beyond Brass's place
+    bm = bmesh.new(); g = [[bm.verts.new((X[j, i]-X0, -(Z[j, i]-MZ), float(Y[j, i]))) for i in range(nx+1)] for j in range(nz+1)]; uv_ = bm.loops.layers.uv.new('UVMap')
     for j in range(nz):
         for i in range(nx):
-            if X[j, i] < 166 and H[j:j+2, i:i+2].max() < -.02 or outside(X[j, i], Z[j, i]) > 9: continue
+            if X[j, i] < 166 and H[j:j+2, i:i+2].max() < -.02 or out_[j, i] > (17 if cut_[j, i] else 9): continue
             f = bm.faces.new((g[j+1][i], g[j+1][i+1], g[j][i+1], g[j][i])); f.smooth = True
             for l in f.loops: l[uv_].uv = ((l.vert.co.x+X0-GX0)/(GX1-GX0), (l.vert.co.y+GZ1-MZ)/(GZ1-GZ0))
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); part('Drifts', [obj('d', bm, GROUND, 180)], root); return root
+            if cliff[j, i]:                                # a rock face: seen from above, the picture would be drawn out into streaks here
+                f.material_index = 1; f.normal_update(); side = abs(f.normal.x) > abs(f.normal.y)
+                for l in f.loops: c = l.vert.co; l[uv_].uv = ((c.y if side else c.x)/3.4, c.z/3.4)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); o = obj('d', bm, GROUND, 180); o.data.materials.append(ROCK); part('Drifts', [o], root); return root
+# ------------------------------------------------ the frozen stream: a fall that froze on its way down the rock, the stream below it and the pond it runs into
+ICE_M = mat('Ice', (.50, .74, .84), 0, .10); ICE_D = mat('IceDeep', (.30, .56, .70), 0, .16); FROST = mat('Frost', (.86, .93, .97), 0, .55)
+w = lambda x, z, y=0: Vector((x-X0, -(z-MZ), y))           # the game's coordinates -> here
+def sheet(rows, m, closed=False):
+    bm = bmesh.new(); V = [[bm.verts.new(p) for p in q] for q in rows]
+    for a, b in zip(V, V[1:]):
+        for i in range(len(a)-1): bm.faces.new((a[i], a[i+1], b[i+1], b[i])).smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = obj('ice', bm, m, 60)
+    if sum(p.normal.z for p in o.data.polygons) < 0: o.data.flip_normals()
+    return suv(o, 2.0)
+def ice():
+    root = empty('ice'); r = random.Random(6); g = []; L = _curve([(x, z, ICE) for x, z in STREAM], .6)[:, :2]; T = np.gradient(L, axis=0); T /= np.hypot(*T.T)[:, None]
+    g.append(sheet([[w(*(p+np.array([-t[1], t[0]])*u*1.75), ICE+.012*math.sin(i*1.7+u*3)) for u in (-1, -.5, 0, .5, 1)] for i, (p, t) in enumerate(zip(L, T))], ICE_M))
+    px, pz, R = POND; g.append(sheet([[w(px+cos(a)*R*k*1.22, pz+math.sin(a)*R*k*1.22, ICE-.004) for a in [2*pi*q/40 for q in range(41)]] for k in (.02, .4, .75, 1)], ICE_D))
+    for _ in range(9):                                     # cracks, white with frost, and a few drifts blown over the ice
+        a, k = r.uniform(0, 6.28), r.uniform(.1, .7); x, z, t = px+cos(a)*R*k, pz+math.sin(a)*R*k, r.uniform(0, 6.28)
+        for _ in range(4): q, v = (x+cos(t)*.55, z+math.sin(t)*.55), t+r.uniform(-.7, .7); g.append(bar(w(x, z, ICE+.004), w(*q, ICE+.004), .03, .012, FROST)); (x, z), t = q, v
+    for x, z, s in ((px-3.0, pz+1.9, 1.2), (px+1.2, pz-3.2, 1.1), (200.6, 75.6, .7), (209.4, 78.0, .8)): g.append(xform(sphere((0, 0, 0), s, SNOW, .10, 14), T3(w(x, z, ICE-.03))))
+    # the fall: ribs of ice side by side, each following the rock
+    fall = np.linspace(211.4, 219.5, 26)
+    for k in range(9):
+        off, rad = (k-4)*.36+r.uniform(-.07, .07), r.uniform(.17, .34); top_ = 219.5-abs(k-4)*.35-r.uniform(0, .8); P = [(x, 77.0+off*(1.0-.25*(x-211.4)/8)+.10*math.sin(x*1.3+k)) for x in fall if x < top_]
+        g.append(tube([tuple(w(x, z, max(ICE-.05, float(_high(x, z)))+.10+.12*math.sin(k*2.6))) for x, z in P], lambda t, rad=rad, k=k: rad*(1.25-.45*t)*(1+.26*math.sin(t*15+k*2)+.10*math.sin(t*37+k)), (ICE_M, ICE_D, ICE_M, FROST)[k % 4], 9))
+    for k in range(15): a = r.uniform(-1.9, 1.9); s = r.uniform(.14, .34); g.append(xform(sphere((0, 0, 0), s, (FROST, ICE_M)[k % 2], .8, 9), T3(w(211.2+r.uniform(-.5, .5), 77+a, ICE+.05))))
+    part('IceSheet', g, root); return root
+def icicles(a, b, n, r, long=.42):                         # hanging from a line
+    out = []
+    for k in range(n): p = Vector(a).lerp(Vector(b), (k+r.uniform(.2, .8))/n); h = r.uniform(.3, 1)*long; out.append(turned([(1e-4, -h), (.012, -h*.7), (.030, 0), (1e-4, .01)], ICE_M, tuple(p), 'Z', 7))
+    return out
+PLANK, PLANK2 = wood('Weathered', (.46, .31, .18), .6, .6, .10), wood('WeatheredDark', (.38, .25, .145), .6, .6, .10)
+def snow_bridge():                                         # round logs with planks across, a rail on each side: built along Y, its floor at 0
+    root = empty('snow_bridge'); r = random.Random(9); HL, HW = BRIDGE_[3]+.25, BRIDGE_[4]+.42; g = []
+    for x in (-1.05, 0, 1.05): g += log((x, -HL-.35, -.24), (x, HL+.35, -.24), .15, LOGD, 12)
+    n = 19
+    for k in range(n): y = -HL+2*HL*(k+.5)/n; g.append(bx(None, (2*HW+r.uniform(-.10, .10), 2*HL/n-.025, .07), r.choice((PLANK, PLANK, PLANK2)), .008, 0, T3((r.uniform(-.03, .03), y, -.045+r.uniform(-.006, .006))) @ RZ(r.uniform(-.012, .012))))
+    for s in (1, -1):
+        X = s*(HW-.10)
+        for y in (-HL+.15, 0, HL-.15): g += log((X, y, -.35), (X, y, 1.06), .085, LOGD, 10)+[snowy(T3((X, y, 1.06)), .22, .22, .08, 3, .01)]
+        g += log((X, -HL-.05, .92), (X, HL+.05, .92), .060, LOG, 9)+log((X, -HL-.05, .48), (X, HL+.05, .48), .050, LOG, 9)
+        g += [snowy(T3((X, q*HL/2, .965)), .11, HL*.86, .05, 5+q, .015) for q in (1, -1)]+[snowy(T3((s*(HW-.30), q*HL*.48, -.012)), .38, HL*.85, .07, 11+q+s, .10) for q in (1, -1)]
+        g += icicles((s*(HW+.02), -HL+.3, -.09), (s*(HW+.02), HL-.3, -.09), 17, r)
+    part('BridgeWood', g, root); return root
+def chest():                                               # the same treasure chest as in the dark forest (forest.py), here with 'Ledge' in its parts' names
+    s = open(BS+'forest.py', encoding='utf8').read(); a = s.index("CRED = mat("); s = '\n'.join(q for q in s[a:s.index("CH2 = chest_at(")].replace('Clearing', 'Ledge').split('\n') if not q.startswith('def chest_at')); G_ = globals(); root = empty('ChestLedge')
+    def one(name, obs): o = join(name, obs) if len(obs) > 1 else obs[0]; o.name = o.data.name = name; return o
+    space = dict(G_, join=one, chest_at=lambda k: root, root=root); exec(s, space)
+    GOLD_ = mat('ChestGold', (1.0, .62, .06), .25, .30); k_ = [cyl((cx, cy, -.09+.036*i), rr, h, GOLD_, 'Z', 28) for i, (cx, cy) in enumerate(((0, 0), (.018, -.012), (-.012, .014), (.010, .010))) for rr, h in ((.115, .030), (.085, .036))]
+    q = space['own']('LedgeLoot2', k_+[cyl((0, 0, .135), .115, .030, GOLD_, 'Y', 28), cyl((0, 0, .135), .085, .036, GOLD_, 'Y', 28)], root); q.matrix_local = T3((0, 0, .42)); return root
 def stage():                                               # a level piece of the same for the battle screen up here
     root = empty('snow_stage'); bm = bmesh.new(); uv_ = bm.loops.layers.uv.new('UVMap'); r = 17; g = []
     for j in range(35): g.append([bm.verts.new((i-r, j-r, max(0, hypot(i-r, j-r)-7)**2*.021*(1+.5*math.sin(i*1.3)*math.cos(j*1.1)))) for i in range(35)])
@@ -154,6 +211,24 @@ def fire_pit():
 def sign_():                                               # where the path leaves the road. He isn't fond of visitors
     root = empty('brass_sign'); g = log((0, .05, -.05), (0, .05, 1.62), .075, LOGD, 9)+[bx((0, -.05, 1.24), (1.30, .07, .62), OAK, .014), bx((0, -.045, 1.24), (1.38, .05, .70), GREEN, .014), snowy(T3((0, -.02, 1.59)), 1.40, .16, .07, 4, .02), snowy(T3((0, .05, 1.63)), .2, .2, .07, 8, .01)]
     g += [xform(text('Brass', .26, BRASS, .012), T3((0, -.092, 1.36))), xform(text('No visitors.', .125, IVORY, .010), T3((0, -.092, 1.13))), xform(text('(Well... knock first.)', .078, IVORY, .010), T3((0, -.092, 1.005)))]; part('BrassSignBoard', g, root); return root
+def roadblock():                                           # two striped boards on trestles right across the road, a sign, a lantern at each end, and the snow it is all about
+    root = empty('roadblock'); g = []; W = 2.75; r = random.Random(3)
+    for x in (-W+.25, 0, W-.25):
+        for s in (1, -1): g += log((x, s*.42, -.10), (x, -s*.05, 1.32), .065, LOGD, 9)
+        g += log((x, -.24, .42), (x, .24, .42), .040, LOGD, 8)
+    for z in (.62, 1.10):                                  # the boards, their stripes slanting towards the middle
+        g.append(bx((0, -.135, z), (2*W, .05, .27), CREAM, .008)); n = 9
+        for k in range(n):
+            x = -W+.22+(2*W-.44)*k/(n-1); t = .09 if x < 0 else -.09
+            for y in (-.172, -.110): g.append(prism([(x-.14-t, z-.128), (x+.14-t, z-.128), (x+.14+t, z+.128), (x-.14+t, z+.128)], y, y+.012, RED, 0))
+        g.append(snowy(T3((0, -.135, z+.135)), 2*W-.1, .10, .05, 6, .02)) if z > 1 else None
+    g += [bx((0, -.215, .93), (1.72, .06, .74), GREEN, .014), bx((0, -.235, .93), (1.62, .06, .64), OAK, .012), snowy(T3((0, -.21, 1.30)), 1.74, .14, .07, 4, .02)]
+    g += [xform(text('Road closed', .215, IVORY, .012), T3((0, -.272, 1.09))), xform(text('The snow won. We are digging.', .088, IVORY, .010), T3((0, -.272, .885))), xform(text('Rook and Bastion', .078, IVORY, .010), T3((0, -.272, .735)))]
+    for s in (1, -1): x = s*(W-.25); g += [bx((x, 0, 1.33), (.20, .20, .05), IRON, .006), cyl((x, 0, 1.46), .078, .20, GLOW, 'Z', 12), bx((x, 0, 1.58), (.22, .22, .045), IRON, .006), cyl((x, 0, 1.63), .045, .07, IRON, 'Z', 10)]+[bx((x+a*.082, b*.082, 1.46), (.018, .018, .21), IRON) for a in (1, -1) for b in (1, -1)]
+    # the slide: heaps of snow from wall to wall, and two shovels that somebody left in it
+    for x, y, a, b, h in ((-1.9, 2.3, 2.0, 1.5, 1.25), (.3, 2.7, 2.3, 1.7, 1.75), (2.3, 2.2, 1.9, 1.4, 1.35), (-.9, 1.6, 1.3, .8, .55), (1.4, 1.5, 1.2, .8, .50)): o = sphere((0, 0, 0), 1, SNOW, 1, 18); g.append(suv(xform(o, T3((x, y, -.15)) @ Matrix.Diagonal((a, b, h, 1))), 2.2))
+    for x, t in ((-1.25, .22), (.95, -.30)): M = T3((x, 1.25, .30)) @ R3(t, 4, 'Y') @ R3(-.30, 4, 'X'); g += [xform(rod((0, 0, .55), .024, 1.10, PLANK, 'Z', .003, 9), M), bx(None, (.26, .035, .034), PLANK, .006, 0, M @ T3((0, 0, 1.10))), bx(None, (.25, .022, .32), RED, .006, 0, M @ T3((0, 0, -.08)))]
+    part('RoadblockWood', g, root); return root
 def log_seat():
     root = empty('log_seat'); g = log((-.98, 0, .235), (.98, 0, .235), .235, LOGD, 16); r = random.Random(2)
     g += [bx((0, .02, .462), (1.80, .27, .02), ENDS, .006)]+[x for s in (1, -1) for x in log((s*.62, -.30, .07), (s*.62, .30, .07), .085, LOG, 8)]+log((.45, .17, .26), (.62, .36, .40), .05, LOGD, 8); part('SeatLog', g, root); return root
@@ -163,7 +238,7 @@ def rail_fence():                                          # 2 m from x = 0 to x
     end = empty('rail_post'); part('RailEnd', post_(0), end); return root, end
 
 mountain_tex(); ground_tex(); MOUNT = tex_mat('Mountain', 'mountain.jpg', .95); GROUND = tex_mat('PassGround', 'pass_ground.jpg', .88); TRODDEN = mat('Trodden', (.40, .37, .36), 0, .95)
-ROOTS = [mountain(), ground(), stage(), cabin(), *fire_pit(), sign_(), log_seat(), *rail_fence()]
+ROOTS = [mountain(), ground(), ice(), snow_bridge(), chest(), roadblock(), stage(), cabin(), *fire_pit(), sign_(), log_seat(), *rail_fence()]
 bpy.context.view_layer.update(); ALL = [o for r in ROOTS for o in (r, *r.children_recursive)]
 for o in [o for o in S.objects if o not in ALL]: bpy.data.objects.remove(o)
 for i in {n.image for q in ALL if q.data for m in q.data.materials for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image}:
@@ -172,11 +247,11 @@ print('tris', {o.name: sum(len(p.vertices)-2 for p in o.data.polygons) for o in 
 for o in S.objects: o.select_set(True)
 f_ = OUT+r'\assets\models\pass_kit.glb'; bpy.ops.export_scene.gltf(filepath=f_, use_selection=True, export_format='GLB', export_animations=False, export_image_format='JPEG', export_image_quality=82); print('GLB', os.path.getsize(f_)//1024, 'KB')
 # ---- pictures: everything where the games put it
-w = lambda x, z, y=0: Vector((x-X0, -(z-MZ), y)); PY = CLIMB[2]; R = {r.name: r for r in ROOTS}
+PY = TOP; R = {r.name: r for r in ROOTS}
 def copy_(k, x, z, rot):
     n = empty(k+'_c', None, w(x, z, PY)); n.rotation_euler.z = radians(rot)
     for c in R[k].children: q = c.copy(); S.collection.objects.link(q); q.parent = n
-R['house_brass'].location = w(*CABIN, PY); R['fire_pit'].location = R['camp_flame'].location = w(*FIRE, PY); R['brass_sign'].location = w(*SIGN_AT[:2], PY); R['brass_sign'].rotation_euler.z = radians(SIGN_AT[2]); R['snow_stage'].location = (0, 0, -60)
+R['house_brass'].location = w(*CABIN, PY); R['fire_pit'].location = R['camp_flame'].location = w(*FIRE, PY); R['brass_sign'].location = w(*SIGN_AT[:2], PY); R['brass_sign'].rotation_euler.z = radians(SIGN_AT[2]); R['snow_stage'].location = (0, 0, -60); R['snow_bridge'].location = w(*BRIDGE_[:2], float(climb(*BRIDGE_[:2]))+.05); R['snow_bridge'].rotation_euler.z = radians(BRIDGE_[2]); R['roadblock'].location = w(*BLOCK[:2], BLOCK[3]); R['roadblock'].rotation_euler.z = radians(BLOCK[2]); R['ChestLedge'].location = w(*CHEST_AT[:2], PY); R['ChestLedge'].rotation_euler.z = radians(CHEST_AT[2])
 for x, z, t in SEAT_LOGS: copy_('log_seat', x, z, t)
 for k in range(4): copy_('rail_fence', RAILS[0]+2*k, RAILS[2], 0); copy_('rail_fence', RAILS[1]-2*k-2, RAILS[2], 0)
 for k in ('log_seat', 'rail_fence', 'rail_post'): R[k].location = (0, 0, -60)
@@ -188,6 +263,6 @@ S.render.engine = 'CYCLES'; S.view_settings.view_transform = 'AgX'; S.render.res
 p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = 'OPTIX'; p.get_devices()
 for d in p.devices: d.use = d.type != 'CPU'
 S.cycles.device = 'GPU'
-for n, loc, tgt, lens in (('road', w(158, 69.3, 3.4), w(186, 64, 3), 22), ('home', w(186.0, 62, 5.6), w(187.8, 47, 3.7), 24), ('fire', w(181.5, 54.5, 4.6), w(187.5, 46.5, 3.5), 26), ('over', w(165, 84, 24), w(187, 58, 2), 26)):
+for n, loc, tgt, lens in (('road', w(158, 70, 3.4), w(186, 68, 4), 20), ('home', w(200.0, 62, 12.0), w(187.8, 48, 9.7), 24), ('bridge', w(201, 85.5, 8.2), w(208, 73, 5), 24), ('block', w(219.6, 53.6, 12.0), w(227, 54.6, 10.8), 24), ('fork', w(204.5, 66.6, 10.6), w(214, 55, 9), 22), ('over', w(150, 104, 38), w(192, 66, 3), 26), ('top', w(188, 69.4, 95), w(188, 69.3, 0), 30)):
     c_ = bpy.data.cameras.new(n); c_.lens = lens; c_.clip_end = 500; S.camera = aim(bpy.data.objects.new(n, c_), loc, tgt); S.render.filepath = os.path.join(os.environ.get('NC_OUT', OUT+r'\renders'), 'pass_%s.png' % n); bpy.ops.render.render(write_still=True)
 print('ALLDONE'); sys.stdout.flush(); os._exit(0)

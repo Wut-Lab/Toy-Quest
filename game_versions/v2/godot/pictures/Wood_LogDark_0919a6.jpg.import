@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cl654ahkdtn2m"
-path.bptc="res://.godot/imported/pass_ground_aad024.jpg-42031be0525ed1a5ca1cb087897aae24.bptc.ctex"
+uid="uid://44khtr8wyw5s"
+path.bptc="res://.godot/imported/Wood_LogDark_0919a6.jpg-a2866a6aa2b417077a4591543827b112.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/pass_ground_aad024.jpg"
-dest_files=["res://.godot/imported/pass_ground_aad024.jpg-42031be0525ed1a5ca1cb087897aae24.bptc.ctex"]
+source_file="res://pictures/Wood_LogDark_0919a6.jpg"
+dest_files=["res://.godot/imported/Wood_LogDark_0919a6.jpg-a2866a6aa2b417077a4591543827b112.bptc.ctex"]
 
 [params]
 

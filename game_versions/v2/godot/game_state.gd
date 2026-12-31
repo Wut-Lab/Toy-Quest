@@ -86,7 +86,7 @@ const SPECIES := {
 		"drum": [["WatchChain", Vector3(-0.2, -1, 0.1), Vector3(0.35, -1, -0.15), 1.0, 0.6]],
 		"top": 1.05, "shout": "Time's up!",
 		"special": "slow_time", "up": {"hp": 3.2, "atk": 1.4, "def": 0.7, "spd": 1.7, "luck": 0.7, "charm": 0.2}},
-	# a stack of letter blocks, sturdy and slow. Doesn't live on a path yet: for now only Marbles has one. Its model has clips of its own for falling apart
+	# a stack of letter blocks, sturdy and slow. A rare find on the Mountain Pass; Marbles has one, too. Its model has clips of its own for falling apart
 	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "charm": 4, "rarity": "Rare", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
 		"scene": "res://block_golem.glb", "scale": 1.25, "center_z": 0.0, "walk": 0.35, "hit_t": 0.33, "top": 1.0, "shout": "A-B-C!",
 		"special": "collapse", "up": {"hp": 4.2, "atk": 1.4, "def": 1.0, "spd": 0.4, "luck": 0.3, "charm": 0.15}},
@@ -163,7 +163,7 @@ const UPGRADES := {
 ##   from = where to find it, if not at the stall (for the Game Guide)
 const CONSUMABLES := {
 	"Patch Kit": {"price": 8, "mend": 0.25, "note": "restores 25% of one fighter's Health"},
-	"Spare Spring": {"wake": 0.25, "note": "gets a knocked-out toy up with 25% Health", "from": "The two treasure chests in the dark forest"},
+	"Spare Spring": {"wake": 0.25, "note": "gets a knocked-out toy up with 25% Health", "from": "Treasure chests: two in the dark forest, one on the Mountain Pass"},
 }
 const HOLD := 9                       ## the most you can carry of each
 
@@ -215,6 +215,7 @@ var consumables := {}                 ## how many you have of each, by name
 var chests: Array[String] = []        ## the treasure chests you have opened, by id (see chests.gd)
 var mail := ""                        ## who the letter is for that you carry on Post's rounds
 var errand := 0                       ## how far Tin's errand is (see village/errand.gd)
+var pass_rat := 0                     ## how often the rat soldier on the mountain road has been beaten: 0 to 2 (see village/pass_rat.gd)
 var wound_day := 0                    ## the day you last wound up the great clock, which fills its chest again (see chests.gd)
 var mail_day := 0                     ## the day you got the last one (see today)
 var worn := ""                         # the one the nutcrackers wear
@@ -833,7 +834,7 @@ func toggle_party(i: int) -> void:
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
 ## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest.
-const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["dove", "goose", "bear"]]
+const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["goose", "goose", "bear", "bear", "golem"]]      # named twice = twice the tickets: one toy in thirteen on the pass is a Block Golem
 
 func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []
@@ -882,7 +883,7 @@ func add_toy(species: String, lv: int) -> void:
 func save_game() -> void:
 	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", [])})      # they rest up between games
 	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "errand": errand, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "errand": errand, "pass_rat": pass_rat, "mail": mail, "mail_day": mail_day, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
 	if text == _written:
 		return
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
@@ -905,6 +906,7 @@ func load_game() -> void:
 	mail_day = 0
 	wound_day = 0
 	errand = 0
+	pass_rat = 0
 	heard.clear()
 	party.clear()
 	toys.clear()
@@ -945,6 +947,7 @@ func load_game() -> void:
 			mail_day = int(d.get("mail_day", 0))
 			wound_day = int(d.get("wound_day", 0))
 			errand = int(d.get("errand", 0))
+			pass_rat = clampi(int(d.get("pass_rat", maxi(0, errand - 1))), 0, 2)      # (older saves: he was not there yet)
 			worn = d.get("worn", "") if d.get("worn", "") in keepsakes else ""
 			for i in d.get("heard", range(mini(3, int(d.get("tips", 0))))):      # older saves only counted them
 				if not int(i) in heard:

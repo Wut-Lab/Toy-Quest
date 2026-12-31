@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dpdc7glv1757b"
-path.bptc="res://.godot/imported/Wood_LogBrown_6bdc8c.jpg-6d7f5699a903cf09451b88f0d3f4a833.bptc.ctex"
+uid="uid://d1odu35s4nop0"
+path.bptc="res://.godot/imported/Wood_WeatheredDark_74cab3.jpg-c8a0b127db254a77ac256f8d5fb31837.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/Wood_LogBrown_6bdc8c.jpg"
-dest_files=["res://.godot/imported/Wood_LogBrown_6bdc8c.jpg-6d7f5699a903cf09451b88f0d3f4a833.bptc.ctex"]
+source_file="res://pictures/Wood_WeatheredDark_74cab3.jpg"
+dest_files=["res://.godot/imported/Wood_WeatheredDark_74cab3.jpg-c8a0b127db254a77ac256f8d5fb31837.bptc.ctex"]
 
 [params]
 

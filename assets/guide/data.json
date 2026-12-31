@@ -628,7 +628,7 @@
   "Spare Spring": {
    "wake": 0.25,
    "note": "gets a knocked-out toy up with 25% Health",
-   "from": "The two treasure chests in the dark forest"
+   "from": "Treasure chests: two in the dark forest, one on the Mountain Pass"
   }
  },
  "materials": {
@@ -728,9 +728,11 @@
    "swan"
   ],
   [
-   "dove",
    "goose",
-   "bear"
+   "goose",
+   "bear",
+   "bear",
+   "golem"
   ]
  ],
  "levels": [
@@ -1257,7 +1259,7 @@
    ],
    "line": "...",
    "home": "station",
-   "y": 2.4,
+   "y": 9.0,
    "pin": 1.0
   },
   {

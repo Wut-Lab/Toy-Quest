@@ -11,6 +11,7 @@ const FAR := 4.0                      ## metres: further away from him you are n
 var orders: Node                      ## orders.gd: it lets people say several lines
 var pole: Node3D                      ## the barrier's pole and the flames of Brass's fire; the village hands them over
 var flame: Node3D
+var rat: Node                         ## pass_rat.gd: the rat soldier on that road
 var _pole_box: StaticBody3D
 var _open := false
 var _clocks := {}                     # "down" and "up": [the part of the room, what you bump into]
@@ -130,6 +131,8 @@ func _speak(who: String, lines: Array, then := Callable()) -> void:
 
 ## What somebody in this story answers when you talk to them; "" = nothing to do with it (now).
 func answer(who: Node3D) -> String:
+	if who == rat.rat:
+		return rat.answer()
 	var n := String(who.name)
 	if n in e.guards:
 		return "" if Game.errand == 0 else n + ": " + e.guard[e.guards.find(n)]

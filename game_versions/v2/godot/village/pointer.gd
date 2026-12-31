@@ -7,7 +7,7 @@ const Map := preload("res://village/village_map.gd")
 const Kit := preload("res://ui_kit.gd")
 const PANELS: Array[String] = ["Menu", "Inventory", "ToyBox", "Workbench", "Shop", "Lessons"]      ## the line makes room for these
 
-const INDOORS := 200.0                ## from this x on he is inside a house
+const INDOORS := 260.0                ## from this x on he is inside a house
 
 var orders: Node                      ## orders.gd
 var letter: Node3D                    ## the letter and the parcel; the village hands them over

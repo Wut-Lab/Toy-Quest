@@ -9,7 +9,7 @@ FRONT = 4.7                                             # house fronts stand thi
 SIZE = {'house_cottage': (3.3, 3.08, 2.75), 'house_lodge': (4.0, 4.53, 3.1), 'house_round': (2.95, 3.72, 2.9), 'house_player': (3.4, 3.08, 2.75)}     # half width, middle to front step, middle to back (solid part)
 put, boxes, npcs, paths, runs, houses = {}, [], [], [], [], []
 def add(k, x, z, rot=0, s=1, sx=1, y=0): put.setdefault(k, []).append([round(x, 3), round(z, 3), round(rot % 360, 2), round(s, 3), round(sx, 3)]+([y] if y else []))
-def box(x, z, hx, hz, top): boxes.append([round(x, 3), round(z, 3), round(hx, 3), round(hz, 3), top])
+def box(x, z, hx, hz, top, base=0): boxes.append([round(x, 3), round(z, 3), round(hx, 3), round(hz, 3), round(base+top, 2) if base else top]+([round(base, 2)] if base else []))      # top = how high it is, base = the height of the ground there
 ARMS = {'N': (0, -1), 'E': (1, 0), 'S': (0, 1), 'W': (-1, 0)}
 class Arm:                                              # d = distance out along the road, o = distance to its right (looking outward)
     def __init__(s, n): s.n = n; s.a = ARMS[n]; s.r = (-s.a[1], s.a[0])
@@ -504,7 +504,8 @@ for i in range(6):                                                              
     x = XB-BF-BL+7*i
     for s in (-1, 1): y = round(rise(x-XB)+LS, 3); add('bridge_lamp', x, ZB+s*2.07, 0, .8, y=y); lamps.append([round(x, 2), round(y+(3.64-LC)*.8, 2), round(ZB+s*2.07, 2)])
 add('house_bridge', XB, ZB)
-exec(open(r'C:\BlenderAndAI\tools\build_scripts\mountain_shape.py', encoding='utf8').read()); PY = CLIMB[2]; pass_z = lambda x: float(way(x)); BRIDGE['pass'][1] = PASS_END; BRIDGE['yard'] = list(YARD_); BRIDGE['climb'] = list(CLIMB)      # the road up the pass, and Brass's place beside it: where you can walk there, and how the ground rises
+exec(open(r'C:\BlenderAndAI\tools\build_scripts\mountain_shape.py', encoding='utf8').read()); PY = TOP; pass_z = lambda x: float(way(x)); BRIDGE['pass'][1] = FOOT+1; BRIDGE['yard'] = [FOOT-.6, 235.0, 38.0, 95.0]; BRIDGE['foot'] = FOOT      # the road up the pass: behind the towers you can walk as far as WALLS lets you, on the ground in GROUND
+WALLS = walls_(); GROUND = {'x': GRID[0], 'z': GRID[1], 'nx': GRID[2], 'nz': GRID[3], 'h': ground_table()}; on_deck = lambda x, z, gap: float(near_way(x, z, STREAM)) < gap+1.2 or hypot(x-POND[0], z-POND[1]) < POND[2]+gap
 HX = 145.0                # (X0 = the foot of the mountains); the two houses in front of the towers
 for s in (-1, 1): edge(XB+BF+BL, ZB+s*(RW+o_), XE-2.6, ZB+s*(RW+o_), (HX-GAP, HX+GAP)); edge(TX+SQ+.2, ZB+s*(RW+o_), XB-BF-BL-.2, ZB+s*(RW+o_))
 SIGN = (TX+3.9, 60.4); add('town_sign', *SIGN, 180); box(*SIGN, 1.6, .2, 2.6)
@@ -588,33 +589,46 @@ def spot(n, x0, x1, z0, z1, gap, ok, what):
         t += 1; x, z = rp.uniform(x0, x1), rp.uniform(z0, z1)
         if ok(x, z) and all(hypot(x-u, z-v) > gap for u, v in far_) and all(hypot(x-PE, z-ZB-s*PG) > 4.4 for s in (-1, 1)) and not (abs(x-HX) < 5.6 and abs(z-ZB) < 13): k_ += 1; far_.append((x, z)); what(x, z)
     return k_
-off_ = lambda x, z: abs(z-pass_z(x))
-def rock(x, z, s, kind=None): k_ = kind or 'rock_snow' if x > PE+3 else rp.choice(('rock_round', 'rock_round', 'rock_tall')); add(k_, x, z, rp.uniform(0, 360), s, rp.uniform(.85, 1.2), y=round(max(0, float(height(x, z))-.05*s), 2)); (abs(z-ZB) < 9 if x < 160 else outside(x, z) < .8) and box(x, z, .72*s, .64*s, round(float(climb(x))+(1.6 if k_ == 'rock_tall' else 1.0)*s, 2))
+off_ = lambda x, z: float(roadd(x, z)); mine = lambda x, z: x < 160 or hypot(x-202, z-67.2) > 3.9 and hypot(x-SIGN_AT[0], z-SIGN_AT[1]) > 2 and near_way(x, z, SPUR+[tuple(p[:2]) for p in TRAIL_]) > 1.9 and hypot(x-LEDGE[0], z-LEDGE[1]) > 8 and not on_deck(x, z, .8) and not (x < 178 and abs(z-LEDGE[1]) < 5+(178-x)*.25 and height(x, z) > 1.5)      # not in the way, and nothing that hides the view from the ledge
+def rock(x, z, s, kind=None):
+    k_ = kind or 'rock_snow' if x > PE+3 else rp.choice(('rock_round', 'rock_round', 'rock_tall')); y = max(0, float(height(x, z))); add(k_, x, z, rp.uniform(0, 360), s, rp.uniform(.85, 1.2), y=round(max(0, y-.05*s), 2))
+    (abs(z-ZB) < 9 if x < 160 else outside(x, z) < .8) and box(x, z, .72*s, .64*s, round((1.6 if k_ == 'rock_tall' else 1.0)*s, 2), y if y > .02 else 0)
 def fir(x, z):
-    y = float(height(x, z)); wood_.append([round(x, 2), round(z, 2), round(rp.uniform(0, 360), 1), round(rp.uniform(1.0, 1.45), 2), 1]) if y < .02 and x < PE+2 else add('tree_snow', x, z, rp.uniform(0, 360), rp.uniform(.9, 1.4), 1, round(max(0, y-.15), 2)); (abs(z-ZB) < 9 if x < 160 else outside(x, z) < .8) and box(x, z, .17, .17, round(min(5.9, float(climb(x))+5), 2))
-for x, d, s in ((134.5, 3.7, .8), (137.6, -3.9, .9), (160.2, 3.6, 1.0), (161.8, -3.5, 1.2)): far_.append((x, pass_z(x)+d)); rock(x, pass_z(x)+d, s)
-print('pass: rocks', spot(24, 148, 173, ZB-14, ZB+14, 1.8, lambda x, z: off_(x, z) > 3.4+(x < PE) and not (PE-8 < x < PE and abs(z-ZB) < 9.5) and rp.random() < (x-143)/20, lambda x, z: rock(x, z, rp.uniform(.6, 1.7))), 'firs', spot(22, 131.5, 141, ZB-9, ZB+9, 1.9, lambda x, z: off_(x, z) > 4.6, fir), 'in the snow', spot(26, 158, 173, ZB-16, ZB+16, 2.3, lambda x, z: off_(x, z) > 4.2, fir), 'up the road', spot(9, 173, 196, ZB-7.6, ZB+8, 2.6, lambda x, z: off_(x, z) > 3.3 and near_way(x, z, SPUR) > 2.6 and hypot(x-SIGN_AT[0], z-SIGN_AT[1]) > 3 and z < 200, fir), spot(9, 172, 196, ZB-7.6, ZB+8, 1.7, lambda x, z: off_(x, z) > 2.9 and near_way(x, z, SPUR) > 2.2 and hypot(x-SIGN_AT[0], z-SIGN_AT[1]) > 2.4, lambda x, z: rock(x, z, rp.uniform(.5, 1.3))),
-    'along the edge', spot(34, 173, 199, 40, 80, 2.2, lambda x, z: .4 < outside(x, z) < 3.2 and x < 199, fir), 'behind', spot(110, 131.5, 172, ZB-30, ZB+28, 2.2, lambda x, z: abs(z-ZB) > (9 if x < 148 else 11), fir),
-    'on the slopes', spot(60, 172, 215, ZB-60, ZB+60, 2.6, lambda x, z: outside(x, z) > 1.2 and .1 < height(x, z) < 13 and hypot(*np.subtract((height(x+.5, z), height(x, z+.5)), height(x, z)))*2 < 1.1, fir))
+    y = float(height(x, z)); wood_.append([round(x, 2), round(z, 2), round(rp.uniform(0, 360), 1), round(rp.uniform(1.0, 1.45), 2), 1]) if y < .02 and x < PE+2 else add('tree_snow', x, z, rp.uniform(0, 360), rp.uniform(.9, 1.4), 1, round(max(0, y-.15), 2)); (abs(z-ZB) < 9 if x < 160 else outside(x, z) < .8) and box(x, z, .17, .17, 5, y if y > .02 else 0)
+for x, d, s in ((134.5, 3.7, .8), (137.6, -3.9, .9), (160.6, 5.6, 1.0), (161.8, -6.5, 1.2)): far_.append((x, pass_z(x)+d)); rock(x, pass_z(x)+d, s)
+for x, z in ((164.9, 82.0), (170.2, 82.4), (166.4, 84.4), (169.6, 85.0)): far_.append((x, z)); fir(x, z)      # the clump of firs a certain rat soldier hides behind
+open_ = lambda x, z: not on_deck(x, z, 3.4) and not (186 < x < 200 and 77 < z < 84)      # you can see the pond, the bridge and the frozen fall from the road
+steep_ = lambda x, z: hypot(*np.subtract((height(x+.5, z), height(x, z+.5)), height(x, z)))*2
+print('pass: rocks', spot(24, 148, 160, ZB-14, ZB+14, 1.8, lambda x, z: off_(x, z) > 3.4+(x < PE) and not (PE-8 < x < PE and abs(z-ZB) < 9.5) and rp.random() < (x-143)/20, lambda x, z: rock(x, z, rp.uniform(.6, 1.7))),
+    'firs', spot(18, 131.5, 141, ZB-9, ZB+9, 1.9, lambda x, z: off_(x, z) > 4.6, fir), 'behind', spot(70, 131.5, 160, ZB-30, ZB+28, 2.4, lambda x, z: abs(z-ZB) > (9 if x < 148 else 11) and rp.random() < 1.05-(x-131)/32, fir),
+    # the landing at the foot is wide and nearly bare: a few firs and boulders round its edge
+    'on the landing', spot(7, 160, 172, 54, 86, 3.4, lambda x, z: -.4 < rim(x, z) < 4 and off_(x, z) > 5.5 and not (z > 80 and 165.5 < x < 170), fir), spot(9, 160, 173, 55, 85, 2.2, lambda x, z: -1.6 < rim(x, z) < 1 and off_(x, z) > 5 and not (z > 77 and 165 < x < 170), lambda x, z: rock(x, z, rp.uniform(.5, 1.3))),
+    # further up they close in on the road
+    'boulders by the road', spot(18, 173, 210, 57, 92, 2.6, lambda x, z: -.9 < rim(x, z) < .9 and 2.2 < off_(x, z) < 4.5 and mine(x, z), lambda x, z: rock(x, z, rp.uniform(.5, 1.3))), 'firs by the road', spot(21, 175, 212, 57, 96, 3.3, lambda x, z: .6 < rim(x, z) < 5.5 and off_(x, z) < 9 and mine(x, z) and open_(x, z) and steep_(x, z) < 1.3, fir),
+    'round the cabin', spot(20, 176, 206, 36, 60, 2.6, lambda x, z: .3 < rim(x, z) < 4 and steep_(x, z) < 1.4 and off_(x, z) > 3.4, fir), 'at the top of the bank', spot(9, 184, 204, 63.3, 67, 2.0, lambda x, z: .1 < rim(x, z) and mine(x, z) and height(x, z) > 6.5, fir),
+    'on the slopes', spot(56, 172, 222, ZB-60, ZB+60, 2.6, lambda x, z: rim(x, z) > 4 and mine(x, z) and .1 < height(x, z) < 20 and steep_(x, z) < 1.1, fir))
 for s in (-1, 1):
     z = ZB+s*PG; add('house_castle', PE, z, 270-s*30); [box(PE, z, a, b, 6) for a, b in ((2.65, 1.5), (1.5, 2.65), (2.15, 2.15))]      # each looks a little towards the road
     d_ = radians(270-s*30); who = {-1: ('Rook', 'red', "Halt! Oh, it's you. Nobody goes up the mountain pass for fun. The snow is up to my hat. The real kind!"), 1: ('Bastion', 'green', "The road climbs from here, all the way up into the mountains. Rook and I keep an eye on it. Mostly on the snacks.")}[s]
     npcs.append({'name': who[0], 'color': who[1], 'size': 1.0, 'face': 270-s*30, 'route': [[round(PE+2.5*sin(d_), 2), round(z+2.5*cos(d_), 2)]], 'line': who[2], 'home': 'station', 'y': .31, 'pin': 1}); lamps.append([round(PE+2.1*sin(d_), 2), 2.65, round(z+2.1*cos(d_), 2)])
 add('house_bar', PE+.6, ZB, 270, .86); [box(PE+.6, ZB+s*2.95, .25, .45, 1.6) for s in (-1, 1)]      # its pole and what you bump into: ERRAND
-# further up, snow and boulders lie across the road
-for i in range(9): rock(PASS_END-.9+.5*(i % 2), ZB-7.6+1.9*i, 1.25+.55*(i % 3 == 1)+.25*(i % 2), 'rock_snow')
+# further on the road cuts through the rock, and a roadblock closes it
+add('roadblock', *BLOCK[:3], y=round(BLOCK[3], 2)); lamps += [[round(BLOCK[0]+s*2.5*cos(radians(BLOCK[2])), 2), round(BLOCK[3]+1.46, 2), round(BLOCK[1]-s*2.5*sin(radians(BLOCK[2])), 2)] for s in (-1, 1)]      # its two lanterns
+print('through the rock: boulders', spot(11, 210, 226, 48, 64, 2.2, lambda x, z: -.7 < rim(x, z) < .5 and off_(x, z) > 4.5, lambda x, z: rock(x, z, rp.uniform(.4, 1.0), 'rock_snow')), 'firs', spot(5, 210, 238, 44, 70, 4.0, lambda x, z: .8 < rim(x, z) < 3 and off_(x, z) > 6, fir))
+# the ice and the bridge over it
+add('ice', X0, MZ); add('snow_bridge', *BRIDGE_[:3], y=round(float(climb(*BRIDGE_[:2]))+.05, 2))
 # Brass's place, off the road: a cabin with a roof beside it over a fire pit, logs to sit on, a rail fence with a gap, and a sign where the path begins (mountain_pass.py)
-add('house_brass', *CABIN, 0, y=PY); add('fire_pit', *FIRE, 20, y=PY); add('brass_sign', *SIGN_AT, y=PY); box(*SIGN_AT[:2], .45, .45, PY+1.7); lamps.append([FIRE[0], PY+.55, FIRE[1]])
-box(CABIN[0], CABIN[1], 2.95, 2.25, 8); box(CABIN[0]+1.45, CABIN[1]-2.4, .46, .35, 8); box(*FIRE, .60, .60, PY+1.1); box(CABIN[0]-3.21, CABIN[1]-.93, .30, .75, PY+.95); box(CABIN[0]-3.47, CABIN[1]+.34, .27, .27, PY+1.05)
+add('house_brass', *CABIN, 0, y=PY); add('fire_pit', *FIRE, 20, y=PY); add('brass_sign', *SIGN_AT, y=PY); box(*SIGN_AT[:2], .45, .45, 1.7, PY); lamps.append([FIRE[0], PY+.55, FIRE[1]])
+box(CABIN[0], CABIN[1], 2.95, 2.25, 8, PY); box(CABIN[0]+1.45, CABIN[1]-2.4, .46, .35, 8, PY); box(*FIRE, .60, .60, 1.1, PY); box(CABIN[0]-3.21, CABIN[1]-.93, .30, .75, .95, PY); box(CABIN[0]-3.47, CABIN[1]+.34, .27, .27, 1.05, PY)
 for x in (-6.65, -3.05):
-    for z in (2.15, -1.95): box(CABIN[0]+x, CABIN[1]+z, .15, .15, PY+3)
-for x, z, t in SEAT_LOGS: add('log_seat', x, z, t, y=PY); box(x, z, *((.98, .24) if t == 0 else (.24, .98)), PY+.47); benches.append([x, z, t, PY])
+    for z in (2.15, -1.95): box(CABIN[0]+x, CABIN[1]+z, .15, .15, 3, PY)
+for x, z, t in SEAT_LOGS: add('log_seat', x, z, t, y=PY); box(x, z, *((.98, .24) if t == 0 else (.24, .98)), .47, PY); benches.append([x, z, t, PY])
 x0_, x1_, zf_, zb_ = RAILS
 for x in [x0_+2*i for i in range(4)]+[x1_-2*i-2 for i in range(4)]: add('rail_fence', x, zf_, y=PY)
-for x in (x0_, x1_): [add('rail_fence', x, zf_-2*i, 90, y=PY) for i in range(6)]; add('rail_post', x, zb_, y=PY); box(x, (zf_+zb_)/2, .10, (zf_-zb_)/2+.1, PY+1.1)
-for s, x in ((-1, x0_), (1, x1_)): e_ = BGAP[0]+s*BGAP[1]/2; s < 0 and add('rail_post', e_, zf_, y=PY); box((x+e_)/2, zf_, abs(x-e_)/2+.1, .10, PY+1.1)
+for x in (x0_, x1_): [add('rail_fence', x, zf_-2*i, 90, y=PY) for i in range(6)]; add('rail_post', x, zb_, y=PY); box(x, (zf_+zb_)/2, .10, (zf_-zb_)/2+.1, 1.1, PY)
+for s, x in ((-1, x0_), (1, x1_)): e_ = BGAP[0]+s*BGAP[1]/2; s < 0 and add('rail_post', e_, zf_, y=PY); box((x+e_)/2, zf_, abs(x-e_)/2+.1, .10, 1.1, PY)
 npcs.append({'name': 'Brass', 'color': 'brass', 'size': 1.0, 'face': 300, 'route': [[186.7, 48.55]], 'line': '...', 'home': 'station', 'y': PY, 'pin': 1})
-trail5 = [[round(163+.4*i, 2), round(pass_z(163+.4*i), 2)] for i in range(81)]                       # where wild toys live
+trail5 = [[round(float(x), 2), round(float(z), 2)] for x, z, _h in ROAD_ if x > 163 and not on_deck(x, z, 3.2) and not (z < 64 and x < 204)]                       # where wild toys live: up to the last bend, but not on the bridge
 t = n = 0
 while n < 220 and t < 9000:
     t += 1; x, z = rp.uniform(127, 160), rp.uniform(ZB-9, ZB+9)
@@ -700,6 +714,8 @@ box(at_(FGREAT[0]), FGREAT[1], 1.12, 1.25, 4.4)                                 
 # treasure chests, opened once each: what they hold (names in CONSUMABLES) and how much gold. In the room's model they are called Chest + id: Lid turns about its hinge, Loot0, Loot1... rise out of it (gold last).
 # 'wind' = where the great clock is: this chest holds one of the things in the list, and winding the clock fills it again, once a day
 chests = [{'id': k, 'home': 'DarkForest', 'x': at_(x), 'z': z, 'rot': turn, 'holds': holds_, 'gold': gold_, **({'wind': [round(at_(FGREAT[0]), 2), FGREAT[1], FGREAT[2]]} if k == 'GreatClock' else {})} for k, (x, z, turn, holds_, gold_) in FCHESTS.items()]
+chests.append({'id': 'Ledge', 'home': '', 'x': CHEST_AT[0], 'z': CHEST_AT[1], 'y': PY, 'rot': CHEST_AT[2], 'holds': ['Spare Spring', 'Patch Kit'], 'gold': 10})      # out on the mountain pass, in no room: a piece of pass_kit.glb
+c_, s_ = abs(cos(radians(CHEST_AT[2]))), abs(sin(radians(CHEST_AT[2]))); box(*CHEST_AT[:2], .47*c_+.30*s_, .47*s_+.30*c_, .62, PY)
 hills = [[at_(FHILL[0]), *FHILL[1:], 2.3]]                                                        # round, low hills of turf: x, z, radius, height, metres per tile. You can walk over them
 x, z, turn, l, w = FLEAN; c_, s_ = cos(radians(turn)), sin(radians(turn))
 for i in range(5): u = .25+.55*i; box(at_(x+u*c_), z+u*s_, .28*abs(c_)+w*abs(s_), .28*abs(s_)+w*abs(c_), round(.8+.42*i, 2))      # its lower part; the rest lies above the boulders
@@ -808,10 +824,10 @@ ERRAND = {'id': 50, 'from': 'Tin', 'to': 'Brass', 'guards': ['Rook', 'Bastion'],
   'yes': "I'll go!", 'no': "Not now", 'later': "No hurry. He isn't going anywhere.",
   'got': "Tin's quest: find Brass, up the Mountain Pass",
   'go': ["You will? Oh, thank you! Go over the clock bridge and between the two castle towers. Tell the guards I sent you.",
-    "A little way up, a path leads off to the left. Watch out for wild toys. And don't mind Brass if he doesn't say much."],
-  'where': "Brass lives up the Mountain Pass. Over the clock bridge, between the two towers, then the first path on the left. Look for his fire.",
+    "Follow the road up the mountain and over the little wooden bridge. Brass lives at the very top. Watch out for wild toys. And don't mind Brass if he doesn't say much."],
+  'where': "Brass lives up the Mountain Pass. Over the clock bridge, between the two towers, then up the road and across the wooden bridge. Look for his fire at the top.",
   'open': "Halt! Nobody goes up the... Tin sent you? To Brass? That's different. Mind the wild toys. Up you go!",
-  'guard': ["Brass? Follow the road up, then take the first path on the left. If he says nothing, that's just how he says hello.", "In all these years Brass has said four words to me. One of them was \"no.\""],
+  'guard': ["Brass? Follow the road all the way up, past the frozen pond and over the wooden bridge. If he says nothing, that's just how he says hello.", "In all these years Brass has said four words to me. One of them was \"no.\""],
   'hush': "...", 'well': "... You're still here. Go on, then. What is it?",
   'tell': [["Tin sent me.", "Tin. Hm. What did he drop this time?"], ["His clock fell over.", "The grandfather clock? ... Is his face all right?"], ["It's cracked.", "... And he can't lift him alone. And he won't ask just anyone. That's Tin."]],
   'leave': "Never mind",
@@ -825,8 +841,17 @@ ERRAND = {'id': 50, 'from': 'Tin', 'to': 'Brass', 'guards': ['Rook', 'Bastion'],
   'up': ["There he stands! Look at him. His face is still cracked, but that can wait. Clocks are good at waiting.", "Thank you. The back door is free now. It only leads to my yard, and to the woods. They're dark, so keep your toys close."],
   'free': "The clock stands again! Tin's back door is open.",
   'done': "He's still cracked, but he's standing. Go through the back whenever you like. Avery says thank you, too. I think that was a thank you.",
-  'told': "He's standing again? ... Hm. Good. ... Good."}
-json.dump({'start': START, 'levels': LEVELS, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'trail4': trail4, 'trail5': trail5, 'errand': ERRAND, 'square': FX, 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
+  'told': "He's standing again? ... Hm. Good. ... Good.",
+  # a rat soldier on that road: first he lets nobody up, then, when you have Brass's note, nobody down (his two turns). lines = where you are stopped, near = where he comes out of the trees again,
+  # flee = his way into them, toys = no wild toys before that x, rest = by the fire, where you wake up if you lose with the note in your pocket
+  'rat': {'at': [164.5, 71.3], 'lines': [163.3, 165.7], 'near': 174.5, 'flee': [[166.6, 75.0], [167.6, 79.5], [167.8, 83.6]], 'toys': 173.0, 'rest': [186.6, 50.6],
+    'levels': [6, 7], 'brings': ['windup_rat', 'cannon'], 'picks': [[0, 0, 0, 1, 1], [0, 0, 0, 1, 0]],
+    'first': [["Halt! I have orders. \"Guard the mountain road. Nobody goes up.\"", "It doesn't say who they're from. That's how you know they're important.", "And orders are orders. En garde!"],
+      ["There you are! I've been waiting in those trees all this time.", "This isn't about orders. This one's for me. I want a rematch!", "Nobody goes back to town until I get it. En garde!"]],
+    'again': ["My orders haven't changed. Nobody goes up. En garde!", "You still owe me a rematch! En garde!"],
+    'lost': ["My orders don't say what to do if I lose! Retreat!", "Fine! You're just better! Don't tell the others!"],
+    'open': ["The road up the mountain is open!", "The way back to town is open!"], 'hide': "No time to talk! I'm retreating!", 'woke': "You wake up by Brass's fire, good as new."}}
+json.dump({'start': START, 'levels': LEVELS, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'trail4': trail4, 'trail5': trail5, 'errand': ERRAND, 'walls': WALLS, 'ground': GROUND, 'square': FX, 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
 bad = [(n['name'], r) for n in npcs for r in n['route'] if any(abs(r[0]-b[0]) < b[2]+.3 and abs(r[1]-b[1]) < b[3]+.3 for b in boxes)]
 print({k: len(v) for k, v in put.items()}, 'boxes', len(boxes), 'dirt', len(dirt), 'npcs', len(npcs), 'blocked npcs', bad)
 hs = [b for b in boxes if b[4] == 6]; print('house overlaps', [(i, j) for i in range(len(hs)) for j in range(i) if abs(hs[i][0]-hs[j][0]) < hs[i][2]+hs[j][2] and abs(hs[i][1]-hs[j][1]) < hs[i][3]+hs[j][3]])

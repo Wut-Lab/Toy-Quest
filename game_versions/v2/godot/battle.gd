@@ -16,7 +16,7 @@ const STAGE := preload("res://village/village.gd").STAGE      ## where battles a
 const LEADER_AT := Vector3(1.4, 0, 0)
 const TOYS_AT: Array[Vector3] = [Vector3(1.0, 0, 0.8), Vector3(1.0, 0, -0.85), Vector3(2.35, 0, 0.6)]  ## mirrored for your side
 const PARTY_ALL := 4                  ## the most fighters on one side: a leader and three toys
-const WILD_TOYS: Array[int] = [6, 5, 6, 6, 5]      ## how many toys roam each path at a time (see Game.PATHS)
+const WILD_TOYS: Array[int] = [6, 5, 6, 6, 7]      ## how many toys roam each path at a time (see Game.PATHS)
 const BOX_KEEP := 0.7
 
 ## A fighter is a Dictionary: {mine, leader, species, name, level, stats, hp, node, body, toy, at, top, card}
@@ -128,16 +128,16 @@ func _physics_process(_delta: float) -> void:
 		_stock(3)
 	if Wild.Map.on_pass(at):
 		_been[4] = true
-	elif _been[4] and (x < 130.0 or x > 200.0):
+	elif _been[4] and (x < 130.0 or x > Wild.Map.INDOORS):
 		_stock(4)                         # back over the bridge
 	if Wild.Map.on_second(at):
 		_been[1] = true
-	elif _been[1] and (x < 62.0 or x > 200.0):
+	elif _been[1] and (x < 62.0 or x > Wild.Map.INDOORS):
 		_stock(1)                         # far enough from the station, or indoors
 	var on_path: bool = x > Wild.Map.data.end and x < Wild.Map.data.east[0] + 5.0
 	if on_path:
 		_been[0] = true
-	elif _been[0] and (x < 14.0 or x > 200.0):
+	elif _been[0] and (x < 14.0 or x > Wild.Map.INDOORS):
 		_stock(0)
 
 
@@ -708,8 +708,9 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 		Game.fix_up()
 	elif result == "lose":
 		Game.hp = Game.my_stats().hp
-		home = Vector3(0, 0.07, 0)
-		home_heading = 0.0
+		var rat: Node = room.get_node("Village/PassRat")
+		home = rat.rest() if rat.rests_here(home) else Vector3(0, 0.07, 0)
+		home_heading = PI if home.x > 100.0 else 0.0
 	if result == "win":
 		foe.queue_free()
 	else:

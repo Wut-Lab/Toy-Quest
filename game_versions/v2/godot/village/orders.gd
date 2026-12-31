@@ -21,8 +21,7 @@ var _said := 0                        # which of their two lines comes next
 var _warned := 0.0
 var _next: Node3D                     # who is about to fight, and in how many seconds
 var _until := 0.0
-var _fighting: Node3D                 # the soldier you are fighting, and his stand-in on the battle screen
-var _foe: Node3D
+var _fighting: Node3D                 # the soldier you are fighting
 var _beaten: Node3D                   # just lost; has yet to say something and run
 var _leaving := false                 # all three are running into the trees
 var errand: Node                      ## errand.gd: Tin and Brass
@@ -138,6 +137,11 @@ func tell(who: Node3D, lines: Array, then := Callable()) -> String:
 func speak(who: Node3D, lines: Array, then := Callable()) -> void:
 	var text := tell(who, lines, then)
 	say(who, text, _line_left + 0.3)
+
+
+## Nobody is in the middle of telling you something.
+func silent() -> bool:
+	return _speaker == null
 
 
 func _next_line() -> String:
@@ -288,7 +292,7 @@ func _physics_process(delta: float) -> void:
 	var over: bool = bar and p.global_position.z > o.line and p.global_position.x >= s.x0 and p.global_position.x <= 90.0      # (the platform reaches a little further than the fence)
 	if over:
 		p.global_position.z = o.line
-	var past: bool = p.global_position.x < 200.0 and p.global_position.z > o.line2      # the third one guards the road into the town
+	var past: bool = p.global_position.x < 260.0 and p.global_position.z > o.line2      # the third one guards the road into the town
 	if past:
 		p.global_position.z = o.line2
 	if _next:
@@ -321,35 +325,42 @@ func say(g: Node3D, text: String, time := 3.0) -> void:
 
 # ---------- the duels ----------
 
-## A wild rat soldier takes his place for the battle.
 func _fight(g: Node3D) -> void:
+	var o: Dictionary = Map.data.orders
+	if duel(g, int(o.levels[g.index]), o.brings[g.index], o.picks[g.index], 1, _over):
+		_fighting = g
+
+
+## A wild rat soldier takes his place for the battle. Returns false if there is none now: you sat down, or went through a door.
+func duel(g: Node3D, level: int, brings: Array, picks: Array, path: int, then: Callable) -> bool:
 	var b: Node = _room().get_node("Battle")
-	_foe = b._wild("rat", int(Map.data.orders.levels[g.index]))
-	_foe.path = 1
-	_foe.brings = Map.data.orders.brings[g.index]
-	_foe.picks = Map.data.orders.picks[g.index]
-	_foe.position = g.global_position
-	_foe.collision_layer = 0              # they stand in the same spot for a moment
-	_foe.collision_mask = 0
-	_room().add_child(_foe)
-	_foe.heading = g.heading
-	_foe.model.rotation.y = g.heading
-	_foe.line_up()
-	b.start(_foe, false)
-	if not Game.in_battle:                # you sat down, or went through a door
-		_foe.queue_free()
-		return
+	var foe: Node3D = b._wild("rat", level)
+	foe.path = path
+	foe.brings = brings
+	foe.picks = picks
+	foe.position = g.global_position
+	foe.collision_layer = 0              # they stand in the same spot for a moment
+	foe.collision_mask = 0
+	_room().add_child(foe)
+	foe.heading = g.heading
+	foe.model.rotation.y = g.heading
+	foe.line_up()
+	b.start(foe, false)
+	if not Game.in_battle:
+		foe.queue_free()
+		return false
 	g.talk_left = 0.0
-	_fighting = g
-	b.over.connect(_over, CONNECT_ONE_SHOT)
+	b.over.connect(func(result: String) -> void:
+		if result != "win" and is_instance_valid(foe):
+			foe.queue_free()
+		then.call(result), CONNECT_ONE_SHOT)
+	return true
 
 
 func _over(result: String) -> void:
 	if result == "win":
 		Game.soldiers.append(_fighting.index)          # the battle saves the game after this
 		_beaten = _fighting
-	elif is_instance_valid(_foe):
-		_foe.queue_free()
 	_fighting = null
 	_warned = 5.0
 

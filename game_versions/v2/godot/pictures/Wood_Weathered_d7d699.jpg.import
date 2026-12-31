@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ba72dlkedo7np"
-path.bptc="res://.godot/imported/mountain_2caf45.jpg-13cf123b6ed297dfce7f73ae2c5b149c.bptc.ctex"
+uid="uid://dtqicuaiu78f5"
+path.bptc="res://.godot/imported/Wood_Weathered_d7d699.jpg-b260b2b561b4684fd20b242ed1925b7d.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/mountain_2caf45.jpg"
-dest_files=["res://.godot/imported/mountain_2caf45.jpg-13cf123b6ed297dfce7f73ae2c5b149c.bptc.ctex"]
+source_file="res://pictures/Wood_Weathered_d7d699.jpg"
+dest_files=["res://.godot/imported/Wood_Weathered_d7d699.jpg-b260b2b561b4684fd20b242ed1925b7d.bptc.ctex"]
 
 [params]
 

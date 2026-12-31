@@ -66,7 +66,7 @@ func talk() -> bool:
 func _lift_lid(c: Dictionary) -> void:
 	offer = {}
 	Sound.play("door")
-	_look(Vector3(c.x, 0, c.z))
+	_look(Vector3(c.x, c.get("y", 0.0), c.z))
 
 
 ## Turns to it, and brings the camera round so that he doesn't hide it.
@@ -145,7 +145,7 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	card.visible = false
 	if offer and cam:
-		var at := Vector3(offer.x, 1.15, offer.z)
+		var at := Vector3(offer.x, offer.get("y", 0.0) + 1.15, offer.z)
 		if not cam.is_position_behind(at):
 			card.visible = true
 			card.text = "Wind the clock   E" if Game.can_wind(offer) else "Open chest   E"

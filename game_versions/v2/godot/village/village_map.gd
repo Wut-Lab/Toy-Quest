@@ -3,7 +3,8 @@ extends RefCounted
 ## The web version reads the same file.
 
 static var data: Dictionary = load("res://village/village.json").data
-static var boxes: Array = _all_boxes()   ## [centre x, centre z, half x, half z, top]
+static var boxes: Array = _all_boxes()   ## [centre x, centre z, half x, half z, top, and the height of the ground there if it isn't 0]
+const INDOORS := 260.0                ## from this x on you are in one of the rooms, far off in the same world
 
 
 
@@ -32,7 +33,7 @@ static func camera_room(from: Vector3, way: Vector3, most: float) -> float:
 	for b in boxes:
 		var hx: float = b[2] + 0.25
 		var hz: float = b[3] + 0.25
-		if absf(end.x - b[0]) < hx and absf(end.z - b[1]) < hz and end.y < b[4] + 0.15 and b[4] < 6:
+		if absf(end.x - b[0]) < hx and absf(end.z - b[1]) < hz and end.y < b[4] + 0.15 and not is_house(b):
 			var into := 0.0
 			if absf(way.x) > 0.0001:
 				into = maxf(into, (b[0] - signf(way.x) * hx - from.x) / way.x)
@@ -52,10 +53,22 @@ static func hill(x: float, z: float) -> float:
 	return 0.0
 
 
-## How high the ground is on the road up the mountain pass.
-static func climb(x: float) -> float:
-	var c: Array = data.bridge.climb
-	return c[2] * smoothstep(c[0], c[1], x) if x < 200.0 else 0.0
+## Houses and the like stop the camera; fences and trees only bring it closer.
+static func is_house(b: Array) -> bool:
+	return b[4] - (b[5] if b.size() > 5 else 0.0) >= 6.0
+
+
+## How high the ground is up the mountain pass: read off a table with a height for every metre ("ground" in the map, in centimetres).
+static func climb(x: float, z: float) -> float:
+	var g: Dictionary = data.ground
+	var u: float = x - g.x
+	var v: float = z - g.z
+	if u < 0.0 or v < 0.0 or u >= g.nx - 1.0 or v >= g.nz - 1.0:
+		return 0.0
+	var i := int(u)
+	var at := int(v) * int(g.nx) + i
+	var h: Array = g.h
+	return lerpf(lerpf(h[at], h[at + 1], u - i), lerpf(h[at + int(g.nx)], h[at + int(g.nx) + 1], u - i), v - int(v)) * 0.01
 
 
 ## Is there room for something here?
@@ -122,7 +135,7 @@ static func on_ridge_road(p: Vector3) -> bool:
 
 ## Is this up the mountain pass, behind the barrier?
 static func on_pass(p: Vector3) -> bool:
-	return p.x > data.bridge.climb[0] and p.x < 200.0
+	return p.x > data.bridge.foot and p.x < INDOORS
 
 
 ## Is this in the dark forest behind Clock Repair?
@@ -132,10 +145,10 @@ static func in_forest(p: Vector3) -> bool:
 
 ## May wild toys come here? Not into the village, the station's square or the town, nor past the rat soldiers.
 static func for_toys(x: float, z: float) -> bool:
-	if x > 200.0:                         # the dark forest: only its open, level ground
+	if x > INDOORS:                       # the dark forest: only its open, level ground
 		return off_path(x, z) < 0.7
-	if x > 130.0:                         # up the pass: not down to the barrier, nor into Brass's place
-		return x > data.bridge.climb[0] + 1.5 and x < data.bridge.pass[1] - 3.0 and z > data.bridge.pass[2] + 1.0
+	if x > 130.0:                         # up the pass: on the road, but not down to the rat soldier, on the bridge or up at Brass's place
+		return x > data.errand.rat.toys and off_path(x, z) < 2.2
 	return x < data.lanes.woods[1] if z > data.lanes.woods[2] and x < 60.0 else x > 28.0 and (x < 70.0 or z > data.orders.clear)
 
 
@@ -147,6 +160,6 @@ static func path_spot(gap: float, path := 0) -> Vector3:
 		var p: Array = way.pick_random()
 		var x: float = p[0] + randf_range(-wide.x, wide.x)
 		var z: float = p[1] + randf_range(-wide.y, wide.y)
-		if (path >= 2 or x > 29.0) and (path != 1 or z > data.orders.clear + 1.0) and is_free(x, z, gap):
-			return Vector3(x, climb(x) + 0.02, z)
-	return Vector3(way[45][0], climb(way[45][0]) + 0.02, way[45][1]) if path else Vector3(40, 0.02, 0)
+		if (path >= 2 or x > 29.0) and (path != 4 or for_toys(x, z)) and (path != 1 or z > data.orders.clear + 1.0) and is_free(x, z, gap):
+			return Vector3(x, climb(x, z) + 0.02, z)
+	return Vector3(way[45][0], climb(way[45][0], way[45][1]) + 0.02, way[45][1]) if path else Vector3(40, 0.02, 0)
