@@ -107,7 +107,7 @@ func _surprise(c: Dictionary) -> void:
 		text = "You found a %s!" % got.item
 		show = [got.item]
 	else:
-		text = "A rare blueprint: %s! Build it at the workbench (C)." % Game.SPECIES[got.sheet].name
+		text = "A rare level %d blueprint: %s! Build it at the workbench (C)." % [got.level, Game.SPECIES[got.sheet].name]
 		show = ["sheet"]
 	get_node("../Inventory").show_toast(text + ("\nWind the clock again tomorrow." if Game.wound_day == Game.today() else ""), 5.0)
 	for i in show.size():

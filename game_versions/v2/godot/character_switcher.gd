@@ -101,6 +101,9 @@ func note_places() -> void:
 	if $Title.up() or Game.in_battle or $Doors.busy or $Benches.busy or (me.seat.is_empty() and not me.is_on_floor()):
 		return
 	var at := me.global_position
+	var near := Map.haven_at(at, Game.upgrades)
+	if near:
+		Game.haven = near
 	Game.where = [active, snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), snappedf(me.heading, 0.01), int(not me.seat.is_empty())]
 
 

@@ -186,7 +186,7 @@ func start(wild: Node3D, first_hit: bool) -> void:
 	elif Game.SPECIES[foe.species].has("title"):
 		message.text = "%s attacks, with %d toys!" % [Game.SPECIES[foe.species].title, foes.size() - 1]
 	elif not Game.SPECIES[foe.species].chases:
-		message.text = "A wild %s wants to play!" % foe_name
+		message.text = ("A wild %s charges at you!" if foe._chasing and not first_hit else "A wild %s wants to play!") % foe_name
 	elif foes.size() > 1:
 		message.text = "A %s attacks, with %d toy%s!" % [foe_name, foes.size() - 1, "" if foes.size() == 2 else "s"]
 	else:
@@ -853,7 +853,7 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 					if Game.milestone_due(f.toy) and f.level / Game.MILESTONE_EVERY < f.toy.level / Game.MILESTONE_EVERY:
 						ups.append("A milestone! Pick a bonus for your %s in the Toy Box (T)." % f.name)
 			var pay := 0 if foe.species in Game.pals else Game.gold_for(foe.species, foe.level, foes.size() - 1)
-			var loot := {"scrap": {}, "sheets": []} if Game.SPECIES[foe.species].type == "owner" else Game.take_loot(foes.map(func(f): return f.species))      # toy owners only leave gold
+			var loot := {"scrap": {}, "sheets": []} if Game.SPECIES[foe.species].type == "owner" else Game.take_loot(foes.map(func(f): return f.species), foes.map(func(f): return f.level))      # toy owners only leave gold
 			Game.gold += pay
 			Game.add_xp(mine)                # this also saves
 			await _pause(1.3)
@@ -866,7 +866,7 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 				await _pause(1.3)
 			for s in loot.sheets:
 				Sound.play("item")
-				message.text = "You found a blueprint: %s! Build it at the workbench (C)." % Game.SPECIES[s].name
+				message.text = "You found a level %d blueprint: %s! Build it at the workbench (C)." % [s[1], Game.SPECIES[s[0]].name]
 				await _pause(1.9)
 			if Game.level > before:
 				ups.push_front("Level up! You are now level %d." % Game.level)
@@ -893,8 +893,14 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 	elif result == "lose":
 		Game.hp = Game.my_stats().hp
 		var up_there := ["Village/Hideout", "Village/PassRat"].map(func(n: String) -> Node: return room.get_node(n)).filter(func(n: Node) -> bool: return n.rests_here(home))
-		home = up_there[0].rest() if up_there else Vector3(0, 0.07, 0)
-		home_heading = PI if home.x > 100.0 else 0.0
+		if up_there:
+			home = up_there[0].rest()
+			home_heading = PI
+		else:                                # the last place you came by
+			var h := Wild.Map.haven(Game.haven, home)
+			home = room.get_node("Doors")._clear_spot(player, Vector3(h.at[0], Wild.Map.climb(h.at[0], h.at[1]) + 0.07, h.at[1]), Vector3(0.9, 0, 0))
+			home_heading = deg_to_rad(h.face)
+			room.get_node("Inventory").show_toast(h.woke, 4.5)
 	if result == "win":
 		foe.queue_free()
 	else:
@@ -903,6 +909,7 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 		foe.model.play("Idle")
 		foe.line_up()
 		foe.calm = 5.0                   # leaves you alone for a moment
+		foe.fierce = false               # and has had its fun
 		foe.frozen = false
 	Game.save_game()                     # how the toys came out of it
 	over.emit(result)

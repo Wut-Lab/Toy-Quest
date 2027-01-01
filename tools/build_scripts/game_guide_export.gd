@@ -31,7 +31,7 @@ func data() -> void:
 			if q in ["name", "type", "role", "hp", "atk", "def", "spd", "luck", "charm", "special", "up", "rarity", "cost", "drops", "chases", "xp", "gold", "shout"]: sp[k][q] = Game.SPECIES[k][q]
 	var pay := [Game.gold_for("rat", 1, 0), Game.gold_for("rat", 2, 0), Game.gold_for("rat", 1, 1)]
 	var d := {"species": sp, "milestones": Game.MILESTONES, "moves": Game.MOVES, "weapons": Game.WEAPONS, "keepsakes": Game.KEEPSAKES, "upgrades": Game.UPGRADES, "consumables": Game.CONSUMABLES, "crate": Game.CRATE, "bundle": Game.BUNDLE, "materials": mats, "owner": {"name": Game.OWNER.name, "color": "#" + Game.OWNER.color.to_html(false)}, "beats": Game.BEATS, "team": Game.TEAM,
-		"stats": Game.STAT_NAMES, "strong": Game.STRONG, "paths": Game.PATHS, "levels": M.levels, "tickets": Game.TICKETS, "orb": Game.ORB_PRICE, "orbs": M.orbs.size(), "orb_xp": r.get_node("Shop").ORB_XP, "pay": pay, "trade": Game.TRADE, "sheet": Game.SHEET_CHANCE, "second_scrap": Game.SECOND_SCRAP, "start": Game.START_LEVELS, "party": Game.PARTY_MAX, "npcs": M.npcs, "orders": M.orders}
+		"stats": Game.STAT_NAMES, "strong": Game.STRONG, "paths": Game.PATHS, "levels": M.levels, "tickets": Game.TICKETS, "orb": Game.ORB_PRICE, "orbs": M.orbs.size(), "orb_xp": r.get_node("Shop").ORB_XP, "pay": pay, "trade": Game.TRADE, "sheet": Game.SHEET_CHANCE, "second_scrap": Game.SECOND_SCRAP, "party": Game.PARTY_MAX, "npcs": M.npcs, "orders": M.orders}
 	var f := FileAccess.open("res://out/data.json", FileAccess.WRITE); f.store_string(JSON.stringify(d, " ", false))
 
 # ---------- one thing at a time, on nothing at all

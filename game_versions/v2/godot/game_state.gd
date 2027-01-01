@@ -249,7 +249,7 @@ const LEVEL_MAX := 50                 ## nobody goes higher, and XP stops counti
 const SHEET_CHANCE := 0.25            ## chance of another instruction sheet, after the sure one from the first win
 const SECOND_SCRAP := 0.5             ## chance that a toy of two materials also drops its second one
 const ORB_PRICE := 5                  ## gold for one XP orb at the market stall
-const START_LEVELS := [1, 3]          ## a newly built toy starts somewhere between these
+const OLD_SHEET := 3                  ## blueprints from before they had levels count as this
 const TRADE := 3                      ## scrap given for one of another kind
 
 const REGEN := 0.05                   ## share of full health your nutcracker recovers per second outside battle (toys don't: see _process)
@@ -283,10 +283,11 @@ var orders := 0                       # the rat soldiers' letter: 0 = not found,
 var soldiers: Array[int] = []         # which of the three rat soldiers have been beaten
 var pals: Array[String] = []          # friendly opponents beaten at least once (they pay gold only the first time)
 var scrap := {}                       # material -> how many
-var sheets := {}                      # species -> how many instruction sheets
+var sheets := {}                      # species -> the levels of its blueprints, best first: a toy is built at the level of its blueprint
 var beaten: Array[String] = []        # species beaten at least once
 var orbs_taken: Array[int] = []       # which of the market stall's XP orbs are gone
 var in_battle := false
+var haven := ""                       # the last place of interest you came by: where you wake up after losing a battle ("havens" in the map, see HAVENS in layout.py)
 var where := []                       # who you play as and where: [who, x, y, z, heading, sits] (see note_places in character_switcher.gd); empty = where a game begins
 var _written := ""                    # what the save file holds, so that nothing is written twice
 
@@ -622,7 +623,7 @@ const PRIZE_SHEETS: Array[String] = ["cog_soldier", "watch_fairy"]
 func draw_prize() -> Dictionary:
 	var luck := randf()
 	if luck < PRIZE_RARE:
-		var fresh := PRIZE_SHEETS.filter(func(s): return sheets.get(s, 0) == 0 and not toys.any(func(t): return t.species == s))
+		var fresh := PRIZE_SHEETS.filter(func(s): return not sheets.get(s) and not toys.any(func(t): return t.species == s))
 		return {"sheet": (fresh if fresh else PRIZE_SHEETS).pick_random()}
 	if luck < PRIZE_RARE + PRIZE_UNCOMMON:
 		var fits := battle_goods().filter(func(n): return consumables.get(n, 0) < HOLD)
@@ -645,7 +646,8 @@ func open_prize(chest: Dictionary) -> Dictionary:
 	if got.has("item"):
 		consumables[got.item] = consumables.get(got.item, 0) + 1
 	if got.has("sheet"):
-		sheets[got.sheet] = sheets.get(got.sheet, 0) + 1
+		got.level = sheet_most()          # nobody dropped it, so it suits you
+		add_sheet(got.sheet, got.level)
 	chests.append(chest.id)
 	save_game()
 	changed.emit()
@@ -881,17 +883,19 @@ func _likely(pool: Array, weight: Callable) -> Dictionary:
 	return pool[-1]
 
 
-## What beaten wild toys leave behind, added to what you have. Returns {scrap: {material: n}, sheets: [species]}.
-func take_loot(species: Array) -> Dictionary:
+## What beaten wild toys leave behind, added to what you have. levels = theirs. Returns {scrap: {material: n}, sheets: [[species, level]]}.
+## A blueprint is one level below the toy that left it.
+func take_loot(species: Array, levels: Array) -> Dictionary:
 	var got := {"scrap": {}, "sheets": []}
-	for s in species:
+	for n in species.size():
+		var s: String = species[n]
 		var kinds: Array = SPECIES[s].cost.keys()
 		for i in kinds.size():
 			if i == 0 or randf() < SECOND_SCRAP:
 				got.scrap[kinds[i]] = got.scrap.get(kinds[i], 0) + 1
 		if not s in beaten or randf() < SHEET_CHANCE:
-			got.sheets.append(s)
-			sheets[s] = sheets.get(s, 0) + 1
+			got.sheets.append([s, maxi(1, int(levels[n]) - 1)])
+			add_sheet(s, got.sheets[-1][1])
 		if not s in beaten:
 			beaten.append(s)
 	_add_scrap(got.scrap)
@@ -931,16 +935,15 @@ func buy_orb(i: int) -> bool:
 
 func can_build(species: String) -> bool:
 	var cost: Dictionary = SPECIES[species].cost
-	return sheets.get(species, 0) > 0 and cost.keys().all(func(m): return scrap.get(m, 0) >= cost[m])
+	return sheets_of(species) > 0 and cost.keys().all(func(m): return scrap.get(m, 0) >= cost[m])
 
 
-## Uses up one sheet and the scrap; the new toy starts at level 1 to 3.
+## Uses up the best sheet and the scrap; the new toy has the level of its blueprint.
 func build(species: String) -> bool:
 	if not can_build(species):
 		return false
-	sheets[species] -= 1
 	_add_scrap(SPECIES[species].cost, -1)
-	add_toy(species, randi_range(START_LEVELS[0], START_LEVELS[1]))
+	add_toy(species, sheets[species].pop_front())      # this also saves
 	return true
 
 
@@ -953,16 +956,51 @@ func trade(from: String, to: String) -> bool:
 	return true
 
 
+func sheets_of(species: String) -> int:
+	return sheets.get(species, []).size()
+
+
+func add_sheet(species: String, lv: int) -> void:
+	sheets[species] = sheets.get(species, []) + [lv]
+	sheets[species].sort()
+	sheets[species].reverse()
+
+
+## How far you can raise a blueprint yourself: to one level below your own.
+func sheet_most() -> int:
+	return maxi(1, level - 1)
+
+
+## What one more level costs: scrap of the toy's main material, more for high levels.
+func raise_cost(species: String) -> int:
+	return 2 + int(sheets[species][0]) / 10
+
+
+func can_raise(species: String) -> bool:
+	return sheets_of(species) > 0 and sheets[species][0] < sheet_most() and scrap.get(SPECIES[species].cost.keys()[0], 0) >= raise_cost(species)
+
+
+## Raises the best of its blueprints by one level.
+func raise_sheet(species: String) -> bool:
+	if not can_raise(species):
+		return false
+	_add_scrap({SPECIES[species].cost.keys()[0]: -raise_cost(species)})
+	sheets[species][0] += 1
+	save_game()
+	changed.emit()
+	return true
+
+
 ## A sheet is spare when you hold two, or already own that toy.
 func spare_sheet(species: String) -> bool:
-	var n: int = sheets.get(species, 0)
+	var n := sheets_of(species)
 	return n > 1 or (n == 1 and toys.any(func(t): return t.species == species))
 
 
-## A spare sheet becomes one scrap of the toy's main material.
+## The worst of its sheets, if spare, becomes one scrap of the toy's main material.
 func salvage_sheet(species: String) -> void:
 	if spare_sheet(species):
-		sheets[species] -= 1
+		sheets[species].pop_back()
 		_add_scrap({SPECIES[species].cost.keys()[0]: 1})
 		save_game()
 		changed.emit()
@@ -1052,7 +1090,7 @@ func add_toy(species: String, lv: int) -> void:
 func save_game() -> void:
 	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", []), "hp": t.hp})
 	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "bundle_day": bundle_day, "seed": seed_left, "spray": spray_left, "errand": errand, "pass_rat": pass_rat, "mail": mail, "mail_day": mail_day, "follow": follow, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "bundle_day": bundle_day, "seed": seed_left, "spray": spray_left, "errand": errand, "pass_rat": pass_rat, "mail": mail, "mail_day": mail_day, "follow": follow, "orders": orders, "soldiers": soldiers, "pals": pals, "haven": haven, "where": where})
 	if text == _written:
 		return
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
@@ -1064,6 +1102,7 @@ func save_game() -> void:
 func load_game() -> void:
 	var rolled := false                   # toys from before there were quirks get theirs now, once
 	where = []
+	haven = ""
 	_written = ""
 	level = 1; xp = 0; bag = []; weapon = ""; gold = 0; worn = ""; orders = 0
 	keepsakes.clear()
@@ -1117,6 +1156,7 @@ func load_game() -> void:
 				if k is String and not k in chests:
 					chests.append(k)
 			mail = str(d.get("mail", ""))
+			haven = str(d.get("haven", ""))
 			follow = str(d.get("follow", ""))
 			mail_day = int(d.get("mail_day", 0))
 			wound_day = int(d.get("wound_day", 0))
@@ -1171,7 +1211,12 @@ func load_game() -> void:
 					scrap[now] += maxi(0, int(d.scrap[m]))
 			for s in d.get("sheets", {}):
 				if SPECIES.has(s) and SPECIES[s].has("cost"):
-					sheets[s] = maxi(0, int(d.sheets[s]))
+					if d.sheets[s] is Array:
+						for lv in d.sheets[s]:
+							add_sheet(s, clampi(int(lv), 1, LEVEL_MAX))
+					else:                 # from before they had levels: only how many
+						for i in int(d.sheets[s]):
+							add_sheet(s, OLD_SHEET)
 			for s in d.get("beaten", []):
 				if SPECIES.has(s):
 					beaten.append(s)

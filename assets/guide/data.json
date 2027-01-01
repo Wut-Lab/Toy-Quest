@@ -1053,10 +1053,6 @@
  "trade": 3,
  "sheet": 0.25,
  "second_scrap": 0.5,
- "start": [
-  1,
-  3
- ],
  "party": 3,
  "npcs": [
   {
@@ -1296,7 +1292,7 @@
     {
      "id": 1.0,
      "title": "Acquiring Toys",
-     "text": "Want toys of your own? Beat wild ones on the path. They drop scrap and blueprints. Then pick Workbench in the menu to build one."
+     "text": "Want toys of your own? Beat wild ones on the path. They drop scrap and blueprints. Then pick Workbench in the menu to build one. A toy starts at its blueprint's level, and scrap can raise that level."
     },
     {
      "id": 2.0,

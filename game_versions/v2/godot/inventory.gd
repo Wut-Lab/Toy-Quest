@@ -280,7 +280,7 @@ func _refresh() -> void:
 			for i: int in Hideout.pages():
 				_strip(plan.pages[i], plan.pagenote[i], "airship_page")
 			for s in Game.SPECIES:
-				if Game.sheets.get(s, 0) > 0:
+				if Game.sheets_of(s) > 0:
 					_blueprint(s)
 		5:
 			if Hideout.has_parts():
@@ -393,7 +393,7 @@ func _mend(t: Dictionary) -> void:
 func _blueprint(s: String) -> void:
 	var cost: Dictionary = Game.SPECIES[s].cost
 	var needs: Array = cost.keys().map(func(m): return "%s %d/%d" % [Game.MATERIALS[m].name, Game.scrap[m], cost[m]])
-	var row := _strip("%s   x%d" % [Game.SPECIES[s].name, Game.sheets[s]], "Needs  " + "   ".join(needs), s)
+	var row := _strip("%s   Lv %s" % [Game.SPECIES[s].name, ", ".join(Game.sheets[s])], "Needs  " + "   ".join(needs), s)
 	var ready := Game.can_build(s)
 	var l := _label("Ready to build" if ready else "Need more", 15)
 	l.add_theme_color_override("font_color", Kit.GREEN if ready else Color(INK, 0.6))

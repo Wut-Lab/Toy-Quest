@@ -1,5 +1,6 @@
 extends CanvasLayer
 ## The workbench: build toys from a blueprint and scrap; only the blueprints you have are listed. "C" (or Workbench in the menu) opens it.
+## A toy gets the level of its blueprint; scrap raises the best one of a kind, up to one level below your own.
 ## Click a pile of three or more to trade it for one of another kind. Recipes are in game_state.gd.
 
 const Kit := preload("res://ui_kit.gd")
@@ -17,7 +18,7 @@ func _ready() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(center)
 	panel = Kit.toy_board(Kit.GREEN)
-	panel.custom_minimum_size.x = 660
+	panel.custom_minimum_size.x = 760
 	panel.visible = false
 	center.add_child(panel)
 	list = VBoxContainer.new()
@@ -69,7 +70,7 @@ func _refresh() -> void:
 	list.add_child(Kit.rule())
 	var any := false
 	for s in Game.SPECIES:
-		if Game.sheets.get(s, 0) > 0:
+		if Game.sheets_of(s) > 0:
 			list.add_child(_recipe(s))
 			any = true
 	if not any:
@@ -79,7 +80,8 @@ func _refresh() -> void:
 
 func _recipe(s: String) -> Control:
 	var info: Dictionary = Game.SPECIES[s]
-	var n: int = Game.sheets.get(s, 0)
+	var own: Array = Game.sheets[s]
+	var main: String = Game.MATERIALS[info.cost.keys()[0]].name
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	row.add_child(Kit.picture(s, 52))
@@ -88,12 +90,19 @@ func _recipe(s: String) -> Control:
 	text.add_theme_constant_override("separation", 0)
 	text.add_child(Kit.label("%s   -   %s   -   %s, %s" % [info.name, Game.type_name(s), info.rarity, info.role], 17))
 	var needs: Array = info.cost.keys().map(func(m): return "%s %d/%d" % [Game.MATERIALS[m].name, Game.scrap[m], info.cost[m]])
-	text.add_child(Kit.label("%s      Blueprints: %d" % ["   ".join(needs), n], 15))
+	text.add_child(Kit.label("Needs  " + "   ".join(needs), 15))
+	text.add_child(Kit.label("Blueprint level %d" % own[0] + ("   (spare: %s)" % ", ".join(own.slice(1)) if own.size() > 1 else ""), 15))
 	row.add_child(text)
 	if Game.spare_sheet(s):
-		var spare := Kit.block("Recycle one\n+1 %s" % Game.MATERIALS[info.cost.keys()[0]].name, 14, Kit.ORANGE)
+		var spare := Kit.block("Recycle one\n+1 %s" % main, 14, Kit.ORANGE)
 		spare.pressed.connect(Game.salvage_sheet.bind(s))
 		row.add_child(spare)
+	var top: bool = own[0] >= Game.sheet_most()
+	var up := Kit.block("Top level\nfor now" if top else "Level up\n-%d %s" % [Game.raise_cost(s), main], 14, Kit.BLUE)
+	up.custom_minimum_size = Vector2(96, 48)
+	up.disabled = not Game.can_raise(s)
+	up.pressed.connect(_raise.bind(s))
+	row.add_child(up)
 	var b := Kit.block("Build", 18, Kit.GREEN)
 	b.custom_minimum_size = Vector2(100, 48)
 	b.disabled = not Game.can_build(s)
@@ -112,6 +121,11 @@ func _pile(m: String) -> void:
 		_from = ""
 		Game.trade(from, m)
 	_refresh()
+
+
+func _raise(s: String) -> void:
+	if Game.raise_sheet(s):
+		Sound.play("level")
 
 
 func _build(s: String) -> void:

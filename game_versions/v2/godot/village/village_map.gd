@@ -164,6 +164,27 @@ static func on_pass(p: Vector3) -> bool:
 	return p.x > data.bridge.foot and p.x < INDOORS
 
 
+## The place of interest you are at, "" = none. owned = the upgrades you have: the rats' hideout is no place to rest before it is yours.
+static func haven_at(p: Vector3, owned: Array) -> String:
+	for h: Dictionary in data.havens:
+		var b: Array = h.area
+		if p.x > b[0] and p.x < b[1] and p.z > b[2] and p.z < b[3] and (not h.has("need") or h.need in owned):
+			return h.name
+	return ""
+
+
+## The one with this name. Older saves don't know where you came by last: then a likely one for where you are.
+static func haven(n: String, p: Vector3) -> Dictionary:
+	for h: Dictionary in data.havens:
+		if h.name == n:
+			return h
+	if p.x < INDOORS:
+		for h: Dictionary in data.havens:
+			if h.has("guess") and p.x > h.guess[0] and p.x < h.guess[1] and p.z > h.guess[2] and p.z < h.guess[3]:
+				return h
+	return data.havens[3 if in_forest(p) else 0]
+
+
 ## How much of an evening it is here, 0 to 1: it is always dusk in Lantern Village, and it grows dark on the way down to it (the web page has the same in dusk.js).
 static func dusk(p: Vector3) -> float:
 	var v: Array = data.bridge.village

@@ -2182,3 +2182,59 @@ r("async function brace(a){", """async function nurse(a, t, id){                
 }
 async function brace(a){""")
 r("((walk ? (1-2*i)*.5*Math.sin(this.t*.8) : 0)", "((walk ? (1-2*(i%2))*.5*Math.sin(this.t*.8) : 0)")
+
+# ---- blueprints have levels (workbench.gd, game_state.gd): one below the toy that left it, a toy is built at its blueprint's level, and scrap raises it
+r("START_LEVELS = [1, 3]", "OLD_SHEET = 3")
+r("sheetsOf = s => G_.sheets[s] || 0;", """sheetsOf = s => G_.sheets[s]?.length || 0;      // G_.sheets: species -> the levels of its blueprints, best first
+const addSheet = (s, lv) => { (G_.sheets[s] ||= []).push(lv); G_.sheets[s].sort((a, b) => b - a); };
+const sheetMost = () => Math.max(1, G_.level - 1);          // how far you can raise a blueprint yourself: to one level below your own
+const mainOf = s => Object.keys(SPECIES[s].cost)[0], raiseCost = s => 2 + Math.floor(G_.sheets[s][0]/10);      // one more level takes scrap of the toy's main material, more for high levels
+const canRaise = s => sheetsOf(s) > 0 && G_.sheets[s][0] < sheetMost() && have(mainOf(s)) >= raiseCost(s);
+function raiseSheet(s){ if (!canRaise(s)) return; addScrap({[mainOf(s)]:-raiseCost(s)}); G_.sheets[s][0]++; Snd.play('level'); saveGame(); showBench(); }""")
+r("G_.sheets = counts(d.sheets, SPECIES);", "G_.sheets = {}; for (const s in d.sheets || {}) if (SPECIES[s]) for (const lv of Array.isArray(d.sheets[s]) ? d.sheets[s] : Array(clamp(d.sheets[s]|0, 0, 999)).fill(OLD_SHEET)) addSheet(s, clamp(lv|0, 1, LEVEL_MAX));      // (older saves only counted them)\n ")
+r("if (got.sheet) G_.sheets[got.sheet] = sheetsOf(got.sheet) + 1;", "if (got.sheet) addSheet(got.sheet, got.level = sheetMost());      // (nobody dropped it, so it suits you)\n ")
+r("`A rare blueprint: ${SPECIES[got.sheet].name}!", "`A rare level ${got.level} blueprint: ${SPECIES[got.sheet].name}!")
+r("function takeLoot(list){ ", "function takeLoot(list, levels){ "); r("  for (const s of list){\n    Object.keys(SPECIES[s].cost)", "  for (const [n, s] of list.entries()){\n    Object.keys(SPECIES[s].cost)")
+r("got.sheets.push(s); G_.sheets[s] = sheetsOf(s) + 1; }", "const lv = Math.max(1, levels[n] - 1); got.sheets.push([s, lv]); addSheet(s, lv); }")
+r("takeLoot(B.foes.map(f => f.species))", "takeLoot(B.foes.map(f => f.species), B.foes.map(f => f.level))")
+r("for (const s of loot.sheets){ Snd.play('item'); say(`You found a blueprint: ${SPECIES[s].name}!", "for (const [s, lv] of loot.sheets){ Snd.play('item'); say(`You found a level ${lv} blueprint: ${SPECIES[s].name}!")
+r("// uses up one sheet and the scrap; the new toy starts at level 1 to 3", "// uses up the best sheet and the scrap; the new toy has the level of its blueprint")
+r("G_.sheets[s]--; addScrap(SPECIES[s].cost, -1); addToy(s, START_LEVELS[0] + Math.floor(Math.random()*(START_LEVELS[1] - START_LEVELS[0] + 1)));", "addScrap(SPECIES[s].cost, -1); addToy(s, G_.sheets[s].shift());")
+r("G_.sheets[s]--; addScrap({[Object", "G_.sheets[s].pop(); addScrap({[Object")
+r("d.append(h, needs, mk('div', 'nums', `Blueprints: ${sheetsOf(s)}`));", "const own = G_.sheets[s], top = own[0] >= sheetMost(); d.append(h, needs, mk('div', 'nums', `Blueprint level ${own[0]}` + (own[1] ? `   (spare: ${own.slice(1).join(', ')})` : '')));")
+r("    b.disabled = !canBuild(s); b.setAttribute('aria-label', 'Build '", "    { const u = mk('button', 'up', top ? 'Top level' : 'Level up'); u.append(mk('small', '', top ? 'for now' : `-${raiseCost(s)} ${MATERIALS[mainOf(s)].name}`)); u.disabled = !canRaise(s); u.addEventListener('click', e => { raiseSheet(s); refocus(e, '#recipes .go', i); }); li.append(u); }\n    b.disabled = !canBuild(s); b.setAttribute('aria-label', 'Build '")
+r("`${o.name}  x${sheetsOf(s)}`", "`${o.name}  Lv ${G_.sheets[s].join(', ')}`")
+
+# ---- two in five wild toys are fierce (wild_toy.gd): they run at you when they see you
+r("let wilds = [];", "let wilds = [];\nconst FIERCE = .4, FIERCE_SEE = 5, FIERCE_LOSE = 7.5, FIERCE_SPEED = 1.5, FIERCE_TIME = 6, BREATH = 5;      // how many are, metres at which they see you and give up, m/s (faster than you walk, slower than you run), seconds until they are out of breath and until they have it back")
+r("this.toy = foeToy(species, level);", "{ this.toy = foeToy(species, level); this.fierce = Math.random() < FIERCE; }")
+r("    } else if (this.wait > 0){\n      this.wait -= dt; const o = this.partner;", """    } else if (this.fierce && this.runsAt(q, d, chased, dt)){
+      this.wait = 0; this.chasing = true; this.tx = q.x; this.tz = q.z; if (Math.abs(this.turnTo(q.x, q.z, 6*dt)) < .9) v = FIERCE_SPEED;
+    } else if (this.wait > 0){
+      this.wait -= dt; const o = this.partner;""")
+r("Wild.prototype.turnTo = Mini.prototype.turnTo;", """Wild.prototype.turnTo = Mini.prototype.turnTo;
+Wild.prototype.runsAt = function(q, d, already, dt){       // it stays where toys may go, leaves you alone while you talk, look at a window or walk through a door, and has to catch its breath
+  this.breath = Math.max(0, (this.breath || 0) - dt);
+  if (this.calm || this.breath || player.guided || doorRun || seatRun || Title.on || speaker || WINDOWS.some(id => $(id).classList.contains('show')) || Math.abs(q.y - this.root.position.y) > 1.5 || d > (already ? FIERCE_LOSE : FIERCE_SEE) || !forToys(q.x, q.z) || !this.clear(q.x, q.z)) return false;
+  if (!already){ this.charge = 0; const p = this.root.position; popText(p.x, p.y + (SPECIES[this.species].top || .7) + .35, p.z, '!', '#ff7a3d'); Snd.play('bonk'); }
+  this.charge += dt; if (this.charge > FIERCE_TIME) this.breath = BREATH; return true;
+};
+const WINDOWS = ['lessons', 'shop', 'inv', 'box', 'bench', 'quests', 'menuL', 'zep'].filter(id => $(id));""")
+r("`A wild ${nm} wants to play!`", "wild.chasing && !firstHit ? `A wild ${nm} charges at you!` : `A wild ${nm} wants to play!`")
+r("wild.lineUp(); wild.calm = 5; }", "wild.lineUp(); wild.calm = 5; wild.fierce = false; }      // leaves you alone for a moment, and has had its fun\n ")
+
+# ---- after losing a battle you wake up at the last place of interest you came by (havens in the map)
+r("where:null, follow:'', upgrades", "where:null, haven:'', follow:'', upgrades")
+r("pals:G_.pals, where:G_.where,", "pals:G_.pals, haven:G_.haven, where:G_.where,")
+r("G_.follow = VIL.quests.some(", "G_.haven = typeof d.haven === 'string' ? d.haven : ''; G_.follow = VIL.quests.some(")
+r("function hutRest(at){ if (!(at.x", "function hutRest(at){ if (G_.upgrades.includes(HUT.upgrade) || (G_.haven === 'Lantern Village' && at.x < INDOORS) || !(at.x")
+r("const fire = hutRest(home) || ratRest(home); home = fire || new THREE.Vector3(); homeH = fire ? Math.PI : 0; }", """const fire = hutRest(home) || ratRest(home); homeH = Math.PI;
+    if (fire) home = fire; else { const h = havenOf(G_.haven, home); home = clearSpot(player, new THREE.Vector3(h.at[0], roadY(...h.at), h.at[1]), 1, 0); home.y = roadY(home.x, home.z); homeH = h.face*Math.PI/180; toast(h.woke, 4.5); } }""")
+r("async function finish(res, home, homeH, foeHome){", """const within = (b, p) => p.x > b[0] && p.x < b[1] && p.z > b[2] && p.z < b[3];
+const havenAt = p => VIL.havens.find(h => within(h.area, p) && (!h.need || G_.upgrades.includes(h.need)))?.name || '';      // the rats' hideout is no place to rest before it is yours
+const havenOf = (n, p) => VIL.havens.find(h => h.name === n) || (p.x < INDOORS && VIL.havens.find(h => h.guess && within(h.guess, p))) || VIL.havens[inForest(p) ? 3 : 0];      // older saves don't know where you came by last
+async function finish(res, home, homeH, foeHome){""")
+r("p = player.root.position; G_.where = [active,", "p = player.root.position; G_.haven = havenAt(p) || G_.haven; G_.where = [active,")
+r("#recipes button:not(.go),#toys .rem{--e:var(--orange)}", "#recipes button:not(.go),#toys .rem{--e:var(--orange)}#recipes button.up:not(.go){--e:var(--blue)}")
+r("#scrap{gap:7px}", "#scrap{gap:7px}#recipes li:not(#_){flex-wrap:wrap;justify-content:flex-end}#recipes li .st:not(#_#_){flex:1 1 calc(100% - 60px)}#recipes button:not(#_){min-width:82px;padding:6px 9px}")      # the words on one line, the three buttons below them
+r("mk('button', '', 'Recycle one')", "mk('button', '', 'Recycle')")

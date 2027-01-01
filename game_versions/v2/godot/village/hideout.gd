@@ -595,7 +595,7 @@ func answer(who: Node3D) -> String:
 
 ## Whoever loses a battle up here wakes up at Brass's fire. The soldiers who were beaten stay away.
 func rests_here(at: Vector3) -> bool:
-	return Map.in_hut(at) or Map.on_pass(at) and at.x > h.bowl
+	return not built() and (Map.in_hut(at) or Map.on_pass(at) and at.x > h.bowl and Game.haven != "Lantern Village")
 
 
 func rest() -> Vector3:

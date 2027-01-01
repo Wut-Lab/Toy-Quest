@@ -6,6 +6,13 @@ const ToyBody := preload("res://toy_body.gd")
 const SEE := 2.6                      ## metres at which a chaser notices you
 const TOUCH := 0.72                   ## metres between centres that starts the battle
 
+const FIERCE := 0.4                   ## chance that a wild toy is a fierce one: it runs at you when it sees you
+const FIERCE_SEE := 5.0               ## metres at which it does
+const FIERCE_LOSE := 7.5              ## and at which it gives up
+const FIERCE_SPEED := 1.5             ## faster than you walk, slower than you run
+const FIERCE_TIME := 6.0              ## seconds until it is out of breath
+const BREATH := 5.0                   ## seconds it then needs
+
 const FLEE := 4.5                     ## metres at which a toy smells pepper spray and walks away
 const FLEE_SPEED := 1.3
 
@@ -21,6 +28,9 @@ var calm := 2.0                       # seconds before it will chase or start a 
 var partner: Node3D                   # the soldier across the path; they turn round together
 var turns := 0                        # how often it has reached an end of its patrol
 var _chasing := false
+var fierce := false
+var _charge := 0.0                    # for how long it has been running at you
+var _breath := 0.0                    # seconds until it can again
 var _fleeing := 0.0                   # seconds until it looks for another way out
 var path := 0                         # which path it lives on, see Game.PATHS
 var _asleep := false                  # too far from the camera to matter
@@ -53,6 +63,7 @@ func _ready() -> void:
 	_pick_target()
 	if Game.SPECIES[species].type != "owner":
 		toy = Game.foe_toy(species, level)
+		fierce = randf() < FIERCE
 	party = range(brings.size()).map(func(i): return Game.foe_toy(brings[i], level, picks[i] if i < picks.size() else []))
 	for t in party:
 		var f := ToyBody.new()
@@ -132,6 +143,12 @@ func _physics_process(delta: float) -> void:
 		target = player.global_position
 		if absf(_turn_to(target, 3.0 * delta)) < 0.7:
 			speed = walk_speed * 1.6
+	elif fierce and _runs_at(player, flat, absf(to.y), was_chasing, delta):
+		wait = 0.0
+		_chasing = true
+		target = player.global_position
+		if absf(_turn_to(target, 6.0 * delta)) < 0.9:
+			speed = FIERCE_SPEED
 	elif wait > 0.0:
 		wait -= delta
 		if wait <= 0.0:
@@ -163,6 +180,41 @@ func _physics_process(delta: float) -> void:
 	model.rotation.y = heading
 	model.play("Walk" if speed > 0.0 else "Idle")
 	_follow(delta)
+
+
+## Does a fierce toy run at you now? It stays where toys may go, leaves you alone while you talk or walk through a door, and has to catch its breath.
+func _runs_at(player: Node3D, flat: float, up: float, already: bool, delta: float) -> bool:
+	_breath = maxf(0.0, _breath - delta)
+	var at := player.global_position
+	if calm > 0.0 or _breath > 0.0 or not player.controlled or up > 1.5 or flat > (FIERCE_LOSE if already else FIERCE_SEE) or not Map.for_toys(at.x, at.z) or not _clear(global_position, at):
+		return false
+	if not already:
+		_charge = 0.0
+		_call_out()
+	_charge += delta
+	if _charge > FIERCE_TIME:
+		_breath = BREATH
+	return true
+
+
+## The "!" above a toy that has seen you.
+func _call_out() -> void:
+	Sound.play("bonk")
+	var l := Label3D.new()
+	l.text = "!"
+	l.font_size = 120
+	l.outline_size = 34
+	l.pixel_size = 0.006
+	l.modulate = Color("ff7a3d")
+	l.outline_modulate = Color("3a2013")
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.position.y = Game.SPECIES[species].get("top", 0.7) + 0.35
+	add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector3.ONE, 0.25).from(Vector3.ONE * 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.8)
+	tw.tween_callback(l.queue_free)
 
 
 ## Pepper spray: of all the steps it could take, the one that gets it farthest away from you and from where you are heading, so it steps out of your way.
