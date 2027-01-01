@@ -22,6 +22,10 @@ const SPECIES := {
 	"rat": {"name": "Rat Soldier", "type": "owner", "role": "Soldier", "hp": 22, "atk": 7, "def": 3, "spd": 6, "luck": 3, "charm": 2, "chases": true, "xp": 8, "gold": 8,
 		"scene": "res://rat_soldier.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.4, "hit_t": 0.58,
 		"special": "thrust", "up": {"hp": 3, "atk": 1.4, "def": 0.8, "spd": 1, "luck": 0.3, "charm": 0.1}},
+	# the rat soldiers' boss, in their hideout (village/hideout.gd)
+	"rat_captain": {"name": "Captain Rind", "type": "owner", "role": "Captain", "hp": 24, "atk": 7, "def": 4, "spd": 6, "luck": 4, "charm": 5, "chases": false, "xp": 12, "gold": 26,
+		"scene": "res://rat_captain.glb", "scale": 1.18, "center_z": 0.0, "walk": 0.4, "hit_t": 0.58, "top": 1.4,
+		"special": "thrust", "up": {"hp": 3.2, "atk": 1.4, "def": 0.9, "spd": 1, "luck": 0.3, "charm": 0.2}},
 	# a denizen who battles for fun ("friendly", see village/friends.gd): pays gold only the first time. "shot_fx" = the sound of the throw
 	"friend": {"name": "Marbles", "type": "owner", "role": "Toy collector", "hp": 22, "atk": 6, "def": 4, "spd": 6, "luck": 6, "charm": 5, "chases": false, "friendly": true, "xp": 8, "gold": 8,
 		"scene": "res://friend.glb", "scale": 6.99, "center_z": 0.0, "walk": 0.55, "hit_t": 0.34, "top": 1.5, "shot": "TossMarble", "shot_fx": "swing",
@@ -164,6 +168,7 @@ const KEEPSAKES := {
 ##   pace = they walk and run this many times as fast (not the Speed stat, which counts in battle)
 const UPGRADES := {
 	"Roller Skates": {"pace": 1.4, "note": "walk and run 40% faster", "from": "Post, for bringing back his parcel", "model": "res://roller_skates.glb"},
+	"Mini-Zeppelin": {"note": "flies you to any place you know", "from": "yourself, built at the rat soldiers' workbench", "model": "res://mini_zeppelin.glb", "whole": true},      # zeppelin.gd
 }
 
 ## Things you use up. They work in battle (it takes your turn) and from the Bag.
@@ -551,7 +556,8 @@ func today() -> int:
 func gain_upgrade(n: String) -> void:
 	if not n in upgrades:
 		upgrades.append(n)
-	parcel = false
+	if n == "Roller Skates":             # (they come out of it)
+		parcel = false
 	save_game()
 	changed.emit()
 

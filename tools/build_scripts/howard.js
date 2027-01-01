@@ -4,9 +4,9 @@ const HOW = VIL.howard, BRIDGE_Z = VIL.bridge.z; let howGone = null, howWay = []
 const howardOf = part => minis.find(m => m.def.part === part);
 function putHoward(m, here){ m.away = !here; m.root.visible = here; m.talkLeft = 0; m.spot ??= [...m.def.route[0]]; if (here){ m.def.route = [[...m.spot]]; m.root.position.set(m.spot[0], m.def.y ?? roadY(...m.spot), m.spot[1]); m.heading = m.face; m.pick(); } else if (sayer === m) sayer = null; }
 function watchHoward(dt){
-  const gone = G_.heard.includes(HOW.id), g = howardOf('bridge'), p = player.root.position;
+  const gone = G_.heard.includes(HUT.ids.lesson) ? 2 : G_.heard.includes(HOW.id) ? 1 : 0, g = howardOf('bridge'), p = player.root.position;
   if (gone !== howGone){                                  // he has just told you, or a game was loaded
-    howGone = gone; if (!gone) howLeaving = false; for (const m of minis) if (m.def.name === 'Howard' && !(m === g && howLeaving)) putHoward(m, m === g ? !gone : m.def.part === 'home' ? gone : !gone); setGate();
+    howGone = gone; if (!gone) howLeaving = false; for (const m of minis) if (m.def.name === 'Howard' && m.def.part !== 'hideout' && !(m === g && howLeaving)) putHoward(m, m.def.part === 'home' ? gone === 1 : !gone); setGate();
   }
   for (const m of minis) if (m.away) m.root.position.y = -60;
   if (G_.inBattle || Title.on) return; const far = g.root.position.distanceTo(p);

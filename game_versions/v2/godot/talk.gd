@@ -98,7 +98,7 @@ func _process(_delta: float) -> void:
 		var best := talk_range
 		for m: Node3D in bubbles:
 			var d := m.global_position - player.global_position
-			if m.sits:                    # from in front of the bench, as free seats are measured; or the one beside her would win
+			if m.sits and not "species" in m:                    # from in front of the bench, as free seats are measured; or the one beside her would win
 				d += Vector3(sin(m.face), 0, cos(m.face)) * 0.5
 			var flat := Vector2(d.x, d.z).length()
 			if flat < best and absf(d.y) < 0.6:

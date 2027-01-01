@@ -5,7 +5,7 @@ const questStage = {                                     // which of its steps i
   parcel: () => G_.upgrades.includes(VIL.orders.parcel.upgrade) ? 3 : G_.parcel ? 2 : G_.orders < 3 ? -1 : G_.soldiers.includes(2) ? 1 : 0,
   rounds: () => G_.mail ? 0 : -1,                         // a new one every day, so it is never done for good
   clock: () => G_.errand - 1,
-  rats: () => !G_.heard.includes(VIL.howard.id) ? -1 : G_.errand ? 1 : 0,
+  rats: () => !G_.heard.includes(VIL.howard.id) ? -1 : Math.max(G_.errand ? 1 : 0, hutDid('lesson') ? 7 : hutBuilt() ? 6 : hutDid('parts') ? 5 : hutDid('boss') ? 4 : !hutDid('door') ? 0 : hutDid('clocks') && hutDid('rocks') ? 3 : 2),
   boat: () => ['asked', 'free', 'done'].findLastIndex(pondHeard),
 };
 function allQuests(){                                     // {id, name, from, step (what to do now), done (what came of it)}; one of the two is ''

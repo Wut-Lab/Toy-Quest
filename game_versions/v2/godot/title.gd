@@ -5,7 +5,7 @@ extends CanvasLayer
 const Kit := preload("res://ui_kit.gd")
 const TITLE := "Title"                ## placeholder
 const CONTROLS := [["W A S D", "Walk and turn"], ["Shift", "Run"], ["Space", "Jump"], ["E", "Bonk, talk, open, sit"], ["F", "Switch to a nutcracker beside you"],
-		["Tab", "Next nutcracker"], ["M", "Menu"], ["J", "Quests"], ["Mouse", "Drag to look, wheel to zoom"], ["1 2 3 4", "Choose in battles"]]
+		["Tab", "Next nutcracker"], ["M", "Menu"], ["J", "Quests"], ["Z", "Mini-Zeppelin, once you have it"], ["Mouse", "Drag to look, wheel to zoom"], ["1 2 3 4", "Choose in battles"]]
 
 static var seen := false              # already past it: starting over goes straight back into the game
 static var again := false             # back from the game: straight to the main menu

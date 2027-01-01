@@ -151,6 +151,11 @@ static func on_pass(p: Vector3) -> bool:
 	return p.x > data.bridge.foot and p.x < INDOORS
 
 
+## Is this in the rat soldiers' cabin?
+static func in_hut(p: Vector3) -> bool:
+	return p.x > INDOORS and data.rooms.any(func(r: Dictionary) -> bool: return r.get("home", "").begins_with("Hut") and absf(p.x - r.x) < 50.0)
+
+
 ## Is this in the dark forest behind Clock Repair?
 static func in_forest(p: Vector3) -> bool:
 	return absf(p.x - data.rooms[-1].x) < 50.0

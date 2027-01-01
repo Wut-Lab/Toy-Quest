@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://toy_box.gd" id="18_box"]
 [ext_resource type="Script" path="res://workbench.gd" id="20_bench"]
 [ext_resource type="Script" path="res://quests.gd" id="30_quests"]
+[ext_resource type="Script" path="res://zeppelin.gd" id="31_zeppelin"]
 [ext_resource type="Script" path="res://battle.gd" id="19_battle"]
 [ext_resource type="Script" path="res://menu.gd" id="22_menu"]
 [ext_resource type="Script" path="res://village/village.gd" id="21_village"]
@@ -195,6 +196,9 @@ script = ExtResource("20_bench")
 
 [node name="Quests" type="CanvasLayer" parent="."]
 script = ExtResource("30_quests")
+
+[node name="Zeppelin" type="CanvasLayer" parent="."]
+script = ExtResource("31_zeppelin")
 
 [node name="Shop" type="CanvasLayer" parent="."]
 script = ExtResource("25_shop")

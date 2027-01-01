@@ -10,7 +10,8 @@ extends Node3D
 const Map := preload("res://village/village_map.gd")
 const Insides := {"station_inside": preload("res://station_inside.glb"), "house_inside": preload("res://house_inside.glb"),
 		"pip_inside": preload("res://pip_inside.glb"), "maple_inside": preload("res://maple_inside.glb"), "figgy_inside": preload("res://figgy_inside.glb"),
-		"ours_inside": preload("res://ours_inside.glb"), "howard_inside": preload("res://howard_inside.glb"), "post_inside": preload("res://post_inside.glb"),
+		"ours_inside": preload("res://ours_inside.glb"), "howard_inside": preload("res://howard_inside.glb"), "huthall_inside": preload("res://huthall_inside.glb"), "hutclocks_inside": preload("res://hutclocks_inside.glb"),
+		"hutrocks_inside": preload("res://hutrocks_inside.glb"), "hutboss_inside": preload("res://hutboss_inside.glb"), "post_inside": preload("res://post_inside.glb"),
 		"tower1_inside": preload("res://tower1_inside.glb"), "tower2_inside": preload("res://tower2_inside.glb"), "tower3_inside": preload("res://tower3_inside.glb"), "shop_inside": preload("res://shop_inside.glb"),
 		"clockshop_inside": preload("res://clockshop_inside.glb"), "forest_inside": preload("res://forest_inside.glb"),
 		"market_inside": preload("res://market_inside.glb"), "clocktower_inside": preload("res://clocktower_inside.glb"), "hickory_inside": preload("res://hickory_inside.glb"),
@@ -45,6 +46,7 @@ var _outdoors: Environment
 var _indoors: Environment
 var _dark: Environment                # for a place with "light": "dark": the forest
 @onready var errand: Node = $"../Village/Errand"
+@onready var hideout: Node = $"../Village/Hideout"
 @onready var sky: WorldEnvironment = $"../WorldEnvironment"
 @onready var sun: DirectionalLight3D = $"../KeyLight"
 @onready var _sun_out := [sun.rotation, sun.light_energy, sun.light_color]
@@ -158,7 +160,7 @@ func _build_inside(size: Dictionary) -> void:
 		if not m.name in [&"TicketOffice", &"Luggage", &"CoffeeTable", &"Furniture"]:
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # the room itself would keep the light out
 	for w in [["WallFront", "FrontWay", size.hz, Vector3.BACK], ["WallBack", "BackWay", size.hz, Vector3.FORWARD],
-			["WallRight", "", size.hx, Vector3.RIGHT], ["WallLeft", "", size.hx, Vector3.LEFT], ["Ceiling", "", size.tall, Vector3.UP]]:
+			["WallRight", "RightWay", size.hx, Vector3.RIGHT], ["WallLeft", "LeftWay", size.hx, Vector3.LEFT], ["Ceiling", "", size.tall, Vector3.UP]]:
 		_sides.append([[w[0], w[1]].map(func(n: String) -> Node: return _station.find_child(n, true, false) if n else null).filter(func(n: Node) -> bool: return n != null), w[2], w[3]])
 		var s := BoxShape3D.new()
 		s.size = Vector3(size.hx * 2 + 2, 6, size.hz * 2 + 2) * (Vector3.ONE - w[3].abs()) + w[3].abs()
@@ -171,15 +173,23 @@ func _build_inside(size: Dictionary) -> void:
 	ground.size = Vector3(size.hx * 2 + 2, 1, size.hz * 2 + 2)
 	_solid(_station, ground, Vector3(0, -0.5, 0))
 	for n: String in size.ways:
-		var z: float = size.hz if n == "Front" else -size.hz
-		doors.append({"leaf": _station.find_child(n + "Door", true, false), "at": _station.position + Vector3(0, 0, z), "rot": PI if n == "Front" else 0.0,
-				"wall": 0.12, "stand": 0.95, "front": 0.0, "top": 0.0, "in": "", "out": size.ways[n]})
+		_room_door(_station, size, n, "", size.ways[n])
+	for n: String in size.get("leads", {}):      # a door that leads on into another room
+		_room_door(_station, size, n, size.leads[n], "")
 	for n: String in size.get("gates", {}):      # [x, z, the way you face as you come out of it]
 		var g: Array = size.gates[n]
 		_gate(_station.position + Vector3(g[0], 0, g[1]), deg_to_rad(g[2]), "", n)
 	for s: Dictionary in size.get("stairs", []):
 		doors.append({"leaf": null, "at": _station.position + Vector3(s.at[0], 0, s.at[1]), "rot": deg_to_rad(s.rot), "wall": 0.0, "stand": 0.55,
 				"front": 0.0, "top": 0.0, "climb": (LADDER if s.has("ladder") else STEEP) * s.up, "ladder": s.has("ladder"), "off": s.off, "in": s.in, "out": s.out})
+
+
+## A door in one of a room's four walls.
+func _room_door(room: Node3D, size: Dictionary, wall: String, leads_in: String, leads_out: String) -> void:
+	var place: Array = {"Front": [Vector3(0, 0, size.hz), PI], "Back": [Vector3(0, 0, -size.hz), 0.0],
+			"Left": [Vector3(-size.hx, 0, 0), PI / 2.0], "Right": [Vector3(size.hx, 0, 0), -PI / 2.0]}[wall]
+	doors.append({"leaf": room.find_child(wall + "Door", true, false), "at": room.position + place[0], "rot": place[1],
+			"wall": 0.12, "stand": 0.95, "front": 0.0, "top": 0.0, "in": leads_in, "out": leads_out})
 
 
 # ---------- opening ----------
@@ -201,6 +211,8 @@ func talk() -> bool:
 		_rattle(offer)
 	elif errand.blocks(offer):
 		errand.stuck()
+	elif hideout.blocks(offer):
+		hideout.stuck(offer)
 	else:
 		_go(offer)
 	return true
@@ -236,7 +248,7 @@ func _words(d: Dictionary) -> String:
 		return "Climb up   E" if d.climb > 0.0 else "Climb down   E"
 	if d.has("climb"):
 		return "Go upstairs   E" if d.climb > 0.0 else "Go downstairs   E"
-	return "Locked" if locked(d) else "Blocked   E" if errand.blocks(d) else "Open door   E"
+	return "Locked" if locked(d) else "Blocked   E" if errand.blocks(d) or hideout.blocks(d) else "Open door   E"
 
 
 ## A point given from the door's own view: x to its right-hand side, z out of the house.
@@ -269,7 +281,10 @@ func _process(_delta: float) -> void:
 			if far < _dist and absf(s.y) < 0.6:
 				_dist = far
 				_near = d
-		if get_node("../Talk").nearby == null and not get_node("../Shop").near and player.is_on_floor():
+		if get_node("../Chests").nearer(_dist):
+			_near = {}                    # a shut chest closer by wins
+			_dist = REACH
+		if get_node("../Talk").nearby == null and not get_node("../Shop").near and player.is_on_floor() and not hideout.challenged():
 			offer = _near
 	var cam := get_viewport().get_camera_3d()
 	card.visible = false

@@ -6,7 +6,7 @@ extends CanvasLayer
 
 const Kit := preload("res://ui_kit.gd")
 const Map := preload("res://village/village_map.gd")
-const OTHERS: Array[String] = ["Menu", "Inventory", "ToyBox", "Workbench", "Shop", "Lessons"]      ## one thing open at a time
+const OTHERS: Array[String] = ["Menu", "Inventory", "ToyBox", "Workbench", "Shop", "Lessons", "Zeppelin"]      ## one thing open at a time
 
 var panel: PanelContainer
 var list: VBoxContainer
@@ -43,10 +43,25 @@ static func _stage(id: String) -> int:
 		"clock":
 			return Game.errand - 1
 		"rats":
-			return -1 if not int(Map.data.howard.id) in Game.heard else 1 if Game.errand else 0
+			return -1 if not int(Map.data.howard.id) in Game.heard else maxi(1 if Game.errand else 0, _in_the_hideout())
 		"boat":
 			return _heard_so_far(Map.data.pond.ids, ["asked", "free", "done"])
 	return -1
+
+
+## The later steps of "rats": 2 = the door is open, 3 = both pages, 4 = the boss is beaten, 5 = you have the parts, 6 = it flies, 7 = done.
+static func _in_the_hideout() -> int:
+	var ids: Dictionary = Map.data.hideout.ids
+	var has := func(n: String) -> bool: return int(ids[n]) in Game.heard
+	if has.call("lesson"):
+		return 7
+	if Map.data.hideout.upgrade in Game.upgrades:
+		return 6
+	if has.call("parts"):
+		return 5
+	if has.call("boss"):
+		return 4
+	return 0 if not has.call("door") else 3 if has.call("clocks") and has.call("rocks") else 2
 
 
 ## For a favour whose steps are ids in Game.heard: the furthest one that is there.

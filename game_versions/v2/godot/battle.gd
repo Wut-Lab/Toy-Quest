@@ -711,8 +711,8 @@ func _finish(result: String, home: Vector3, home_heading: float, foe_home: Vecto
 		Game.hp = maxf(Game.hp, 1.0)      # back on your feet, but no better than that
 	elif result == "lose":
 		Game.hp = Game.my_stats().hp
-		var rat: Node = room.get_node("Village/PassRat")
-		home = rat.rest() if rat.rests_here(home) else Vector3(0, 0.07, 0)
+		var up_there := ["Village/Hideout", "Village/PassRat"].map(func(n: String) -> Node: return room.get_node(n)).filter(func(n: Node) -> bool: return n.rests_here(home))
+		home = up_there[0].rest() if up_there else Vector3(0, 0.07, 0)
 		home_heading = PI if home.x > 100.0 else 0.0
 	if result == "win":
 		foe.queue_free()
@@ -772,12 +772,12 @@ func _pause_room(on: bool) -> void:
 			for n in get_tree().get_nodes_in_group(g):
 				if n != player and n != foe:
 					_hidden.append(n)
-		_hidden.append_array([room.get_node("XPOrbs"), room.get_node("Menu"), room.get_node("Inventory"), room.get_node("ToyBox"), room.get_node("Workbench"), room.get_node("Quests"), room.get_node("Shop"),
+		_hidden.append_array([room.get_node("XPOrbs"), room.get_node("Menu"), room.get_node("Inventory"), room.get_node("ToyBox"), room.get_node("Workbench"), room.get_node("Quests"), room.get_node("Zeppelin"), room.get_node("Shop"),
 				room.get_node("HUD"), room.get_node("Talk"), room.get_node("CameraRig"), room.get_node("ToyTrain")])
 	for n in _hidden:
 		if not is_instance_valid(n):
 			continue
-		n.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_ALWAYS if n.name in [&"Menu", &"Inventory", &"ToyBox", &"Workbench", &"Quests"] else Node.PROCESS_MODE_INHERIT      # (these work while the game is paused)
+		n.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_ALWAYS if n.name in [&"Menu", &"Inventory", &"ToyBox", &"Workbench", &"Quests", &"Zeppelin"] else Node.PROCESS_MODE_INHERIT      # (these work while the game is paused)
 		if "visible" in n:
 			n.visible = not on
 	if on:
@@ -786,6 +786,7 @@ func _pause_room(on: bool) -> void:
 		room.get_node("ToyBox").panel.visible = false
 		room.get_node("Workbench").panel.visible = false
 		room.get_node("Quests").panel.visible = false
+		room.get_node("Zeppelin").panel.visible = false
 		room.get_node("Shop").panel.visible = false
 		room.get_node("Lessons").panel.visible = false
 		room.get_node("Talk").card.visible = false

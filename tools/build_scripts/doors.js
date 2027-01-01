@@ -13,9 +13,10 @@ function placeInside(gltf, inRoom){
   const waitRoom = inRoom.node = gltf.scene, inSides = []; waitRoom.position.set(inRoom.x, 0, inRoom.z); waitRoom.visible = inRoom === here; scene.add(waitRoom); const get = n => waitRoom.getObjectByName(n);
   for (const o of waitRoom.children){ const solid = /TicketOffice|Luggage|CoffeeTable|Furniture/.test(o.name); o.traverse(m => { if (m.isMesh){ m.castShadow = solid; m.receiveShadow = true; } }); }      // the room itself would keep the light out
   const Z = inRoom.hz, X = inRoom.hx, q = Math.SQRT1_2;      // [part, the way it lies, how far off it is]; an eight-sided room has walls in its corners as well
-  inSides.push([get('WallFront'), 0, 0, 1, Z], [get('FrontWay'), 0, 0, 1, Z], [get('WallBack'), 0, 0, -1, Z], [get('BackWay'), 0, 0, -1, Z], [get('WallRight'), 1, 0, 0, X], [get('WallLeft'), -1, 0, 0, X], [get('Ceiling'), 0, 1, 0, inRoom.tall],
+  inSides.push([get('WallFront'), 0, 0, 1, Z], [get('FrontWay'), 0, 0, 1, Z], [get('WallBack'), 0, 0, -1, Z], [get('BackWay'), 0, 0, -1, Z], [get('WallRight'), 1, 0, 0, X], [get('WallLeft'), -1, 0, 0, X], [get('LeftWay'), -1, 0, 0, X], [get('RightWay'), 1, 0, 0, X], [get('Ceiling'), 0, 1, 0, inRoom.tall],
     [get('WallFrontRight'), q, 0, q, X], [get('WallFrontLeft'), -q, 0, q, X], [get('WallBackRight'), q, 0, -q, X], [get('WallBackLeft'), -q, 0, -q, X]); inRoom.sides = inSides.filter(s => s[0]);
-  for (const n in inRoom.ways) DOORS.push({leaf: get(n + 'Door'), x: inRoom.x, z: inRoom.z + (n === 'Front' ? inRoom.hz : -inRoom.hz), rot: n === 'Front' ? Math.PI : 0, wall: .12, stand: .95, front: 0, top: 0, hw: 0, out: inRoom.ways[n]});
+  const door = (n, goes) => { const [x, z, rot] = {Front: [0, 1, Math.PI], Back: [0, -1, 0], Left: [-1, 0, Math.PI/2], Right: [1, 0, -Math.PI/2]}[n]; DOORS.push({leaf: get(n + 'Door'), x: inRoom.x + x*inRoom.hx, z: inRoom.z + z*inRoom.hz, rot, wall: .12, stand: .95, front: 0, top: 0, hw: 0, ...goes}); };
+  for (const n in inRoom.ways) door(n, {out: inRoom.ways[n], to: VIL.rooms.find(q => Object.values(q.leads ?? {}).includes(inRoom.home))?.home}); for (const n in inRoom.leads ?? {}) door(n, {in: inRoom.leads[n]});      // leads = on into another room (to = the one you come back to)
   for (const s of inRoom.stairs ?? []) DOORS.push({x: inRoom.x + s.at[0], z: inRoom.z + s.at[1], rot: s.rot*Math.PI/180, wall: 0, stand: .55, front: 0, top: 0, hw: 0, climb: STEEP*s.up, off: s.off, in: s.in, out: s.out, to: s.to});
 }
 // the players' own house and the homes on the village's east road (homes.py) are fetched once the game has started, so that the start doesn't wait for them
@@ -39,7 +40,7 @@ function surroundings(){
   if (w?.node){ const c = camera.position, n = w.node.position; for (const [o, x, y, z, far] of w.sides) o.visible = (c.x-n.x)*x + (c.y-n.y)*y + (c.z-n.z)*z < far; }      // never look at the back of a wall
 }
 function findDoor(){
-  doorTo = null; doorDist = Infinity; let best = DOOR_REACH; if (doorRun || !player.onFloor) return;
+  doorTo = null; doorDist = Infinity; let best = DOOR_REACH; if (doorRun || !player.onFloor || hutTalks()) return;
   const p = player.root.position;
   for (const d of DOORS){ const s = doorSpot(d, 0, d.stand), far = Math.hypot(s.x-p.x, s.z-p.z); if (far < best && Math.abs(s.y-p.y) < .6){ best = far; doorTo = d; } }
   if (doorTo && !locked(doorTo)) doorDist = best;

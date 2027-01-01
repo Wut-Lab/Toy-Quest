@@ -53,7 +53,7 @@ function openChest(){
   if (canWind(c)){ windClock(c); return true; } if (c.wind){ surprise(c); return true; }
   const full = c.holds.find(n => holds(n) + c.holds.filter(k => k === n).length > HOLD); if (full){ toast(`You can't carry another ${full}. Use one, then come back.`, 4); return true; }
   for (const n of c.holds) G_.consumables[n] = holds(n) + 1; G_.gold += c.gold; G_.chests.push(c.id); chestTo = null; saveGame(); showItems(); showXP(false);
-  Snd.play('door'); lookAt(c.x, c.z); toast(`You found ${[...c.holds.map(n => 'a ' + n), ...c.gold ? [c.gold + ' gold'] : []].join(' and ')}!`, 4.5);
+  Snd.play('door'); lookAt(c.x, c.z); toast(`You found ${[...new Set(c.holds.map(n => { const k = c.holds.filter(h => h === n).length; return k > 1 ? `${k} ${n}s` : 'a ' + n; })), ...c.gold ? [c.gold + ' gold'] : []].join(' and ')}!`, 4.5);
   lootOf(c).forEach((l, i) => lootRise(l, .45 + .25*i, i < c.holds.length ? 'item' : 'gold')); return true;
 }
 async function lootRise(l, after, sound){                             // one thing comes up out of the chest, turns for a moment and is gone

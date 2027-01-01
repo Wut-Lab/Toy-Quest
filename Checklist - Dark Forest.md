@@ -50,8 +50,10 @@
 - [x] The road goes on to the right of Brass's cabin, cut through the rock, up to a roadblock ("The snow won. We are digging.")
 - [x] Somebody dug a way past the roadblock: the road leads into a hollow with the rat soldiers' hideout, the crashed airship "Big Cheese"
 - [x] A reason to go there: Howard waits on the clock bridge, explains repair shops and shops, and saw rat soldiers heading up the mountain, mumbling about flying. Then he goes home to his gray house
-- [ ] The rat soldiers in their hideout: who is there and what they say
-- [ ] How you get the Mini-Zeppelin (help them finish it, or win it in battle?), its picture in the menu, and fast travel
+- [x] The rat soldiers in their hideout: two at the door, one in each side room, the boss's guard and Captain Rind straight ahead; the boss's door needs both airship pages
+- [x] The Mini-Zeppelin: three pages from battles, the secret parts from the corner of the boss's room, built at the workbench outside; its picture in the menu, and fast travel (Z). Howard explains it and goes on to the next town
+- [x] One of the soldiers, Ticker, becomes Tin's apprentice
+- [ ] What the rat soldiers' cause is (Captain Rind only hints at it)
 - [ ] Inside the airship's cabin (?)
 - [x] Toys on the pass: Teddy Drummer, Glass Goose and, rarely, a wild Block Golem (Paper Dove moved out)
 - [ ] Plush Yeti, the surprise beyond the roadblock: designed, saved for later (see `Design - Plush Yeti.md`)

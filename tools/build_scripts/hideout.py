@@ -186,7 +186,7 @@ def bench_():                                              # where they work: a 
     for s in (1, -1): g += [turned([(1e-4, 0), (.27, 0), (.33, .22), (.34, .38), (.33, .54), (.27, .76), (1e-4, .76)], PLANK2, (s*.80, 0, 0), 'Z', 18)]+[turned([(.322, z), (.345, z), (.345, z+.05), (.322, z+.05), (.322, z)], IRON, (s*.80, 0, 0), 'Z', 18) for z in (.17, .53)]
     g += [bx((0, .36-.24*k, .80), (2.5, .225, .07), (PLANK, PLANK2)[k % 2], .01) for k in range(4)]; M = T3((-.55, -.02, .838)) @ RZ(.12)
     g += put([bx((0, 0, .004), (.95, .62, .008), PLANS)]+[bx((x, y, .010), (a, b, .004), IVORY) for x, y, a, b in ((0, .27, .86, .008), (0, -.27, .86, .008), (.42, 0, .008, .54), (-.42, 0, .008, .54), (.20, -.20, .36, .006), (.20, -.16, .30, .006))]+[xform(tube([(.28*cos(t), .11*math.sin(t)+.04, .011) for t in [2*pi*q/20 for q in range(21)]], lambda t: .005, IVORY, 4), Matrix()), bx((0, -.10, .010), (.13, .05, .004), IVORY)], M)
-    g += model_ship(T3((.62, .02, 1.20)) @ RZ(1.25), 2)+[bx((.62, .02, .86), (.30, .24, .05), RIB, .01)]
+    g += [bx((.62, .02, .86), (.30, .24, .05), RIB, .01)]
     for x, y, m in ((1.08, -.28, QUILT[0]), (1.12, -.06, CLOTH[1])): g += [cyl((x, y, .90), .075, .13, STEEL, 'Z', 14), cyl((x, y, .962), .066, .01, m, 'Z', 14)]
     g += [bar((1.08, -.28, .96), (1.16, -.34, 1.13), .016, .016, PLANK), bx(None, (.05, .05, .11), IRON, .006, 0, T3((-.02, -.30, .875)) @ R3(pi/2, 4, 'Y') @ RZ(.3)), bar((-.02, -.30, .875), (.26, -.36, .86), .028, .028, PLANK)]+lantern(-1.12, .24, .98)
     part('HideBench', g, root); return root
@@ -195,4 +195,34 @@ def stack():                                               # crates and a barrel
     for x, y, z, s, t in ((-.45, .10, 0, .78, .12), (.45, .15, 0, .66, -.2), (-.35, .12, .78, .56, .45)): M = T3((x, y, z)) @ RZ(t); g += [bx(None, (s, s, s), PLANK, .012, 0, M @ T3((0, 0, s/2)))]+[bx(None, (s+.03, .08, .03+s), PLANK2, .006, 0, M @ T3((0, q*s*.42, s/2))) for q in (1, -1)]+[bx(None, (.08, s+.03, .03+s), PLANK2, .006, 0, M @ T3((q*s*.42, 0, s/2))) for q in (1, -1)]
     g += [snowy(T3((-.35, .12, 1.35)) @ RZ(.45), .56, .56, .08, 3, .04), snowy(T3((.45, .15, .67)) @ RZ(-.2), .66, .66, .08, 5, .05), xform(text('CHEESE', .15, QUILT[0], .008), T3((-.45, .10, .39)) @ RZ(.12) @ T3((0, -.41, 0)))]
     part('HideCrates', g, root); return root
-HIDEOUT = [hull(), hut(), yard_sign(), washing(), crashed(), bench_(), stack()]
+def bench_ship(): root = empty('bench_ship'); part('BenchShip', model_ship(T3((0, 0, 0)), 2), root); return root      # the one that is nearly done: it lies on the bench until you finish it (hideout.gd); its middle is at 0, 0, 0
+HYEL = mat('HutYellow', (.86, .56, .05), 0, .7)
+def arrow_(w, h, t, m): return prism([(-w/2, h*.22), (w*.12, h*.22), (w*.12, h*.5), (w/2, 0), (w*.12, -h*.5), (w*.12, -h*.22), (-w/2, -h*.22)], -t/2, t/2, m, .01)
+def ratpaint(words, size, m, st=.74, seed=1): q = random.Random(seed+len(words)); n = len(words); return [xform(text(c, size, m, .008), T3(((k-(n-1)/2)*size*st, 0, q.uniform(-.018, .018))) @ R3(q.uniform(-.10, .10), 4, 'Y')) for k, c in enumerate(words) if c != ' ']
+def hide_arrow():                                          # hangs in the air over what you need next, and bobs
+    root = empty('hide_arrow'); part('HideArrow', [xform(arrow_(.95, .62, .07, HYEL), R3(pi/2, 4, 'Y')), xform(arrow_(.80, .48, .085, QUILT[0]), R3(pi/2, 4, 'Y'))], root); return root
+def way_sign(name, lines, col, right=True):                # a board sawn into an arrow; points to its own right as you read it
+    root = empty(name); g = log((0, .06, -.1), (.03, .06, 1.72), .06, LOGD, 8); s = 1 if right else -1; B = T3((0, 0, 1.28)) @ R3(-.05*s, 4, 'Y'); w = 1.95
+    g += put([prism([(s*x, z) for x, z in ((-w/2, .30), (w*.30, .30), (w*.30, .44), (w/2+.05, 0), (w*.30, -.44), (w*.30, -.30), (-w/2, -.30))][::s], -.03, .03, col, .012), snowy(T3((-.18*s, 0, .29)), 1.45, .11, .05, 6, .02)], B)
+    for i, l in enumerate(lines): g += put(ratpaint(l, .185, (HYEL if col is not STRAW else QUILT[0]), .72, i+2), B @ T3((-.10*s, -.036, .14-.28*i)))+put(ratpaint(l, .185, (HYEL if col is not STRAW else QUILT[0]), .72, i+5), B @ T3((-.10*s, .036, .14-.28*i)) @ RZ(pi))      # both sides
+    part(name.title().replace('_', ''), g, root); return root
+def rat_prints():                                          # 3 m of yellow footprints, from y = 0 on towards -Y: somebody stepped into the pot
+    root = empty('rat_prints'); g = []
+    for k in range(9):
+        M = T3(((.10, -.10)[k % 2], -.36*k, 0)); blob = lambda x, y, a, b: xform(obj('b', disc_(a, b), HYEL, 180), M @ T3((x, y, .03)))
+        g += [blob(0, 0, .075, .100)]+[blob(x, y, .030, .042) for x, y in ((-.082, -.125), (0, -.155), (.082, -.125))]
+    part('RatPrints', g, root); return root
+def disc_(a, b, n=12): bm = bmesh.new(); bm.faces.new([bm.verts.new((a*cos(2*pi*k/n), b*math.sin(2*pi*k/n), 0)) for k in range(n)]); return bm
+def hut_stage():                                           # the battle screen for fights inside the cabin: its floor and its back wall. The fight is round 0, 0; the cameras stand at -Y
+    root = empty('hut_stage'); r = random.Random(6); g = []; wall = []
+    for k in range(22):
+        y = -5.6+.40*k; m = r.uniform(-4, 4)
+        for a, b in ((-11, m), (m, 11)): g.append(bx(((a+b)/2, y, -.04), (b-a-.02, .385, .08), r.choice((PLANK, PLANK2, PLANK, LOG, STRAW) if r.random() < .25 else (PLANK, PLANK2, LOG))))
+    x = -11; last = None; Y = 3.3
+    while x < 11: b = r.uniform(.24, .46); m = r.choice([q for q in ((PLANK, PLANK2, STRAW, CLOTH[1], QUILT[0], CLOTH[0], TIN, QUILT[2], LOG) if r.random() < .4 else (PLANK, PLANK2, STRAW, LOG)) if q is not last]); last = m; wall.append(bx(None, (b-.012, .07, 4.4), m, .008, 0, T3((x+b/2, Y-r.uniform(0, .03), 2.2)) @ R3(r.uniform(-.01, .01), 4, 'Y'))); x += b
+    wall += [bx((0, Y+.10, 2.2), (22, .08, 4.4), UMBER2)]+[bx((0, Y-.06, z), (22, .10, .16), PLANK2) for z in (.10, 2.9)]
+    for x, k in ((-4.6, 0), (1.1, 2), (5.6, 1)): wall += [bx((x, Y-.07, 1.75), (1.7, .02, 1.05), PLANS)]+[xform(tube([(x+.5*cos(t), Y-.09, 1.80+(.20 if k != 2 else .32)*math.sin(t)) for t in [2*pi*q/20 for q in range(21)]], lambda t: .010, IVORY, 4), Matrix()), bx((x, Y-.09, 1.42), (.9, .01, .02), IVORY)]
+    def crate(x, y, z, s, t=0): M = T3((x, y, z)) @ RZ(t); return [bx(None, (s, s, s), PLANK, .012, 0, M @ T3((0, 0, s/2)))]+[bx(None, (s+.03, .08, .03+s), PLANK2, .006, 0, M @ T3((0, q*s*.42, s/2))) for q in (1, -1)]+[bx(None, (.08, s+.03, .03+s), PLANK2, .006, 0, M @ T3((q*s*.42, 0, s/2))) for q in (1, -1)]
+    wall += crate(-2.2, 2.75, 0, .8, .1)+crate(-2.1, 2.75, .8, .5, .4)+crate(3.4, 2.75, 0, .7, -.2)+crate(7.2, 2.4, 0, .9, .3)+crate(-7.4, 2.6, 0, .8, -.2)+model_ship(T3((3.4, 2.7, 1.25)) @ RZ(1.2), 1)+lantern(-2.1, 2.72, 1.42)+lantern(7.2, 2.4, 1.05)+lantern(-7.4, 2.6, .95)
+    part('HutStageFloor', g, root); part('HutStageWall', wall, root); return root
+HIDEOUT = [hull(), hut(), yard_sign(), washing(), crashed(), bench_(), stack(), bench_ship(), hide_arrow(), way_sign('works_sign', ('SECRET', 'WORKBENCH'), PLANK, False), way_sign('over_sign', ('NEXT TOWN', '(MIND SNOW)'), STRAW), rat_prints(), hut_stage()]

@@ -54,7 +54,11 @@ func talk() -> bool:
 		toast.show_toast("You can't carry another %s. Use one, then come back." % full, 4.0)
 		return true
 	_lift_lid(c)
-	var found: Array = c.holds.map(func(n: String) -> String: return "a " + n)
+	var found: Array = []
+	for n: String in c.holds:
+		var say: String = ("a " if c.holds.count(n) == 1 else "%d " % c.holds.count(n)) + n + ("s" if c.holds.count(n) > 1 else "")
+		if not say in found:
+			found.append(say)
 	if c.gold:
 		found.append("%d gold" % c.gold)
 	toast.show_toast("You found %s!" % " and ".join(found), 4.5)
@@ -129,6 +133,12 @@ func _rise(l: Node3D, after: float, sound: String, copy := false) -> void:
 	t.parallel().tween_property(l, "rotation:y", TAU, 2.4).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
 	t.tween_property(l, "scale", Vector3.ONE * 0.05, 0.25)
 	t.tween_callback(l.queue_free if copy else l.hide)
+
+
+## Is there a chest to open closer by than this? (Measured from its edge: you can't stand on it.)
+func nearer(than: float) -> bool:
+	return Map.data.chests.any(func(c: Dictionary) -> bool: return not c.id in Game.chests and not c.has("wind") \
+			and Vector2(c.x - player.global_position.x, c.z - player.global_position.z).length() < minf(than + 0.55, REACH))
 
 
 func _process(delta: float) -> void:

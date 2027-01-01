@@ -12,11 +12,12 @@ const Perch := preload("res://village/perch.gd")
 const Tips := preload("res://village/tips.gd")
 const Howard := preload("res://village/howard.gd")
 const CutRoad := preload("res://village/shortcut.gd")
+const Hideout := preload("res://village/hideout.gd")
 const PassRat := preload("res://village/pass_rat.gd")
 const Pointer := preload("res://village/pointer.gd")
 const Pet := preload("res://village/pet.gd")
 const Map := preload("res://village/village_map.gd")
-const MUSHROOM := {1.0: Color(0.2, 1.0, 0.86), 2.0: Color(0.6, 0.35, 1.0)}      ## the light of the two kinds in the dark forest
+const MUSHROOM := {1.0: Color(0.2, 1.0, 0.86), 2.0: Color(0.6, 0.35, 1.0), 3.0: Color(1.0, 0.66, 0.34)}      ## the light of the two kinds in the dark forest, and of a lantern on a battle screen
 const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
 const SCENERY := 4                    ## render layer of whatever casts shadows by lamplight
 const FLAT := ["snow_stage", "track", "kerb", "platform", "marble_ring", "mountain", "snow", "ice", "ridge", "pond_water"]    ## too low, or too far away, to need shadows of their own
@@ -121,6 +122,13 @@ func _ready() -> void:
 	orders.pond.name = "Pond"
 	orders.pond.kit = kit
 	add_child(orders.pond)
+	var hideout := Hideout.new()
+	hideout.name = "Hideout"
+	hideout.orders = orders
+	hideout.arrow = kit.find_child("hide_arrow", true, false).duplicate()
+	hideout.toy_ship = kit.find_child("bench_ship", true, false).duplicate()
+	hideout.howard = howard.guide
+	orders.hideout = hideout
 	kit.free()
 	orders.name = "Orders"
 	add_child(orders)
@@ -134,6 +142,7 @@ func _ready() -> void:
 	howard.name = "HowardsWay"
 	orders.howard = howard
 	add_child(howard)
+	add_child(hideout)
 	var friends := Friends.new()
 	friends.name = "Friends"
 	add_child(friends)

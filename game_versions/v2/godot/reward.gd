@@ -21,7 +21,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
 	Sound.play("upgrade")
-	_line_up(load(Game.UPGRADES[upgrade].model).instantiate())
+	_line_up(load(Game.UPGRADES[upgrade].model).instantiate(), Game.UPGRADES[upgrade].get("whole", false))
 	var shield := Control.new()           # no clicks on whatever is behind the card
 	shield.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(shield)
@@ -48,20 +48,24 @@ func _ready() -> void:
 	list.add_child(done)
 
 
-## The model's parts side by side, turning about their middle.
-func _line_up(model: Node3D) -> void:
+## The model's parts side by side (a pair of skates), or whole = as they belong together, turning about their middle.
+func _line_up(model: Node3D, whole: bool) -> void:
 	var parts := model.find_children("*", "MeshInstance3D", true, false)
 	var row := Node3D.new()
 	var wide := 0.0
 	var all := AABB()
 	for m: MeshInstance3D in parts:
 		var b := m.get_aabb()
+		var own := Transform3D(Basis(), m.position) if whole else Transform3D(Basis(), Vector3(wide - b.position.x, 0, 0))
 		m.owner = null
 		m.get_parent().remove_child(m)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		m.transform = Transform3D(Basis(), Vector3(wide - b.position.x, 0, 0))
+		m.transform = own
 		row.add_child(m)
-		b.position.x = wide
+		if whole:
+			b.position += m.position
+		else:
+			b.position.x = wide
 		all = b if all.size == Vector3.ZERO else all.merge(b)
 		wide += b.size.x * 1.15
 	model.free()

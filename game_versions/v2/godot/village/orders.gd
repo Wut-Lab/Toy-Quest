@@ -28,6 +28,7 @@ var errand: Node                      ## errand.gd: Tin and Brass
 var repairs: Node                     ## repairs.gd: the toy repair shop
 var pond: Node3D                      # the boat in the reeds, see pond.gd
 var howard: Node                      ## howard.gd: Howard on the clock bridge
+var hideout: Node                     ## hideout.gd: the rat soldiers' cabin
 var _on_board := ""                    # what the board in the post office shows
 var _at_office := false               # you were in the post office a moment ago
 var _speaker: Node3D                  # who is telling you something in several lines, and the seconds left for this one (E = go on)
@@ -106,9 +107,9 @@ func answer(who: Node3D) -> String:
 		return o.from + ": " + _about_parcel(o.parcel.ask)
 	if who.name == o.from:
 		return _round(who)
-	if errand.tells(who) or repairs.tells(who) or pond.tells(who) or howard.tells(who):
+	if hideout.tells(who) or errand.tells(who) or repairs.tells(who) or pond.tells(who) or howard.tells(who):
 		return ""                         # they talk in the window at the bottom (lessons.gd)
-	var text: String = errand.answer(who)
+	var text: String = errand.answer(who) + hideout.answer(who)
 	return text if text else who.line
 
 
@@ -339,7 +340,7 @@ func _fight(g: Node3D) -> void:
 ## A wild rat soldier takes his place for the battle. Returns false if there is none now: you sat down, or went through a door.
 func duel(g: Node3D, level: int, brings: Array, picks: Array, path: int, then: Callable) -> bool:
 	var b: Node = _room().get_node("Battle")
-	var foe: Node3D = b._wild("rat", level)
+	var foe: Node3D = b._wild(g.species, level)
 	foe.path = path
 	foe.brings = brings
 	foe.picks = picks

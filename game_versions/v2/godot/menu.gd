@@ -4,7 +4,8 @@ extends CanvasLayer
 ## To add an entry: add a line to ENTRIES. The node must have a toggle() and a "panel".
 
 const Kit := preload("res://ui_kit.gd")
-const ENTRIES := [["Bag", "I", "Inventory", "bag", Kit.BLUE], ["Toy Box", "T", "ToyBox", "toys", Kit.RED], ["Workbench", "C", "Workbench", "bench", Kit.GREEN], ["Quests", "J", "Quests", "quests", Kit.ORANGE]]      # text, shortcut, node, picture, colour
+const ENTRIES := [["Bag", "I", "Inventory", "bag", Kit.BLUE], ["Toy Box", "T", "ToyBox", "toys", Kit.RED], ["Workbench", "C", "Workbench", "bench", Kit.GREEN], ["Quests", "J", "Quests", "quests", Kit.ORANGE],
+		["Mini-Zeppelin", "Z", "Zeppelin", "ship", Kit.BLUE]]      # text, shortcut, the last one only once you have it, node, picture, colour
 
 var open_button: Button
 var panel: HBoxContainer               ## the list, and beside it who you are playing with
@@ -28,7 +29,7 @@ func _ready() -> void:
 	_watch.call_deferred()
 	add_child(panel)
 	var board := Kit.toy_board()
-	board.custom_minimum_size.x = 272
+	board.custom_minimum_size.x = 300
 	board.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	panel.add_child(board)
 	var list := VBoxContainer.new()
@@ -36,6 +37,7 @@ func _ready() -> void:
 	board.add_child(list)
 	for e in ENTRIES:
 		_add(list, Kit.toy_button(e[0], e[3], e[4], e[1], 22), func() -> void: get_node("../" + e[2]).toggle())
+	items[-1].visible = false
 	_save = Kit.toy_button("Save", "save", Kit.BLUE, "", 22)
 	_add(list, _save, func() -> void:
 		get_parent().save_here()
@@ -128,6 +130,7 @@ func toggle() -> void:
 	if panel.visible:                     # one thing open at a time
 		_show_side()
 		_save.text = "Save"
+		items[ENTRIES.size() - 1].visible = get_node("../Zeppelin").owned()
 		panel.reset_size()
 		for e in ENTRIES:
 			get_node("../" + e[2]).panel.visible = false

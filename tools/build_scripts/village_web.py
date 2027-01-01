@@ -694,8 +694,8 @@ function stockPath(path){                                // new toys, drawn by r
 // G_.orders: 0 = nobody has the letter yet, 1 = you carry it, 2 = delivered. G_.soldiers: who has been beaten (0, 1, 2).
 let guards = [], halts = 0, warned = 0, duel = null, beatenG = null, leaving = false;      // duel = {g, t, wild}: who is about to fight, in how many seconds, and his stand-in once it has begun
 class Guard {
-  constructor([x, z], i){
-    this.def = {name: 'Rat Soldier', up: -.45, route: [[x, z]], line: ''}; this.body = new ToyBody('rat'); this.root = this.body.root; this.root.position.set(x, 0, z);
+  constructor([x, z], i, kind = 'rat'){
+    this.def = {name: 'Rat Soldier', up: -.45, route: [[x, z]], line: ''}; this.body = new ToyBody(kind); this.root = this.body.root; this.root.position.set(x, 0, z);
     this.rad = .34; this.i = i; this.heading = this.face = Math.PI; this.wait = this.talkLeft = 0; this.look = null; this.path = [];
   }
   talk(to){ this.look = to; }
@@ -704,7 +704,7 @@ class Guard {
   step(dt){
     const p = this.root.position, to = this.path[0]; let v = 0; this.talkLeft = Math.max(0, this.talkLeft - dt);
     if (this.talkLeft && this.look) this.turnTo(this.look.root.position.x, this.look.root.position.z, 4*dt);
-    else if (to){ if (Math.abs(this.turnTo(...to, 10*dt)) < .8) v = 3.2; if (Math.hypot(to[0]-p.x, to[1]-p.z) < .35) this.path.shift(); }
+    else if (to){ if (Math.abs(this.turnTo(...to, 10*dt)) < .8) v = this.pace ?? 3.2; if (Math.hypot(to[0]-p.x, to[1]-p.z) < .35) this.path.shift(); }
     else this.turnTo(p.x + Math.sin(this.face), p.z + Math.cos(this.face), MINI_TURN*dt);
     p.x += Math.sin(this.heading)*v*dt; p.z += Math.cos(this.heading)*v*dt; this.body.play(v ? 'Walk' : 'Idle');
   }
@@ -989,7 +989,7 @@ r("B.my[i]?.hp > 0, B.my[i] ? typeName", "B.my[i]?.hp > 0 && !B.my[i].down, B.my
 # ---- the Menu in the painted-toy look (Godot: ui_kit.gd toy_board/toy_button and menu.gd; both use the pictures in godot\\icons)
 import base64 as _b64, glob as _gl, os as _os
 _IC = r'C:\BlenderAndAI\game_versions\v2\godot\icons'+'\\'
-_ic = {b: open(_IC+f+'.svg', encoding='utf8').read().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').replace('width="48" height="48"', 'width="26" height="26"').replace('#fff5dc', 'currentColor') for b, f in {'bag': 'bag', 'toysB': 'toys', 'benchB': 'bench', 'questsB': 'quests', 'saveB': 'save', 'optB': 'options', 'mainB': 'home'}.items()}
+_ic = {b: open(_IC+f+'.svg', encoding='utf8').read().replace(' xmlns="http://www.w3.org/2000/svg"', ' aria-hidden="true"').replace('width="48" height="48"', 'width="26" height="26"').replace('#fff5dc', 'currentColor') for b, f in {'bag': 'bag', 'toysB': 'toys', 'benchB': 'bench', 'questsB': 'quests', 'zepB': 'ship', 'saveB': 'save', 'optB': 'options', 'mainB': 'home'}.items()}
 _pics = {_os.path.basename(f)[4:-5]: 'data:image/webp;base64,'+_b64.b64encode(open(f, 'rb').read()).decode() for f in sorted(_gl.glob(_IC+'pic_*.webp'))}
 r("$('menuL').append(list, side);", "$('menuL').append(list, side); for (const [id, svg] of Object.entries("+_j.dumps(_ic).replace('</', '<\\/')+")) (document.getElementById(id) || [sv, o, b].find(e => e.id === id)).querySelector('svg').outerHTML = svg;")
 r('Toys<kbd>T</kbd>', 'Toy Box<kbd>T</kbd>'); r('Craft<kbd>C</kbd>', 'Workbench<kbd>C</kbd>'); r('then build it with Craft.', 'then build it at the Workbench.')
@@ -1226,7 +1226,7 @@ r("</style>", ".touch #acts.count kbd{display:inline}.fc.aim{outline:3px solid #
 r("const worn = () => KEEPSAKES", """// pace = they walk and run this many times as fast (not the Speed stat, which counts in battle); parts = what turns on the screen when you get it
 const UPGRADES = {'Roller Skates':{pace:1.4, note:'walk and run 40% faster', parts:() => SKATES.pair}};
 const pace = () => G_.upgrades.reduce((k, n) => k*(UPGRADES[n].pace || 1), 1);
-function gainUpgrade(n){ if (!G_.upgrades.includes(n)) G_.upgrades.push(n); G_.parcel = false; showItems(); saveGame(); }
+function gainUpgrade(n){ if (!G_.upgrades.includes(n)) G_.upgrades.push(n); if (n === VIL.orders.parcel.upgrade) G_.parcel = false; showItems(); saveGame(); }
 const worn = () => KEEPSAKES""")
 r("keepsakes:[], worn:'', orders:0, soldiers:[], pals:[], inBattle:false}", "keepsakes:[], worn:'', upgrades:[], parcel:false, orders:0, soldiers:[], pals:[], inBattle:false}")
 r("Object.assign(G_, {level:1, xp:0, toys:[],", "Object.assign(G_, {upgrades:[], parcel:false, level:1, xp:0, toys:[],")
@@ -1956,3 +1956,43 @@ body:has(:is(#menuL,#inv,#box,#bench,#shop,#lessons,#quests).show) #follow{displ
 @media (max-height:460px){body:has(#say.show) #follow{display:none}}
 </style>""")
 r("#menu #optB{--e:var(--orange)}", "#menu #optB,#menu #questsB{--e:var(--orange)}")
+
+# ---- the rat soldiers' hideout and the Mini-Zeppelin (hideout_rats.js, zeppelin.js, hideout_plan.py)
+for _f in ['huthall_inside.glb', 'hutclocks_inside.glb', 'hutrocks_inside.glb', 'hutboss_inside.glb', 'mini_zeppelin.glb', 'rat_captain.glb']: _s.copy('C:\\BlenderAndAI\\assets\\models\\'+_f, V2+'\\'+_f)
+_s.copy(_IC+'world_map.webp', V2+r'\world_map.webp')
+r("Hickory: {url: LOCAL ?", ''.join("%s: {url: LOCAL ? '%s_inside.glb' : '/_blob/0'}, " % (k, k.lower()) for k in ('HutHall', 'HutClocks', 'HutRocks', 'HutBoss'))+"Hickory: {url: LOCAL ?")
+r("function findSeat(){", open(BS+r'\zeppelin.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){"); r('// Howard stands in the middle of the road and lets nobody by', open(BS+r'\hideout_rats.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+'// Howard stands in the middle of the road and lets nobody by')
+r("placePerch(); buildA", "placePerch(); placeHut(kit.scene); buildA"); r("watchHoward(dt);", "watchHoward(dt); watchHut(dt);", 1)
+t = t.replace("resetRat(); setGate(); restock(true);", "resetRat(); resetHut(); setGate(); restock(true);").replace("resetRat(); showXP(false);", "resetRat(); resetHut(); showXP(false);"); assert t.count('resetHut();') == 2
+r("ratOver(res, wild); playOver", "ratOver(res, wild); hutResult(res, wild); playOver"); r("const fire = ratRest(home);", "const fire = hutRest(home) || ratRest(home);")
+r("if (errandTells(talkTo)", "if (hutTells(talkTo) || errandTells(talkTo)")
+r("const blocked = d => G_.errand < 3 && d.out === ERR.clock.door;", "const blocked = d => G_.errand < 3 && d.out === ERR.clock.door || !!hutBlocks(d);"); r("function stuckDoor(){", "function stuckDoor(){ if (hutBlocks(doorTo)){ hutStuck(doorTo); return; }")
+r("useShop() || useDoor() || openChest()", "useShop() || useHut() || useDoor() || openChest()", 2 if t.count("useShop() || useDoor() || openChest()") == 2 else 1)
+r("  if (seatTo){ TALK.label = 'Sit';", "  if (talkTo || atStall) hutOffer = ''; if (hutOffer){ doorTo = seatTo = chestTo = null; TALK.label = hutWords(); hutHead.root.position.copy(hutPut(hutOffer)); }\n  if (seatTo){ TALK.label = 'Sit';")
+r("  doorTo || seatTo || chestTo ? placeOver(", "  hutOffer ? placeOver($('talk'), hutHead, hutOffer === 'parts' ? 1.35 : 1.9, true) : doorTo || seatTo || chestTo ? placeOver(")
+r("doing = talkTo ? 'Talk' :", "doing = talkTo ? 'Talk' : hutOffer ? hutOffer === 'parts' ? 'Take' : hutParts() ? 'Build' : 'Look' :"); r("Sit:'Sit on the bench', Unlock", "Sit:'Sit on the bench', Take:'Take the parts', Build:'Build the Mini-Zeppelin', Look:'Look at the ship', Unlock")
+r("const UPGRADES = {", "const UPGRADES = {'Mini-Zeppelin':{note:'flies you to any place you know', parts:() => [ZEP.model]}, ")
+r("if (this.mixer){ this.mixer.update(dt); return; }", "if (this.mixer){ this.mixer.update(dt); if (this.sit) this.bend(); return; }")
+r("  free(){ scene.remove(this.root); bodies.delete(this);", "  bend(){ this.knees ??= ['Leg_L', 'Leg_R'].map(n => this.root.getObjectByName(n)).map(b => [b, MODELS[this.species].scene.getObjectByName(b.name).quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -1.5))]); for (const [b, q] of this.knees) b.quaternion.copy(q); }      // sits down; it has no knees\n  free(){ scene.remove(this.root); bodies.delete(this);")
+r("  friend: {name:'Marbles', type:'owner'", "  rat_captain: {name:'Captain Rind', type:'owner', role:'Captain', special:'thrust', hp:24, atk:7, def:4, spd:6, luck:4, charm:5, up:{hp:3.2, atk:1.4, def:.9, spd:1, luck:.3, charm:.2},\n    chases:true, boss:true, gold:26, xp:12, scale:1.18, cz:0, walk:.4, hitT:.58, top:1.4},\n  friend: {name:'Marbles', type:'owner'")
+r("say(SPECIES[wild.species].friendly ?", "say(SPECIES[wild.species].boss ? `${nm} attacks, with ${n} toys!` : SPECIES[wild.species].friendly ?")
+# the pages and the parts in the Bag
+r("supplies, () => Object.keys(SPECIES).filter(s => sheetsOf(s) > 0).map(plan), () => Object.keys(MATERIALS).map(pile)]", "supplies, () => [...hutPages().map(i => strip(HUT.pages[i], HUT.pagenote[i], 'airship_page')), ...Object.keys(SPECIES).filter(s => sheetsOf(s) > 0).map(plan)], () => [...hutParts() ? [strip(HUT.partsname, HUT.partsnote, 'airship_parts')] : [], ...Object.keys(MATERIALS).map(pile)]]")
+r("  $('items').replaceChildren(...[() => items.map(", "  const strip = (name, note, pic) => { const li = mk('li'), im = mk('img'), s = mk('span', '', name); im.src = PICS[pic]; im.alt = ''; s.append(mk('small', '', note)); li.append(im, s); return li; };\n  $('items').replaceChildren(...[() => items.map(")
+r("homeLoader.loadAsync(HOMES[k].url)", "Promise.all([homeLoader.loadAsync(HOMES[k].url), k === 'HutBoss' ? captainModel() : 0]).then(([g]) => g)")      # he comes with his room
+# the map window: its look, the Menu's button and its key
+_b = _re.search(r'<button id="questsB".*?</button>', t).group(0); r(_b, _b+_b.replace('questsB', 'zepB" hidden data-was="').replace('data-was="" aria-expanded="false" aria-controls="quests"', 'aria-haspopup="dialog"').replace('Quests<kbd>J</kbd>', 'Mini-Zeppelin<kbd>Z</kbd>'))
+r("  if (e.code === 'KeyJ') toggleQuests();", "  if (e.code === 'KeyJ') toggleQuests(); if (e.code === 'KeyZ') toggleZep();"); r("'KeyJ', 'KeyM'", "'KeyJ', 'KeyZ', 'KeyM'")
+r("['menuL', 'inv', 'box', 'bench', 'quests'].some(w => $(w).classList.contains('show')))", "['menuL', 'inv', 'box', 'bench', 'quests', ...zepAway ? [] : ['zep']].some(w => $(w).classList.contains('show')))")
+t = t.replace('#quests button,#shop button', '#quests button,#zep button,#shop button').replace('#bench,#quests,#shop', '#bench,#quests,#zep,#shop').replace('#lessons,#quests).show)', '#lessons,#quests,#zep).show)').replace('body:has(#quests.show)', 'body:has(:is(#quests,#zep).show)')
+r("#menu #mainB{--e:var(--wood)}", "#menu #zepB{--e:var(--blue)}#menu #zepB[hidden]{display:none!important}#menu #mainB{--e:var(--wood)}")
+r("</style>", """#zep{display:none;position:fixed;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,calc(100vw - 20px),calc((100dvh - 150px)*1.5));min-width:min(340px,calc(100vw - 20px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box;padding:10px 12px;--f:var(--blue);--e:var(--blue)}#zep.show{display:block}
+#zep header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}#zep h2{margin:0;font-size:24px}#zep button{min-height:44px;padding:4px 12px;font-size:15px}#zepMap{position:relative;border:4px solid var(--rule);border-radius:10px;overflow:hidden;aspect-ratio:3/2;background:#4e512a}#zepMap>img:first-child{display:block;width:100%;height:100%}
+#zepShip{position:absolute;width:64px;height:64px;margin:-52px 0 0 -32px;pointer-events:none;z-index:1}#zep .pin:not(#_#_#_){--e:var(--red);position:absolute;margin:8px 0 0;min-height:34px;padding:2px 9px;font-size:14px;white-space:nowrap;translate:-50% 0}#zep button:disabled{opacity:.75}#zepHint{margin:8px 0 2px;text-align:center;font-size:16px}#zepList{display:none}
+@media (max-width:700px),(max-height:460px){#zep .pin:not(#_#_#_){width:16px;height:16px;min-height:0;min-width:0;padding:0;font-size:0;border-radius:50%;margin:0;translate:-50% -50%;pointer-events:none}#zepShip{width:44px;height:44px;margin:-38px 0 0 -22px}#zepList{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}#zep h2{font-size:20px}}
+@media (max-height:460px){#zep{width:min(700px,calc(100vw - 20px))}#zep.show{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px}#zep header{grid-column:1/3;margin:0}#zepMap{grid-row:2/4}#zepList{grid-template-columns:1fr;align-content:start;gap:5px;margin:0}#zepHint{margin:0}#zepList button:not(#_#_#_){min-height:36px;font-size:14px}}
+</style>""")
+r("window.__game = {hurtToys,", "window.__game = {HUT, hutRats, get hutState(){ return hutState; }, get hutOffer(){ return hutOffer; }, get speaker(){ return speaker; }, useHut, toggleZep, flyTo, closeZep, zepOpen, goThrough, get ticker(){ return ticker; }, howardOf, Reward, hurtToys,")
+r("const mushroomLight = k => k === 1 ?", "const mushroomLight = k => k === 3 ? srgb(1,.72,.42) : k === 1 ?")      # 3 = the lanterns in the hideout
+# a shut chest closer by than the door wins, measured from its edge (same as doors.gd)
+r("best = far; doorTo = d; } }", "best = far; doorTo = d; } }\n  if (doorTo && VIL.chests.some(c => !c.wind && !G_.chests.includes(c.id) && Math.hypot(c.x-p.x, c.z-p.z) < Math.min(best + .55, CHEST_REACH))){ doorTo = null; best = DOOR_REACH; }")

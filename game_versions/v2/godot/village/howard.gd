@@ -13,6 +13,7 @@ const AWAY := 16.0                    ## once he walks, he is gone when you are 
 
 var bridge: Node3D                    ## the Howard who stands on the bridge
 var home: Node3D                      ## the one in his house
+var guide: Node3D                     ## the one who comes up to the hideout (hideout.gd)
 var others: Array[Node3D] = []        ## all the rest of them
 var _spots := {}                      # where each of them belongs
 var _gone := -1                       # what was last set up: 1 = he is at home, 0 = he still stands on the bridge, -1 = nothing yet
@@ -30,6 +31,8 @@ func add(m: Node3D, part: String) -> void:
 		bridge = m
 	elif part == "home":
 		home = m
+	elif part == "hideout":
+		guide = m
 	else:
 		others.append(m)
 
@@ -56,13 +59,15 @@ func _put(m: Node3D, here: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	var gone := 1 if int(w.id) in Game.heard else 0
+	if int(Map.data.hideout.ids.lesson) in Game.heard:
+		gone = 2                          # off to the next town: his house is empty
 	if gone != _gone:                     # he has just told you, or a game was loaded
 		_gone = gone
 		for m in others:
-			_put(m, not gone)
-		_put(home, gone)
+			_put(m, gone == 0)
+		_put(home, gone == 1)
 		if not _leaving:
-			_put(bridge, not gone)
+			_put(bridge, gone == 0)
 	if _room() == null or not _room().has_node("Lessons") or Game.in_battle:
 		return
 	var p: CharacterBody3D = _room().get_node(_room().players[_room().active])

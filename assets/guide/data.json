@@ -43,6 +43,29 @@
     "charm": 0.1
    }
   },
+  "rat_captain": {
+   "name": "Captain Rind",
+   "type": "owner",
+   "role": "Captain",
+   "hp": 24,
+   "atk": 7,
+   "def": 4,
+   "spd": 6,
+   "luck": 4,
+   "charm": 5,
+   "chases": false,
+   "xp": 12,
+   "gold": 26,
+   "special": "thrust",
+   "up": {
+    "hp": 3.2,
+    "atk": 1.4,
+    "def": 0.9,
+    "spd": 1,
+    "luck": 0.3,
+    "charm": 0.2
+   }
+  },
   "friend": {
    "name": "Marbles",
    "type": "owner",
@@ -680,6 +703,12 @@
    "note": "walk and run 40% faster",
    "from": "Post, for bringing back his parcel",
    "model": "res://roller_skates.glb"
+  },
+  "Mini-Zeppelin": {
+   "note": "flies you to any place you know",
+   "from": "yourself, built at the rat soldiers' workbench",
+   "model": "res://mini_zeppelin.glb",
+   "whole": true
   }
  },
  "consumables": {
@@ -1859,6 +1888,24 @@
     }
    ],
    "part": "home"
+  },
+  {
+   "name": "Howard",
+   "color": "guide",
+   "size": 1.0,
+   "face": 180.0,
+   "route": [
+    [
+     234.4,
+     66.0
+    ]
+   ],
+   "home": "path",
+   "up": 0.17,
+   "line": "It flies! It really flies!",
+   "greet": "",
+   "y": 11.5,
+   "part": "hideout"
   }
  ],
  "orders": {

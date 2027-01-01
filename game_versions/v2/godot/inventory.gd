@@ -7,6 +7,7 @@ extends CanvasLayer
 ## Blueprints and materials are only shown here; the Workbench builds and trades with them.
 
 const Kit := preload("res://ui_kit.gd")
+const Hideout := preload("res://village/hideout.gd")
 const INK := Color(0.04, 0.15, 0.2)
 const LINE := Color(0.31, 0.84, 1.0)
 
@@ -271,10 +272,15 @@ func _refresh() -> void:
 		3:
 			_consumables()
 		4:
+			var plan: Dictionary = Hideout.Map.data.hideout
+			for i: int in Hideout.pages():
+				_strip(plan.pages[i], plan.pagenote[i], "airship_page")
 			for s in Game.SPECIES:
 				if Game.sheets.get(s, 0) > 0:
 					_blueprint(s)
 		5:
+			if Hideout.has_parts():
+				_strip(Hideout.Map.data.hideout.partsname, Hideout.Map.data.hideout.partsnote, "airship_parts")
 			for m in Game.MATERIALS:
 				_material(m)
 	if list.get_child_count() == 0:
