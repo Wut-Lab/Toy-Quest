@@ -34,9 +34,9 @@ def fence(arm, side, gaps, start=LINE, end=END):
             add('fence_post', *arm.at(p if flip else g0, side*LINE), f); arm.box((p+g0)/2, side*LINE, (g0-p)/2+.10, .11, 1.3); runs.append([arm.n, side, p, g0])
         p = g1
 
-names = iter(['Hazel', 'Tock', 'Bramble', 'Pip', 'Maple', 'Figgy', 'Clove', 'Barnaby', 'Juniper', 'Rusk', 'Marzi', 'Alder'])
+names = iter(['Hazel', 'Tock', 'Bramble', 'Pip', 'Maple', 'Figgy', 'Lark', 'Barnaby', 'Juniper', 'Rusk', 'Wren', 'Alder'])
 lines = iter(["Welcome to the village!", "Mind the rats past the pines.", "I sweep this path every day.", "The lamps never go out here.", "Need parts? Beat a wild toy, then pick Workbench in the menu.", "My roof is real pine, you know.",
-    "Those apples are nearly ripe.", "The market stall has something new every day.", "The bushes took me all summer.", "Geese! Always with the geese.", "Lovely evening for a stroll.", "Have you seen my toy train?"])
+    "My paper bird came loose once. I chased it all the way to the apple trees. Best morning ever!", "The market stall has something new every day.", "The bushes took me all summer.", "Geese! Always with the geese.", "Robin from Minute City has the same hat. And the same scarf. We each say the other one copied.", "Have you seen my toy train?"])
 walks = {'N': (0, 2), 'E': (1,), 'S': (0, 1), 'W': (2,)}; k = 0; GAP = 1.15
 for n, arm in A.items():
     gaps = {1: [], -1: []}
@@ -57,8 +57,9 @@ for n, arm in A.items():
     if n == 'W': gaps[1].append((11.6, 14.6))            # living hedge instead of pickets
     if n == 'N': gaps[-1].append((10.4, 12.6))           # a way out to the meadow
     for side in (1, -1): fence(arm, side, gaps[side], LINE)
-# Marzi strolls along the west road: the house she used to stand at is the players' now
-next(n for n in npcs if n['name'] == 'Marzi').update(home='', route=[[-14.6, -1.05], [-4.6, -1.05]])
+# Wren strolls along the west road: the house she used to stand at is the players' now
+next(n for n in npcs if n['name'] == 'Lark').update(color='scarf_purple')      # two of the villagers wear scarves and paper birds (scarf_ladies.py)
+next(n for n in npcs if n['name'] == 'Wren').update(color='scarf_red', home='', route=[[-14.6, -1.05], [-4.6, -1.05]])
 # a lamp on each corner of the crossing, tucked just inside the fence corner
 for x in (1, -1):
     for z in (1, -1): add('streetlight', x*2.62, z*2.62, degrees(math.atan2(-x, -z))); box(x*2.62, z*2.62, .3, .3, 5)
@@ -317,8 +318,8 @@ ORDERS = {'line': 9.9, 'rats': [[80.35, 10.75], [82.05, 10.75]], 'names': ['Rat 
       ['Barnaby', "Barnaby is on the road past the market stall.", "The stall's new price list! I read these like storybooks.", PINE],
       ['Tock', "Tock lives at the far end of the road across from the market stall.", "Rats have been seen past the pines, it says. I knew it!", PINE],
       ['Maple', "Maple is on the first road in the village, as you come from the station.", "My new gears are on the way! Best letter all year.", PINE],
-      ['Marzi', "Marzi is out on the far side of the village.", "An invitation to go for a stroll. Don't mind if I do!", PINE],
-      ['Clove', "Clove is by the crossing, close to the market stall.", "A recipe for apple pie! Now those apples just need to hurry up.", PINE],
+      ['Wren', "Wren is out on the far side of the village.", "An invitation to go for a stroll. Don't mind if I do!", PINE],
+      ['Lark', "Lark is by the crossing, close to the market stall.", "A recipe for apple pie! Now those apples just need to hurry up.", PINE],
       ['Bramble', "Bramble is on the road across from the market stall.", "An ad for a new broom! How did they know?", PINE],
       ['Pip', "Pip lives just past the village gate, near the crossing.", "A birthday card! My birthday was in spring, but still.", PINE],
       ['Juniper', "Juniper lives on the road past the market stall.", "First prize for my bushes! I'm going to frame this.", PINE],
@@ -326,6 +327,22 @@ ORDERS = {'line': 9.9, 'rats': [[80.35, 10.75], [82.05, 10.75]], 'names': ['Rat 
   # the goal line is switched off for now (user); to bring it back: 'goals': ['Find Post up on the platform', 'To: Rat Soldiers']
   # what the line on the screen says until then, from which x on, and the middle of the platform's steps
   'goals': [], 'near': 70, 'steps': [89.5, 4.3]}
+# Minute City gets mail, too. For those who are indoors, the 5th entry is the door that leads to them: the letter floats over it while you are outside.
+# (Not for Howard, Post himself, Gregg at his counter, and those who battle for fun.) The two places take turns.
+CITY = 'Minute City'; CITY_MAIL = [
+  ['Starling', "Starling stands by the clock tower in Minute City.", "Oh, such nice, crisp paper! I'll read it first. Then it gets wings.", CITY],
+  ['Basil', "Basil sits on the bench closest to the market in Minute City.", "A letter? Let me sit down first. Oh. I'm already sitting.", CITY],
+  ['Tin', "Tin works in Clock Repair, next to the market in Minute City.", "My bill for one thousand tiny springs. I counted them. Twice.", CITY, 'ClockShop'],
+  ['Cotton', "Cotton walks round and round the two towers in Minute City.", "A coupon for a new hairbrush! Mine is down to its last bristle.", CITY],
+  ['Thimble', "Thimble is at the desk of Toy Repair in Minute City.", "A thank-you card from a bear! He signed it with his paw.", CITY, 'RepairShop'],
+  ['Robin', "Robin walks along the row houses in Minute City.", "Mmf mmf! I mean, scarves are half price this week! I only have one neck, but still.", CITY],
+  ['Barley', "Barley is in the market hall in Minute City.", "The results of the pumpkin contest! Second place. Right behind a turnip.", CITY, 'Market'],
+  ['Hickory', "Hickory sits by the fire in the log house in Minute City.", "More yarn is on the way! Good. That scarf isn't getting any shorter.", CITY, 'Hickory'],
+  ['Oriole', "Oriole is in the little park in Minute City.", "It's a blank sheet of paper! Somebody knows me so well.", CITY],
+  ['Pendle', "Pendle is inside the clock tower in Minute City.", "It's a lunch menu. Oh, that's just mean.", CITY, 'ClockTower'],
+  ['Bodkin', "Bodkin mends toys at Toy Repair in Minute City.", "My new glue has been sent! The old glue won't let go of my other letters.", CITY, 'RepairShop'],
+  ['Gale', "Gale lives at number 9 in Minute City, one floor up.", "Somebody saw my kite! It says it looked happy up there.", CITY, 'Nine1']]
+ORDERS['rounds']['to'] = [p for two in zip(ORDERS['rounds']['to'], CITY_MAIL) for p in two]; assert len(ORDERS['rounds']['to']) == 24
 # the third soldier waits at the end of the path; the other two run to him when they are beaten
 ORDERS['line2'] = round(ez-2.4-.85, 2); ORDERS['flee'] = [[round(ex-9.5, 2), round(ez+1.0+.9*i, 2)] for i in range(3)]      # nobody gets past the third one either, until he has lost and all three run off to the side
 e_ = ez-2.4; ORDERS['ends'] = [[round(lane2(e_)-1.3, 2), round(e_+1.0, 2)], [round(lane2(e_)+1.3, 2), round(e_+1.0, 2)], [round(lane2(e_), 2), round(e_, 2)]]
@@ -895,9 +912,9 @@ npcs.append({'name': 'Avery', 'pet': 'cannon', 'color': '', 'size': 1.0, 'face':
 # ---- the people of Minute City. 'sits' = how high off the ground somebody's feet would be while he sits; nobody else gets that half of the bench ('at' = where he sits on it)
 KEPT = [WX+RW+1.0, CS[1]-1.9]; assert any(hypot(b[0]-KEPT[0], b[1]-KEPT[1]) < .02 for b in benches), 'the bench across from the clock repair shop has moved'
 npcs += [{'name': 'Basil', 'color': 'green', 'size': 1.0, 'face': 270, 'route': [[round(KEPT[0]-.07, 2), round(KEPT[1]-.45, 2)]], 'line': "I only came for one turnip. That was this morning. It's a very comfortable bench.", 'home': 'town', 'y': .17, 'pin': 1, 'sits': 1},
-  {'name': 'Rowan', 'color': 'red', 'size': 1.0, 'face': 90, 'route': [[round(X2+q, 2), 116.6] for q in (-11, 0, 11)], 'line': "My house looks just like the one next door. So I count. One, two, three... Oh no, where was I?", 'home': 'town'},
-  {'name': 'Skye', 'color': 'blue', 'size': 1.0, 'face': 180, 'route': [[round(CX-2.05, 2), 72.55]], 'line': "Cotton comes by every few minutes. That's how I tell the time now.", 'home': 'town'},
-  {'name': 'Clover', 'color': 'green', 'size': .96, 'face': 180, 'route': [[X2, 93.0]], 'roam': [60.2, 88.5, 76.2, 95.2], 'line': "I'm looking for a clover with four leaves. So far I've found nine hundred with three.", 'home': 'town'},
+  {'name': 'Robin', 'color': 'scarf_red', 'size': 1.0, 'face': 90, 'route': [[round(X2+q, 2), 116.6] for q in (-11, 0, 11)], 'line': "Mmf mmf mm! Oh, the scarf. I said, isn't it cozy? Starling, Oriole and I all got one.", 'home': 'town'},
+  {'name': 'Starling', 'color': 'scarf_purple', 'size': 1.0, 'face': 180, 'route': [[round(CX-2.05, 2), 72.55]], 'line': "Robin, Oriole and I fold new paper birds every morning. Mine always sits up straight.", 'home': 'town'},
+  {'name': 'Oriole', 'color': 'scarf_yellow', 'size': .96, 'face': 180, 'route': [[X2, 93.0]], 'roam': [60.2, 88.5, 76.2, 95.2], 'line': "I'm looking for something to fold. Starling says leaves don't count. They do if you're quick!", 'home': 'town'},
   {'name': 'Barley', 'color': 'blue', 'size': 1.0, 'face': 0, 'route': [[1040+120*7-2.05, -.95]], 'line': "Careful with the pumpkins! It took me all week to stack them. So no, nobody may buy one.", 'home': 'inside', 'y': .48, 'pin': 1},
   {'name': 'Pendle', 'color': 'red', 'size': 1.0, 'face': 20, 'route': [[1040+120*8+.85, -1.05]], 'line': "My lunch break starts at noon. It's been ten past ten for years. I'm very, very hungry.", 'home': 'inside'},
   {'name': 'Thimble', 'color': 'thimble', 'size': 1.0, 'face': 0, 'route': [[1040+120*14+1.70, -1.70]], 'line': "Welcome to Toy Repair!", 'home': 'inside', 'y': .48, 'pin': 1},      # behind the desk of the toy repair shop

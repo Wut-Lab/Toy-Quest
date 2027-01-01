@@ -1996,3 +1996,12 @@ r("window.__game = {hurtToys,", "window.__game = {HUT, hutRats, get hutState(){ 
 r("const mushroomLight = k => k === 1 ?", "const mushroomLight = k => k === 3 ? srgb(1,.72,.42) : k === 1 ?")      # 3 = the lanterns in the hideout
 # a shut chest closer by than the door wins, measured from its edge (same as doors.gd)
 r("best = far; doorTo = d; } }", "best = far; doorTo = d; } }\n  if (doorTo && VIL.chests.some(c => !c.wind && !G_.chests.includes(c.id) && Math.hypot(c.x-p.x, c.z-p.z) < Math.min(best + .55, CHEST_REACH))){ doorTo = null; best = DOOR_REACH; }")
+# ---- Starling, Robin and Oriole, the three with scarves and paper birds (scarf_ladies.py; light copies from slim_all.ps1)
+for _k in ('scarf_purple', 'scarf_red', 'scarf_yellow'):
+    _s.copy(r'C:\BlenderAndAI\assets\models\slim'+'\\'+_k+'.glb', V2+'\\'+_k+'.glb'); r("color:'bodkin'},\n", "color:'bodkin'},\n                {url: LOCAL ? '"+_k+".glb' : '/_blob/0', color:'"+_k+"'},\n")
+# ---- Post's letters for Minute City (the same as in pointer.gd and orders.gd): the letter floats over the door while the one it is for is indoors, and it is handed over before any other talk
+r("G_.mail ? p.x < 150 :", "G_.mail ? p.x < INDOORS || p.distanceTo(mailGoesTo(p, true)) < 15 :")
+r("q = post && minis.find(m => m.def.name === (!story && G_.mail || o.from)).root.position;", "q = post && (!story && G_.mail ? mailGoesTo(p) : minis.find(m => m.def.name === o.from).root.position);")
+r("function showGoal(){", """const mailGoesTo = (p, self) => { const d = !self && p.x < INDOORS && person(G_.mail)[4], door = d && DOORS.find(q => q.in === d); return door ? doorSpot(door, 0, door.stand) : minis.find(m => m.def.name === G_.mail).root.position; };
+function showGoal(){""")
+r("if (!talkTo) return false; if (hutTells(", "if (!talkTo) return false; if (!(G_.mail && talkTo.def.name === G_.mail) && talkTo !== speaker) if (hutTells(")

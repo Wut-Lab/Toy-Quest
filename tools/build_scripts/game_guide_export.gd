@@ -48,7 +48,7 @@ func things() -> void:
 	for k in ["green", "red", "blue", "guide"]: await snap("npc_" + k, idle("nutcracker_mini_%s.glb" % k), 0.42)
 	await snap("npc_gregg", idle("gregg.glb"), 0.42); await snap("npc_tin", idle("tin.glb"), 0.42); await snap("npc_brass", idle("brass.glb"), 0.42); await snap("face_peppercorn", idle("peppercorn.glb"), 0.3, 0.0, Rect2i(230, 40, 560, 560))
 	await snap("face_minnow", idle("nutcracker_mini_blue.glb"), 0.3, 0.0, Rect2i(230, 40, 560, 560))
-	for n in ["thimble", "bodkin"]: await snap("npc_" + n, idle(n + ".glb"), 0.42)
+	for n in ["thimble", "bodkin", "scarf_purple", "scarf_red", "scarf_yellow"]: await snap("npc_" + n, idle(n + ".glb"), 0.42)
 	for n in ["tin", "brass", "viola", "thimble"]: await snap("face_" + n, idle(n + ".glb"), 0.3, 0.0, Rect2i(230, 40, 560, 560))
 	var kit = load("res://village/post_kit.glb").instantiate(); var post := idle("nutcracker_mini_blue.glb"); post.find_child("Head", true, false).add_child(part(kit, "post_letter")); await snap("npc_post", post, 0.42)
 	post = idle("nutcracker_mini_blue.glb"); post.find_child("Head", true, false).add_child(part(kit, "post_letter")); await snap("face_post", post, 0.3, 0.0, Rect2i(230, 40, 560, 560))

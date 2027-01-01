@@ -968,8 +968,8 @@
    "home": "house_cottage"
   },
   {
-   "name": "Clove",
-   "color": "green",
+   "name": "Lark",
+   "color": "scarf_purple",
    "size": 1.06,
    "face": 90.0,
    "route": [
@@ -982,7 +982,7 @@
      11.8
     ]
    ],
-   "line": "Those apples are nearly ripe.",
+   "line": "My paper bird came loose once. I chased it all the way to the apple trees. Best morning ever!",
    "home": "house_cottage"
   },
   {
@@ -1036,8 +1036,8 @@
    "home": "yard"
   },
   {
-   "name": "Marzi",
-   "color": "red",
+   "name": "Wren",
+   "color": "scarf_red",
    "size": 1.06,
    "face": 0.0,
    "route": [
@@ -1050,7 +1050,7 @@
      -1.05
     ]
    ],
-   "line": "Lovely evening for a stroll.",
+   "line": "Robin from Minute City has the same hat. And the same scarf. We each say the other one copied.",
    "home": ""
   },
   {
@@ -1422,8 +1422,8 @@
    "sits": 1.0
   },
   {
-   "name": "Rowan",
-   "color": "red",
+   "name": "Robin",
+   "color": "scarf_red",
    "size": 1.0,
    "face": 90.0,
    "route": [
@@ -1440,12 +1440,12 @@
      116.6
     ]
    ],
-   "line": "My house looks just like the one next door. So I count. One, two, three... Oh no, where was I?",
+   "line": "Mmf mmf mm! Oh, the scarf. I said, isn't it cozy? Starling, Oriole and I all got one.",
    "home": "town"
   },
   {
-   "name": "Skye",
-   "color": "blue",
+   "name": "Starling",
+   "color": "scarf_purple",
    "size": 1.0,
    "face": 180.0,
    "route": [
@@ -1454,12 +1454,12 @@
      72.55
     ]
    ],
-   "line": "Cotton comes by every few minutes. That's how I tell the time now.",
+   "line": "Robin, Oriole and I fold new paper birds every morning. Mine always sits up straight.",
    "home": "town"
   },
   {
-   "name": "Clover",
-   "color": "green",
+   "name": "Oriole",
+   "color": "scarf_yellow",
    "size": 0.96,
    "face": 180.0,
    "route": [
@@ -1474,7 +1474,7 @@
     76.2,
     95.2
    ],
-   "line": "I'm looking for a clover with four leaves. So far I've found nine hundred with three.",
+   "line": "I'm looking for something to fold. Starling says leaves don't count. They do if you're quick!",
    "home": "town"
   },
   {
@@ -2047,10 +2047,22 @@
      "Pine Block Village"
     ],
     [
+     "Starling",
+     "Starling stands by the clock tower in Minute City.",
+     "Oh, such nice, crisp paper! I'll read it first. Then it gets wings.",
+     "Minute City"
+    ],
+    [
      "Figgy",
      "Figgy lives on the first road in the village, as you come from the station.",
      "A photo of a roof. That's not real pine. I can always tell.",
      "Pine Block Village"
+    ],
+    [
+     "Basil",
+     "Basil sits on the bench closest to the market in Minute City.",
+     "A letter? Let me sit down first. Oh. I'm already sitting.",
+     "Minute City"
     ],
     [
      "Rusk",
@@ -2059,10 +2071,23 @@
      "Pine Block Village"
     ],
     [
+     "Tin",
+     "Tin works in Clock Repair, next to the market in Minute City.",
+     "My bill for one thousand tiny springs. I counted them. Twice.",
+     "Minute City",
+     "ClockShop"
+    ],
+    [
      "Barnaby",
      "Barnaby is on the road past the market stall.",
      "The stall's new price list! I read these like storybooks.",
      "Pine Block Village"
+    ],
+    [
+     "Cotton",
+     "Cotton walks round and round the two towers in Minute City.",
+     "A coupon for a new hairbrush! Mine is down to its last bristle.",
+     "Minute City"
     ],
     [
      "Tock",
@@ -2071,22 +2096,49 @@
      "Pine Block Village"
     ],
     [
+     "Thimble",
+     "Thimble is at the desk of Toy Repair in Minute City.",
+     "A thank-you card from a bear! He signed it with his paw.",
+     "Minute City",
+     "RepairShop"
+    ],
+    [
      "Maple",
      "Maple is on the first road in the village, as you come from the station.",
      "My new gears are on the way! Best letter all year.",
      "Pine Block Village"
     ],
     [
-     "Marzi",
-     "Marzi is out on the far side of the village.",
+     "Robin",
+     "Robin walks along the row houses in Minute City.",
+     "Mmf mmf! I mean, scarves are half price this week! I only have one neck, but still.",
+     "Minute City"
+    ],
+    [
+     "Wren",
+     "Wren is out on the far side of the village.",
      "An invitation to go for a stroll. Don't mind if I do!",
      "Pine Block Village"
     ],
     [
-     "Clove",
-     "Clove is by the crossing, close to the market stall.",
+     "Barley",
+     "Barley is in the market hall in Minute City.",
+     "The results of the pumpkin contest! Second place. Right behind a turnip.",
+     "Minute City",
+     "Market"
+    ],
+    [
+     "Lark",
+     "Lark is by the crossing, close to the market stall.",
      "A recipe for apple pie! Now those apples just need to hurry up.",
      "Pine Block Village"
+    ],
+    [
+     "Hickory",
+     "Hickory sits by the fire in the log house in Minute City.",
+     "More yarn is on the way! Good. That scarf isn't getting any shorter.",
+     "Minute City",
+     "Hickory"
     ],
     [
      "Bramble",
@@ -2095,10 +2147,23 @@
      "Pine Block Village"
     ],
     [
+     "Oriole",
+     "Oriole is in the little park in Minute City.",
+     "It's a blank sheet of paper! Somebody knows me so well.",
+     "Minute City"
+    ],
+    [
      "Pip",
      "Pip lives just past the village gate, near the crossing.",
      "A birthday card! My birthday was in spring, but still.",
      "Pine Block Village"
+    ],
+    [
+     "Pendle",
+     "Pendle is inside the clock tower in Minute City.",
+     "It's a lunch menu. Oh, that's just mean.",
+     "Minute City",
+     "ClockTower"
     ],
     [
      "Juniper",
@@ -2107,10 +2172,24 @@
      "Pine Block Village"
     ],
     [
+     "Bodkin",
+     "Bodkin mends toys at Toy Repair in Minute City.",
+     "My new glue has been sent! The old glue won't let go of my other letters.",
+     "Minute City",
+     "RepairShop"
+    ],
+    [
      "Alder",
      "Alder is out on the far side of the village.",
      "Somebody found my toy train! Oh. It's a different toy train.",
      "Pine Block Village"
+    ],
+    [
+     "Gale",
+     "Gale lives at number 9 in Minute City, one floor up.",
+     "Somebody saw my kite! It says it looked happy up there.",
+     "Minute City",
+     "Nine1"
     ]
    ]
   },

@@ -33,6 +33,7 @@ const MINIS := {
 	"viola": preload("res://nutcracker_mini_viola.tscn"),
 	"gregg": preload("res://nutcracker_mini_gregg.tscn"), "thimble": preload("res://nutcracker_mini_thimble.tscn"), "bodkin": preload("res://nutcracker_mini_bodkin.tscn"),
 	"brass": preload("res://nutcracker_mini_brass.tscn"),
+	"scarf_purple": preload("res://nutcracker_mini_scarf_purple.tscn"), "scarf_red": preload("res://nutcracker_mini_scarf_red.tscn"), "scarf_yellow": preload("res://nutcracker_mini_scarf_yellow.tscn"),
 	"tin": preload("res://nutcracker_mini_tin.tscn"),
 }
 

@@ -51,6 +51,17 @@ func _ready() -> void:
 	row.add_child(words)
 
 
+## Where today's letter goes: to the one it is for, or to the door of the house they are in.
+func _mail_goes_to(room: Node, p: Vector3) -> Vector3:
+	var person: Array = orders._person(Game.mail)
+	if person.size() > 4 and p.x < INDOORS:
+		var doors: Node = room.get_node("Doors")
+		for d: Dictionary in doors.doors:
+			if d.in == person[4]:
+				return doors._spot(d, 0, d.stand)
+	return get_parent().get_node(NodePath(Game.mail)).global_position
+
+
 func _process(_delta: float) -> void:
 	var o: Dictionary = Map.data.orders
 	var room := get_tree().current_scene
@@ -60,14 +71,16 @@ func _process(_delta: float) -> void:
 	var p := Vector3.ZERO
 	if on:
 		p = room.get_node(room.players[room.active]).global_position
-		on = p.x < INDOORS if Game.mail and not story else p.x > o.near      # the village sees who gets the mail, too
+		on = p.x > o.near
+		if Game.mail and not story:       # the village sees who gets the mail, too; indoors only the room they are in
+			on = p.x < INDOORS or p.distance_to(get_parent().get_node(NodePath(Game.mail)).global_position) < 15.0
 	line.visible = on and story and not o.goals.is_empty() and not Game.parcel and not PANELS.any(func(n: String) -> bool: return room.get_node(n).panel.visible)
 	mark.visible = on
 	if not on:
 		return
 	var to: Vector3
 	if not story:
-		to = get_parent().get_node(NodePath(Game.mail if Game.mail else o.from)).global_position
+		to = _mail_goes_to(room, p) if Game.mail else get_parent().get_node(NodePath(o.from)).global_position
 	elif Game.orders == 0 or Game.parcel:
 		to = get_parent().get_node(NodePath(o.from)).global_position
 	else:

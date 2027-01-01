@@ -5,7 +5,7 @@ $b='C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'; $m='C:\Blender
 $jobs=@(
  @('nutcracker_goldfinch_game','.15 merge'), @('nutcracker_red_game','.15 merge'), @('nutcracker_blue_game','.15 merge'),
  @('web_full\green','.26 merge'), @('web_full\red','.26 merge'), @('web_full\blue','.26 merge'),
- @('nutcracker_mini_green','.38'), @('nutcracker_mini_red','.38'), @('nutcracker_mini_blue','.38'), @('nutcracker_mini_guide','.42'),
+ @('nutcracker_mini_green','.38'), @('nutcracker_mini_red','.38'), @('nutcracker_mini_blue','.38'), @('nutcracker_mini_guide','.42'), @('scarf_purple','.4'), @('scarf_red','.4'), @('scarf_yellow','.4'),
  @('rat_soldier','.45'), @('teddy_drummer_game','.42'), @('toy_train','.4'), @('glass_goose','.5'), @('windup_fairy','.5'),
  @('village_kit','.42 only=RealBerry,Bark_Fir,Bark_Apple,Kerb_A,Kerb_B,Kerb_C,Apple_Skin,Wood_Charcoal'),
  @('home_kit','.35 skip=HowardBrass,HowardLens,HowardTeal,PondWater,ReedLeaf,ReedPale,ReedTail,LilyPad,LilyPadOld,LilyPetal,SailCloth,PondStone,PondMoss'), @('pass_kit','.5 skip=PassGround,Mountain,Snow,Trodden small=pass_ground:2048'), @('station_kit','.5 small=ridge:2048'), @('forest_kit','.5 only=ShroomDot,Bark_Dead,Bark_Apple,CapTeal,CapViolet'),
@@ -19,5 +19,5 @@ for($i=0;$i -lt $jobs.Count;$i+=5){
 foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; $l=Select-String "$env:TEMP\slim_$n.txt" -Pattern '^SLIM'; if($l){$l.Line}else{"FAILED $n"; Get-Content "$env:TEMP\slime_$n.txt" -Tail 6} }
 # the scenery goes to the Godot game from here (patch_web.py fetches the web page's copies)
 $g='C:\BlenderAndAI\game_versions\v2\godot'
-foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; if($n -in 'home_kit','pass_kit','station_kit','forest_kit'){ Copy-Item "$s\$n.glb" "$g\village\$n.glb" } elseif($n -eq 'forest_inside'){ Copy-Item "$s\$n.glb" "$g\$n.glb" } }
+foreach($j in $jobs){ $n=Split-Path $j[0] -Leaf; if($n -in 'home_kit','pass_kit','station_kit','forest_kit'){ Copy-Item "$s\$n.glb" "$g\village\$n.glb" } elseif($n -eq 'forest_inside' -or $n -like 'scarf_*'){ Copy-Item "$s\$n.glb" "$g\$n.glb" } }
 & 'C:\Program Files\Blender Foundation\Blender 5.3\5.3\python\bin\python.exe' "$here\light_godot.py"      # the models share their pictures

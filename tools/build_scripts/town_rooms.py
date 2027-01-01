@@ -101,7 +101,7 @@ if WHO == 'post':
     b_ += [put_("Today's Letter", .150, .455, RED), put_('one a day, rain or shine', .075, -.36, INK, 'georgiai.ttf')]
     # who it is for, and how far it has come: a part of its own for each, and the games show the right ones (orders.gd, village_web.py)
     ROUNDS = json.load(open(OUT+r'\assets\village.json', encoding='utf8'))['orders']['rounds']['to']
-    for n_, _, _, town in ROUNDS: EXTRA['Mail_'+n_] = ('Front', -1.50, 2.0, [put_(n_, .190, .045), put_(town, .090, -.135)])
+    for n_, _, _, town, *_ in ROUNDS: EXTRA['Mail_'+n_] = ('Front', -1.50, 2.0, [put_(n_, .190, .045), put_(town, .090, -.135)])
     for n_, words, m in (('waiting', 'waiting at the station', INK), ('carried', 'on its way', BLUE), ('delivered', 'delivered!', PINEG2)): EXTRA['Mail_'+n_] = ('Front', -1.50, 2.0, [put_(words, .095, -.495, m)])
     on('Front', -1.50, 2.0, b_)
     # the doves come in through the roof
