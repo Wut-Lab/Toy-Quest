@@ -32,6 +32,10 @@ def way_lantern():                                         # a pole somebody fou
     r = random.Random(4)
     for k in range(5): a = 2*pi*k/5+.3; o = sphere((0, 0, 0), .5, ROCK, 1, 8); g.append(suv(xform(o, T3((.15*cos(a), .05+.15*math.sin(a), .03)) @ RZ(a) @ Matrix.Diagonal((.20, .17, r.uniform(.13, .19), 1))), 1.2))
     part('WayLantern', g, root); return root
+def wood_sign():                                           # at the gaps in the village's fence
+    root = empty('wood_sign'); B = T3((0, -.055, 1.32)) @ Matrix.Rotation(radians(-3), 4, 'Y')
+    g = log((0, .03, -.3), (.02, .03, 1.72), .055, LOGD, 9)+put([bx((0, 0, 0), (1.14, .06, .52), LGREEN, .012), bx((0, 0, 0), (1.06, .078, .44), OAK, .009), xform(text('Wild toys', .185, LLETTER, .010), T3((0, -.043, .065))), xform(text('Walk softly', .105, LLETTER, .009), T3((0, -.043, -.125)))], B)
+    part('WoodSign', g, root); return root
 def lantern_gate():                                        # across the road into the village, and always open. Built along X; -Y = where you come from
     root = empty('lantern_gate'); g = []
     for s in (1, -1):
@@ -127,4 +131,4 @@ def lookout():                                             # four leaning trunks
     for y in (-1.72, -2.22, -2.72): g.append(tube([(.085*cos(t), y, F-.10+.085*math.sin(t)+.0) for t in [2*pi*i/10 for i in range(11)]], lambda t: .014, BRASS, 5))
     g += put(banner(), T3((0, -2.22, F-.18)) @ RZ(pi/2)); part('Lookout', g, root); return root
 WALNUT_ = wood('LookoutShingle', (.24, .13, .065), .5, .5, .12)
-VILLAGE_KIT = [lantern_gate(), great_lantern(), way_lantern(), village_stream(), foot_bridge(), lookout()]
+VILLAGE_KIT = [lantern_gate(), wood_sign(), great_lantern(), way_lantern(), village_stream(), foot_bridge(), lookout()]

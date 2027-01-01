@@ -160,6 +160,8 @@ func _place(at: Vector3) -> String:
 			return room.tune
 	var give := 1.5 if now == "path" else -1.5
 	var station: float = map.square
+	if at.x < map.bridge.wood[1] and at.x > map.bridge.wood[0] and at.z > map.bridge.wood[2] and at.z < map.bridge.wood[3]:
+		return "path" if Vector2(at.x - map.wood.at[0], at.z - map.wood.at[1]).length() > map.wood.edge + 1.5 - give else "town"      # the wood around Lantern Village, and the village itself
 	if at.x < map.bridge.village[1] + 6.0 + give and at.x > map.bridge.village[0] and at.z < map.bridge.village[3] + 2.0:
 		return "town"                     # Lantern Village
 	if at.z < -28.0 + give and absf(at.x) < 20.0:

@@ -16,7 +16,7 @@ const STAGE := preload("res://village/village.gd").STAGE      ## where battles a
 const LEADER_AT := Vector3(1.4, 0, 0)
 const TOYS_AT: Array[Vector3] = [Vector3(1.0, 0, 0.8), Vector3(1.0, 0, -0.85), Vector3(2.35, 0, 0.6)]  ## mirrored for your side
 const PARTY_ALL := 4                  ## the most fighters on one side: a leader and three toys
-const WILD_TOYS: Array[int] = [6, 5, 6, 6, 7, 5, 5, 6]      ## how many toys roam each path at a time (see Game.PATHS)
+const WILD_TOYS: Array[int] = [6, 5, 6, 6, 7, 5, 5, 6, 8]      ## how many toys roam each path at a time (see Game.PATHS)
 const BOX_KEEP := 0.7
 
 ## A fighter is a Dictionary: {mine, leader, species, name, level, stats, hp, node, body, toy, at, top, card}
@@ -43,7 +43,7 @@ var arena: Node3D                     # the battle screen in use
 var _hidden: Array[Node] = []
 var _waiting := false
 var _blizzard: CPUParticles3D         # the snow from a Snow Globe, while it blows
-var _been: Array[bool] = [false, false, false, false, false, false, false, false]      # someone has been out on that path since it was last filled
+var _been: Array[bool] = [false, false, false, false, false, false, false, false, false]      # someone has been out on that path since it was last filled
 
 
 func _ready() -> void:
@@ -78,7 +78,7 @@ func load_path() -> void:
 ## Birdseed: new toys on every road at once, but not on the one you are on, where you would see them change.
 func refill() -> void:
 	for i in WILD_TOYS.size():
-		if not _been[4 if i > 4 else i]:
+		if not _been[4 if i in [5, 6, 7] else i]:
 			_stock(i)
 
 
@@ -140,6 +140,10 @@ func _physics_process(_delta: float) -> void:
 		_stock(4)                         # back over the bridge
 		for i in [5, 6, 7]:
 			_stock(i)
+	if Wild.Map.in_wood(x, at.z):
+		_been[8] = true
+	elif _been[8] and (x > Wild.Map.INDOORS or Vector2(x - Wild.Map.data.wood.at[0], at.z - Wild.Map.data.wood.at[1]).length() < 11.0 or x > 170.0 or at.z > 60.0 or x < 97.0):
+		_stock(8)                         # back at the great lantern, indoors, or gone from the village
 	if Wild.Map.on_second(at):
 		_been[1] = true
 	elif _been[1] and (x < 62.0 or x > Wild.Map.INDOORS):
@@ -305,6 +309,8 @@ func _forecast() -> String:
 		return "%s is about to put itself back together." % who
 	if m.has("guard"):
 		return "%s is about to brace itself." % who
+	if m.has("mend"):
+		return "%s is about to use %s on %s." % [who, m.name, "itself" if is_same(plan.at, plan.who) else plan.at.name]
 	return "%s is about to use %s on %s!" % [who, m.name, "all of you" if m.has("all") else " and ".join(([me] + my_toys).filter(func(f): return f in _aimed_at()).map(func(f): return "you" if f == me else "your " + f.name))]
 
 
@@ -380,6 +386,11 @@ func _round() -> String:
 		return "lose"
 	if _foe_check() == "win":
 		return "win"
+	await _smolder()
+	if me.hp <= 0.0:
+		return "lose"
+	if _foe_check() == "win":
+		return "win"
 	for f in _everyone():
 		Game.end_round(f)
 		_fill(f, false)
@@ -410,6 +421,26 @@ func _round() -> String:
 	return ""
 
 
+## The embers on everyone who smolders do their work.
+func _smolder() -> void:
+	var hot := _everyone().filter(func(f): return f.burn > 0 and f.hp > 0.0)
+	if hot.is_empty():
+		return
+	message.text = "The embers go on smoldering."
+	for f in hot:
+		_land(f, {"dmg": Game.smolder(f), "big": false}, Vector3(0, 0, 0.3))
+	await _pause(0.8)
+	await _worn_out(hot)
+
+
+## Says which of them are out of action now.
+func _worn_out(those: Array) -> void:
+	for t in those:
+		if t.hp <= 0.0 and not t.leader:
+			message.text = "%s%s is worn out!" % ["Your " if t.mine else "", t.name]
+			await _pause(0.8)
+
+
 func _everyone() -> Array:
 	return [me] + my_toys + foes
 
@@ -426,7 +457,7 @@ func _choose() -> Array:
 			"moves": message.text = "What will %s do?" % ("you" if who == me else "your " + who.name)
 			"targets": message.text = "Target?"
 			"bag": message.text = "Use what?"
-			"patients": message.text = "Use a %s on whom?" % move
+			"patients": message.text = "Use %s on whom?" % (Game.MOVES[move].name if Game.MOVES.has(move) else "a " + move)
 		if which == "targets":
 			var up := _standing(foes)
 			_show_signs(range(up.size()).map(func(i): return [up[i], "%d\n▼" % (i + 1), Color(1.0, 0.85, 0.4)]))
@@ -437,7 +468,7 @@ func _choose() -> Array:
 		if act == "run":
 			return [act]
 		elif act == "back":
-			which = "moves" if which == "targets" else "toys" if which == "moves" and who != me else "bag" if which == "patients" else "main"
+			which = "moves" if which == "targets" else "toys" if which == "moves" and who != me else ("moves" if Game.MOVES.has(move) else "bag") if which == "patients" else "main"
 		elif act == "fight":
 			who = me
 			which = "moves"
@@ -451,7 +482,8 @@ func _choose() -> Array:
 			move = act
 			which = "patients"
 		elif which == "patients":
-			return [move, ([me] + my_toys)[int(act)], {}]
+			var friend: Dictionary = ([me] + my_toys)[int(act)]
+			return [move, who, friend] if Game.MOVES.has(move) else [move, friend, {}]
 		elif which == "toys":
 			who = my_toys[int(act)]
 			which = "moves"
@@ -460,6 +492,9 @@ func _choose() -> Array:
 		else:
 			move = act
 			var m: Dictionary = Game.MOVES[move]
+			if m.has("mend"):
+				which = "patients"
+				continue
 			if _standing(foes).size() <= (2 if m.has("two") else 1) or m.has("all") or not m.has("power"):      # nothing to pick
 				return [move, who, _standing(foes)[0]]
 			which = "targets"
@@ -474,6 +509,8 @@ func _use(who: Dictionary, at: Dictionary, id: String) -> void:
 	Game.spend(who, id)
 	if Game.MOVES[id].has("power"):
 		await _strike(who, at, id)
+	elif Game.MOVES[id].has("mend"):
+		await _nurse(who, at if at.hp > 0.0 else who, id)
 	else:
 		await _brace(who)
 
@@ -524,7 +561,7 @@ func _mend(n: String, f: Dictionary) -> void:
 	_set_hp(f, Game.use_up(n, f.hp, f.stats.hp))
 	message.text = "You use a %s on %s." % [n, "yourself" if f == me else "your " + f.name]
 	if before <= 0.0:                         # wound up again: nothing is left of what was wrong with it
-		f.merge({"charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0}, true)
+		f.merge({"charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "burn": 0}, true)
 		f.body.play("Rebuild" if f.erase("heap") else "Idle")
 		_fill(f, false)
 		message.text = "Your %s is wound up and back on its feet!" % f.name
@@ -597,6 +634,65 @@ func _flakes(at: Vector3) -> CPUParticles3D:
 	return p
 
 
+## Mends one of its own side, and protects it for the rest of the round.
+func _nurse(who: Dictionary, friend: Dictionary, id: String) -> void:
+	if not is_same(friend, who):
+		_face(who, atan2(friend.at.x - who.at.x, friend.at.z - who.at.z))
+	Sound.play("whistle")
+	await _perform(who, id)
+	await _pause(0.3)
+	var back := Game.nurse(friend, id)
+	if back > 0.0:
+		who.dealt = true                      # counts for the XP
+		_set_hp(friend, friend.hp + back)
+		_pop("+%d" % ceili(back), friend.at + Vector3(0, friend.top, 0), Color(0.5, 1.0, 0.6))
+	else:
+		_pop("Protected!", friend.at + Vector3(0, friend.top, 0), Color(0.7, 0.95, 1.0))
+	Sound.play("heal")
+	_fill(friend, false)
+	who.charged = false
+	_fill(who, false)
+	await _pause(0.8)
+	_face(who, PI / 2 if who.mine else -PI / 2)
+
+
+## Little embers rise from someone for as long as they smolder. Like the snow, they are gone with the battle.
+func _glimmer(f: Dictionary) -> void:
+	var hot: bool = f.burn > 0 and f.hp > 0.0
+	if hot == f.has("glimmer"):
+		return
+	if not hot:
+		f.glimmer.emitting = false
+		f.erase("glimmer")
+		return
+	var p := CPUParticles3D.new()
+	var ember := SphereMesh.new()
+	ember.radius = 0.016
+	ember.height = 0.032
+	ember.radial_segments = 6
+	ember.rings = 3
+	var hue := StandardMaterial3D.new()
+	hue.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hue.albedo_color = Color(1.0, 0.55, 0.15)
+	ember.material = hue
+	p.mesh = ember
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.amount = 16
+	p.lifetime = 1.3
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.24, f.top * 0.25, 0.24)
+	p.direction = Vector3.UP
+	p.spread = 25.0
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 0.45
+	p.gravity = Vector3(0, 0.15, 0)
+	p.scale_amount_min = 0.5
+	room.add_child(p)
+	p.add_to_group(&"blizzard")
+	p.global_position = f.at + Vector3(0, f.top * 0.4, 0)
+	f.glimmer = p
+
+
 ## Hunkers down for the round.
 func _brace(who: Dictionary) -> void:
 	var squash := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -625,7 +721,7 @@ func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> 
 			tw.tween_property(who.node, "global_position", goal - way * 0.95, 0.24 if m.has("def_too") else 0.42)
 			await tw.finished
 			_walk(who, false)
-	var dazed := {}
+	var dazed: Array[Dictionary] = []
 	for n in m.get("hits", 1):
 		if at.hp <= 0.0:
 			break
@@ -638,8 +734,9 @@ func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> 
 				who.dealt = true              # counts for the XP
 			_land(t, hit, (t.at - who.at).normalized())
 			if hit.dmg > 0 and m.has("dizzy") and t.hp > 0.0:
-				t.dizzy = m.dizzy
-				dazed = t
+				t.dizzy = maxf(t.dizzy, m.dizzy)
+				t.burn = maxi(t.burn, m.get("burn", 0))
+				dazed.append(t)
 			t.open = 0
 			if hit.dmg > 0 and m.has("slow") and t.hp > 0.0:
 				Game.slow(t)
@@ -654,8 +751,9 @@ func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> 
 	if not dazed.is_empty():
 		await _pause(0.4)                    # let the damage number clear first
 		Sound.play("dizzy")
-		_pop("Hugged!" if m.has("hug") else "Dizzy!", dazed.at + Vector3(0, dazed.top, 0), Color(0.75, 0.7, 1.0))
-		_fill(dazed, false)
+		for t in dazed:
+			_pop("Sizzle!" if m.has("burn") else "Hugged!" if m.has("hug") else "Dizzy!", t.at + Vector3(0, t.top, 0), Color(1.0, 0.7, 0.35) if m.has("burn") else Color(0.75, 0.7, 1.0))
+			_fill(t, false)
 	if m.has("slow"):
 		await _pause(0.4)
 		Sound.play("dizzy")
@@ -684,10 +782,7 @@ func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> 
 		_face(who, PI / 2 if who.mine else -PI / 2)
 	else:
 		await _pause(0.3)
-	for t in targets:
-		if t.hp <= 0.0 and not t.leader:
-			message.text = "%s%s is worn out!" % ["Your " if t.mine else "", t.name]
-			await _pause(0.8)
+	await _worn_out(targets)
 	await _pause(0.2)
 
 
@@ -1008,12 +1103,15 @@ func _fill(f: Dictionary, instant: bool) -> void:
 		tags.append("Blizzard, may miss")
 	if f.late > 0 or f.open > 0:
 		tags.append("Slowed")
+	if f.burn > 0:
+		tags.append("Smoldering")
 	if f.has("heap"):
 		tags.append("In pieces")
 	if plan and _aimed_at().any(func(t): return is_same(t, f)):
 		tags.append("Targeted")
 	c.tags.text = ", ".join(tags)
 	c.tags.visible = not tags.is_empty() and f.hp > 0.0
+	_glimmer(f)
 	c.bar.max_value = f.stats.hp
 	c.bar.step = 0.01
 	if instant:

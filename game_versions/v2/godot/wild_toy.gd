@@ -125,7 +125,7 @@ func _physics_process(delta: float) -> void:
 			_pick_way_out(player)
 		if Vector2(target.x - global_position.x, target.z - global_position.z).length() > 0.1 and absf(_turn_to(target, 7.0 * delta)) < 1.0:
 			speed = FLEE_SPEED
-	elif calm <= 0.0 and level_with and Game.SPECIES[species].chases and flat < SEE \
+	elif calm <= 0.0 and level_with and Game.SPECIES[species].chases and flat < SEE and not Map.by_lanterns(player.global_position.x, player.global_position.z) \
 			and _clear(global_position, player.global_position):
 		wait = 0.0
 		_chasing = true
@@ -183,9 +183,9 @@ func _pick_way_out(from: Node3D) -> void:
 			target = to
 
 
-## How far this is from the path it must keep to: by the hideout and in the yetis' hollow they stay where they live, there are no yetis anywhere else.
+## How far this is from the path it must keep to: by the hideout, in the yetis' hollow and in the wood around Lantern Village they stay where they live.
 func _off(x: float, z: float) -> float:
-	return Map.off_way(x, z, path) if path == 5 or path == 7 else Map.off_path(x, z)
+	return Map.off_way(x, z, path) if path in [5, 7, 8] else Map.off_path(x, z)
 
 
 ## Toys stay on and beside the path; a soldier walks to the next point of its patrol (see mini_nutcracker.gd).

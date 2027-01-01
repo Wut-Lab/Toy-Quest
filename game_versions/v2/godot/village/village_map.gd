@@ -135,14 +135,14 @@ static func in_town(p: Vector3) -> bool:
 ## How far is this from the middle of the nearest path?
 static func off_path(x: float, z: float) -> float:
 	var best := INF
-	for p in data.trail + data.trail2 + data.trail3 + data.trail4 + data.trail5 + data.hut_way + data.next_way + data.den_way:
+	for p in data.trail + data.trail2 + data.trail3 + data.trail4 + data.trail5 + data.hut_way + data.next_way + data.den_way + data.wood_way:
 		best = minf(best, Vector2(p[0] - x, p[1] - z).length())
 	return best
 
 
 ## The paths where wild toys live, in the order of Game.PATHS.
 static func path_way(path: int) -> Array:
-	return [data.trail, data.trail2, data.trail3, data.trail4, data.trail5, data.hut_way, data.next_way, data.den_way][path]
+	return [data.trail, data.trail2, data.trail3, data.trail4, data.trail5, data.hut_way, data.next_way, data.den_way, data.wood_way][path]
 
 
 ## How far a spot is from one of them.
@@ -170,7 +170,20 @@ static func dusk(p: Vector3) -> float:
 	var x: float = p.x - (v[0] + v[1]) / 2.0
 	if p.x > INDOORS or p.y > 40.0:       # (or high above, where the map is drawn from)
 		return 0.0
-	return 1.0 - smoothstep(26.0, 58.0, Vector2(x * (1.0 if x > 0.0 else 1.7), p.z - (v[2] + v[3]) / 2.0).length())
+	if x < 0.0:                           # dark as far as the wood reaches, and day again before you come to the station
+		x = x * 0.75 if x > -34.0 else -25.5 + (x + 34.0) * 3.5
+	return 1.0 - smoothstep(26.0, 58.0, Vector2(x, p.z - (v[2] + v[3]) / 2.0).length())
+
+
+## Inside the fence of Lantern Village.
+static func by_lanterns(x: float, z: float) -> bool:
+	return Vector2(x - data.wood.at[0], z - data.wood.at[1]).length() < data.wood.edge
+
+
+## In the wood around it, where wild toys live.
+static func in_wood(x: float, z: float) -> bool:
+	var w: Array = data.bridge.wood
+	return x > w[0] and x < w[1] and z > w[2] and z < w[3] and not by_lanterns(x, z)
 
 
 ## Is this in the rat soldiers' cabin?
@@ -187,6 +200,10 @@ static func in_forest(p: Vector3) -> bool:
 static func for_toys(x: float, z: float) -> bool:
 	if x > INDOORS:                       # the dark forest: only its open, level ground
 		return off_path(x, z) < 0.7
+	if in_wood(x, z):                     # the wood around Lantern Village: on its open ground, and not into the village
+		return off_way(x, z, 8) < 1.3
+	if by_lanterns(x, z):
+		return false
 	if x > 130.0:                         # up the pass: on the road, but not down to the rat soldier, on the bridge or up at Brass's place
 		return x > data.errand.rat.toys and off_path(x, z) < 2.2
 	return x < data.lanes.woods[1] if z > data.lanes.woods[2] and x < 60.0 else x > 28.0 and (x < 70.0 or z > data.orders.clear)

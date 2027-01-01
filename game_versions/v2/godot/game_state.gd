@@ -103,6 +103,20 @@ const SPECIES := {
 	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "charm": 4, "rarity": "Rare", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
 		"scene": "res://block_golem.glb", "scale": 1.25, "center_z": 0.0, "walk": 0.35, "hit_t": 0.33, "top": 1.0, "shout": "A-B-C!",
 		"special": "collapse", "up": {"hp": 4.2, "atk": 1.4, "def": 1.0, "spd": 0.4, "luck": 0.3, "charm": 0.15}},
+	# hangs in the air and has no face. Lives in the wood around Lantern Village. Its embers hamper a whole side and go on hurting. Its tassel swings;
+	# "glow" = [color, strength] of the light inside it, "folds" = out of action it folds up flat, and its light goes out
+	"lantern": {"name": "Paper Lantern", "type": "paper", "role": "Spreads embers", "hp": 22, "atk": 7, "def": 3, "spd": 5, "luck": 4, "charm": 5, "rarity": "Uncommon", "cost": {"paper": 3, "wood": 1}, "chases": false, "xp": 6,
+		"scene": "res://paper_lantern.glb", "scale": 1.15, "center_z": 0.0, "walk": 0.4, "hit_t": 0.25, "hover": 0.2, "pace": 0.6, "glow": [Color(1.0, 0.62, 0.28), 1.3], "folds": true,
+		"drum": [["LanternTassel", Vector3(-0.22, -1, 0.12), Vector3(0.28, -1, -0.12), 1.0, 0.6]],
+		"top": 1.05, "shout": "Fwoosh!",
+		"special": "embers", "up": {"hp": 3.7, "atk": 1.4, "def": 0.8, "spd": 0.8, "luck": 0.4, "charm": 0.2}},
+	# stands by its friends: its bells mend one of its own side, who then takes half damage. A rare find in the wood around Lantern Village.
+	# Four legs: front left, front right, back right, back left; those across from each other go together
+	"reindeer": {"name": "Wooden Reindeer", "type": "wood", "role": "Kind protector", "hp": 30, "atk": 6, "def": 6, "spd": 4, "luck": 3, "charm": 6, "rarity": "Rare", "cost": {"wood": 4, "tin": 1}, "chases": false, "xp": 6,
+		"scene": "res://wooden_reindeer.glb", "scale": 1.25, "center_z": 0.0, "walk": 0.45, "hit_t": 0.25, "legs": ["ReindeerLeg_FL", "ReindeerLeg_FR", "ReindeerLeg_BR", "ReindeerLeg_BL"], "pace": 0.35,
+		"drum": [["ReindeerNeck", Vector3(0, 1, 0.1), Vector3(0, 0.95, 0.42), 1.0, 0.25]],
+		"top": 1.15, "shout": "Jingle!",
+		"special": "mending_bells", "up": {"hp": 4.6, "atk": 1.3, "def": 1.2, "spd": 0.6, "luck": 0.3, "charm": 0.25}},
 	# looks frightening and only wants a hug. A rare find close to the rat soldiers' hideout. Its long arms close in a hug, and it hides its eyes when it is hit
 	"yeti": {"name": "Plush Yeti", "type": "plush", "role": "Gentle giant", "hp": 34, "atk": 7, "def": 4, "spd": 2, "luck": 3, "charm": 6, "rarity": "Rare", "cost": {"plush": 4, "paper": 1}, "chases": false, "xp": 6,
 		"scene": "res://plush_yeti.glb", "scale": 1.35, "center_z": 0.0, "walk": 0.35, "hit_t": 0.3, "legs": ["YetiLeg_L", "YetiLeg_R"], "hugs": ["YetiArm_L", "YetiArm_R"],
@@ -123,7 +137,9 @@ const COMMON: Array[String] = ["bonk", "brace"]
 ##   heal = everyone still standing on its own side gets back this share of full health,
 ##   falls = it falls apart on its target, and sits out the whole next round to put itself back together; the others carry on ("rebuild" = nobody else is left to),
 ##   dizzy = whoever it hits has this chance to miss with their next attack (1 = always; hug = because they are still being hugged).
+##   burn = whoever it hits smolders for this many rounds (see SMOLDER).
 ## Brace has "guard" instead: half damage this round and a stronger next hit.
+## "mend" instead = one of its own side gets back this share of full health, and takes half damage for the rest of the round.
 ## rest = rounds the move needs to wind back up after use. "note" is what the button says.
 const MOVES := {
 	"bonk": {"name": "Bonk", "note": "A solid hit", "power": 1.0},
@@ -136,6 +152,8 @@ const MOVES := {
 	"rally": {"name": "Rally Beat", "note": "Hits and heals your side", "power": 0.8, "heal": 0.15, "rest": 3},
 	"goose_chase": {"name": "Wild Goose Chase", "note": "Hard peck, makes dizzy", "power": 1.1, "dizzy": 0.5, "rest": 3},
 	"big_hug": {"name": "Big Hug", "note": "Their next attack will miss", "power": 1.1, "dizzy": 1.0, "hug": true, "rest": 3},
+	"mending_bells": {"name": "Mending Bells", "note": "Heals one, who takes half", "mend": 0.4, "first": true, "rest": 3},
+	"embers": {"name": "Drifting Embers", "note": "All smolder and get dizzy", "power": 0.3, "all": true, "sure": true, "burn": 3, "dizzy": 0.25, "rest": 4},
 	"delivery": {"name": "Special Delivery", "note": "Lands first, never misses", "power": 1.0, "first": true, "sure": true, "rest": 3},
 	"cork": {"name": "Cork Shot", "note": "A big shot from afar", "power": 1.5, "shot": true, "rest": 3},
 	"broad_slash": {"name": "Broad Slash", "note": "Hits two at once", "power": 0.8, "two": true, "rest": 3},
@@ -149,6 +167,8 @@ const MOVES := {
 }
 const GUARD := 0.5                    ## damage taken while braced
 const SLOW := 0.35                    ## added to your chance to dodge the next attack of someone slowed, and to the chance that the next hit on them is a big one
+const SMOLDER := 0.04                 ## share of full health that someone smoldering loses at the end of each round
+const HURT := 0.7                     ## whoever can mend does so once somebody has less than this share of health left
 const CHARGED := 1.5                  ## the hit after a brace
 
 const PARTY_MAX := 3                  ## toy slots on each side of a battle
@@ -553,6 +573,8 @@ func buy_bundle() -> bool:
 
 ## Would this do somebody any good? For most things: hurt, but not out of action.
 func can_use(n: String, health: float, most: float, toy: bool) -> bool:
+	if MOVES.has(n):
+		return health > 0.0                  # mended by a friend; unhurt, it is still protected
 	if CONSUMABLES[n].has("storm") or for_the_road(n):
 		return false                         # not for anybody: for the battle
 	if CONSUMABLES[n].has("wake"):
@@ -735,7 +757,7 @@ func moves_of(species: String) -> Array:
 
 ## What a fighter carries through one battle, on top of its stats and hp.
 func battle_state() -> Dictionary:
-	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "snow": 0, "went": false, "aimed": false}      # down = rounds until it is back in one piece; late, open = slowed: rounds left in which its next attack is easy to dodge, and the next hit on it likely a big one; went, aimed = see plan_round
+	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "snow": 0, "burn": 0, "went": false, "aimed": false}      # down = rounds until it is back in one piece; late, open = slowed: rounds left in which its next attack is easy to dodge, and the next hit on it likely a big one; went, aimed = see plan_round
 
 
 func ready_in(f: Dictionary, id: String) -> int:
@@ -783,23 +805,40 @@ func brace(f: Dictionary) -> void:
 	f.charged = true
 
 
+## What someone smoldering loses at the end of this round.
+func smolder(f: Dictionary) -> int:
+	return maxi(1, roundi(f.stats.hp * SMOLDER))
+
+
 ## Counts everything down at the end of a round.
 func end_round(f: Dictionary) -> void:
 	f.guard = false
 	for id in f.rest:
 		f.rest[id] = maxi(0, f.rest[id] - 1)
-	for k in ["down", "late", "open", "snow"]:
+	for k in ["down", "late", "open", "snow", "burn"]:
 		f[k] = maxi(0, f[k] - 1)
 
 
 ## How the other side picks: half the time its special if ready, otherwise mostly a plain hit.
-func pick_move(f: Dictionary) -> String:
+func pick_move(f: Dictionary, side: Array = []) -> String:
 	if f.down > 0:
 		return "rebuild"
 	var special: String = SPECIES[f.species].special
-	if ready_in(f, special) == 0 and randf() < 0.5:
+	var idle: bool = MOVES[special].has("mend") and side and most_hurt(side).hp > HURT * most_hurt(side).stats.hp      # nobody needs it yet
+	if ready_in(f, special) == 0 and not idle and randf() < 0.5:
 		return special
 	return "brace" if randf() < 0.15 and not f.charged else "bonk"
+
+
+## Who on a side has the smallest share of its health left.
+func most_hurt(side: Array) -> Dictionary:
+	return side.filter(func(f): return f.hp > 0.0).reduce(func(a, b): return b if b.hp / b.stats.hp < a.hp / a.stats.hp else a)
+
+
+## One of a side is mended by a move, and protected for the rest of the round. Returns how much health that gives back.
+func nurse(f: Dictionary, id: String) -> float:
+	f.guard = true
+	return minf(ceilf(f.stats.hp * MOVES[id].mend), f.stats.hp - f.hp)
 
 
 ## What the other side will do this round: {who, move, at}. Settled before you choose, so you can see it coming.
@@ -813,9 +852,11 @@ func plan_round(theirs: Array, yours: Array) -> Dictionary:
 	var at: Dictionary = _likely(yours.filter(func(f): return f.hp > 0.0 and f.down == 0), func(f): return pow(_appeal(who, f), focus))
 	for f in theirs:
 		f.went = is_same(f, who)
+	var move := pick_move(who, theirs)
+	var helps: bool = MOVES[move].has("mend")
 	for f in yours:
-		f.aimed = is_same(f, at)
-	return {"who": who, "move": pick_move(who), "at": at}
+		f.aimed = is_same(f, at) and not helps
+	return {"who": who, "move": move, "at": most_hurt(theirs) if helps else at}
 
 
 ## How much one of theirs wants to step up.
@@ -960,8 +1001,8 @@ func toggle_party(i: int) -> void:
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
 const SEED_TICKETS := 4               ## a rare toy has this many instead while birdseed lies about
-## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest, the Mountain Pass, and its last stretch, up to the rat soldiers' hideout; the road north from there, and the yetis' hollow beside it.
-const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["goose", "goose", "bear", "bear", "golem"], ["goose", "bear", "yeti", "yeti"], ["goose", "goose", "bear", "bear", "golem"], ["bear", "yeti", "yeti", "yeti", "yeti"]]      # named twice = twice the tickets: one toy in thirteen on the pass is a Block Golem
+## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest, the Mountain Pass, and its last stretch, up to the rat soldiers' hideout; the road north from there, the yetis' hollow beside it, and the wood around Lantern Village.
+const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["goose", "goose", "bear", "bear", "golem"], ["goose", "bear", "yeti", "yeti"], ["goose", "goose", "bear", "bear", "golem"], ["bear", "yeti", "yeti", "yeti", "yeti"], ["windup_rat", "dove", "lantern", "yeti", "yeti", "reindeer"]]      # named twice = twice the tickets: one toy in thirteen on the pass is a Block Golem
 
 func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []

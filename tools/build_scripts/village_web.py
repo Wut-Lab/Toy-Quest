@@ -2113,3 +2113,72 @@ r("</style>", "#shop h2{display:flex;align-items:center;gap:7px}#shop h2 img{wid
 # the old couple and Goddard, who guards the tower (old_couple.py, goddard.py)
 for _k in ('old_lady', 'old_gentleman', 'goddard'):
     _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'.glb', V2+'\\'+_k+'.glb'); r("color:'bodkin'},\n", "color:'bodkin'},\n                {url: LOCAL ? '"+_k+".glb' : '/_blob/0', color:'"+_k+"'},\n")
+# the wood around Lantern Village, where wild toys live (same as village_map.gd, wild_toy.gd, sound.gd and battle.gd): beyond the fence, and they stay out there
+r("const inLanterns = p => { const v = VIL.bridge.village; return p.x > v[0] - 1", "const byLanterns = (x, z) => Math.hypot(x - VIL.wood.at[0], z - VIL.wood.at[1]) < VIL.wood.edge, inWood = (x, z) => { const w = VIL.bridge.wood; return x > w[0] && x < w[1] && z > w[2] && z < w[3] && !byLanterns(x, z); };      // inside the village's fence, or outside it\nconst inLanterns = p => { const v = VIL.bridge.village; return inWood(p.x, p.z) || p.x > v[0] - 1")
+r("VIL.bridge.village, ...VIL.pond.regs]", "VIL.bridge.village, VIL.bridge.wood, ...VIL.pond.regs]")
+r("...VIL.den_way], offPath", "...VIL.den_way, ...VIL.wood_way], offPath"); r("'yeti', 'yeti', 'yeti', 'yeti'], n: 6}]", "'yeti', 'yeti', 'yeti', 'yeti'], n: 6}, {way: VIL.wood_way, who: ['windup_rat', 'dove', 'yeti', 'yeti'], n: 8}]")
+r("this.path === 5 || this.path === 7 ?", "[5, 7, 8].includes(this.path) ?"); r("by the hideout and in the yetis' hollow they stay where they live, there are no yetis anywhere else", "by the hideout, in the yetis' hollow and in the wood around Lantern Village they stay where they live")
+r("offPath(x, z) < .7 : x > 130 ?", "offPath(x, z) < .7 : inWood(x, z) ? Math.min(...VIL.wood_way.map(q => Math.hypot(q[0] - x, q[1] - z))) < 1.3 : byLanterns(x, z) ? false : x > 130 ?")
+r("&& level && info.chases && d < SEE &&", "&& level && info.chases && d < SEE && !byLanterns(q.x, q.z) &&")
+r("i > 4 ? 4 : i", "i > 4 && i < 8 ? 4 : i")
+r("  if (onSecond(player.root.position)) been[1] = true;", "  if (inWood(x, player.root.position.z)) been[8] = true; else if (been[8] && (x > INDOORS || Math.hypot(x - VIL.wood.at[0], player.root.position.z - VIL.wood.at[1]) < 11 || x > 170 || player.root.position.z > 60 || x < 97)) stockPath(8);      // back at the great lantern, indoors, or gone from the village\n  if (onSecond(player.root.position)) been[1] = true;")
+r("    const lv = VIL.bridge.village; if (p.x <", "    const wd = VIL.bridge.wood; if (p.x < wd[1] && p.x > wd[0] && p.z > wd[2] && p.z < wd[3]) return Math.hypot(p.x - VIL.wood.at[0], p.z - VIL.wood.at[1]) > VIL.wood.edge + 1.5 - give ? 'path' : 'town';      // the wood around Lantern Village, and the village itself\n    const lv = VIL.bridge.village; if (p.x <")
+r("setStageVisible(false, onPass(home) ? 1e6 :", "setStageVisible(false, inWood(home.x, home.z) ? 2e6 : onPass(home) ? 1e6 :")      # a wood at dusk, with a lantern
+# ---- the Paper Lantern (paper_lantern.py), from the wood around Lantern Village: its Drifting Embers hit a whole side, make it dizzy and go on hurting for three rounds (the same as in game_state.gd, toy_body.gd and battle.gd)
+_s.copy(r'C:\BlenderAndAI\assets\models\paper_lantern.glb', V2+r'\paper_lantern.glb')
+r("  yeti: {name:'Plush Yeti',", """  lantern: {name:'Paper Lantern', type:'paper', role:'Spreads embers', special:'embers', hp:22, atk:7, def:3, spd:5, luck:4, charm:5, up:{hp:3.7, atk:1.4, def:.8, spd:.8, luck:.4, charm:.2},      // hangs in the air and has no face; folds = out of action it folds up flat
+    rarity:'Uncommon', cost:{paper:3, wood:1}, xp:6, scale:1.15, cz:0, walk:.4, hitT:.25, top:1.05, hover:.2, pace:.6, folds:true, shout:'Fwoosh!',
+    drum:[['LanternTassel', [-.22,-1,.12], [.28,-1,-.12], 1, .6]]},
+  yeti: {name:'Plush Yeti',""")
+r("  big_hug: {name:'Big Hug',", "  embers: {name:'Drifting Embers', note:'All smolder and get dizzy', power:.3, all:true, sure:true, burn:3, dizzy:.25, rest:4},      // burn = whoever it hits smolders for this many rounds (see SMOLDER)\n  big_hug: {name:'Big Hug',")
+r("{key:'yeti', url: LOCAL", "{key:'lantern', url: LOCAL ? 'paper_lantern.glb' : '/_blob/0'}, {key:'yeti', url: LOCAL")
+r("who: ['windup_rat', 'dove', 'yeti', 'yeti'], n: 8}", "who: ['windup_rat', 'dove', 'lantern', 'yeti', 'yeti'], n: 8}")
+r("const battleState = () => ({late:0,", "const SMOLDER = .04, smolderHit = f => Math.max(1, Math.round(f.stats.hp*SMOLDER));      // share of full health that someone smoldering loses at the end of each round\nconst battleState = () => ({burn:0, late:0,")
+r("['down', 'late', 'open', 'snow']", "['down', 'late', 'open', 'snow', 'burn']")
+r("  if (foeCheck()) return 'win';\n  for (const f of everyone()){ endRound(f);", """  if (foeCheck()) return 'win';
+  const hot = everyone().filter(f => f.burn && f.hp > 0);      // the embers on everyone who smolders do their work
+  if (hot.length){ say('The embers go on smoldering.'); for (const f of hot) land(f, {dmg:smolderHit(f), big:false}, new THREE.Vector3(0, 0, .3)); await wait(.8); await wornOut(hot); if (B.me.hp <= 0) return 'lose'; if (foeCheck()) return 'win'; }
+  for (const f of everyone()){ endRound(f);""")
+r("  for (const q of targets) if (q.hp <= 0 && !q.leader){ say(`${q.mine ? 'Your ' : ''}${q.name} is worn out!`); await wait(.8); }\n", "  await wornOut(targets);\n")
+r("async function shoot(a, t){", "async function wornOut(those){ for (const q of those) if (q.hp <= 0 && !q.leader){ say(`${q.mine ? 'Your ' : ''}${q.name} is worn out!`); await wait(.8); } }      // says which of them are out of action now\nasync function shoot(a, t){")
+r("guard:false, dizzy:0, down:0}); f.body.play(", "guard:false, dizzy:0, down:0, late:0, open:0, burn:0}); f.body.play(")
+r("  let dazed = null;\n", "  const dazed = [];\n"); r("{ q.dizzy = m.dizzy; dazed = q; }", "{ q.dizzy = Math.max(q.dizzy, m.dizzy); q.burn = Math.max(q.burn, m.burn || 0); dazed.push(q); }")
+r("  if (dazed){ await wait(.4); Snd.play('dizzy'); popText(dazed.at.x, dazed.top, dazed.at.z, m.hug ? 'Hugged!' : 'Dizzy!', '#c0b3ff'); fillCard(dazed); }", "  if (dazed.length){ await wait(.4); Snd.play('dizzy'); for (const q of dazed){ popText(q.at.x, q.top, q.at.z, m.burn ? 'Sizzle!' : m.hug ? 'Hugged!' : 'Dizzy!', m.burn ? '#ffb359' : '#c0b3ff'); fillCard(q); } }")
+r("(f.late || f.open) && 'Slowed',", "(f.late || f.open) && 'Slowed', f.burn && 'Smoldering',")
+r("  blow(dt);", "  blow(dt); glimmer();")
+r("function blow(dt){", """let sparks = null; const SPARKS = 16;                          // little embers rise from everyone who smolders
+function glimmer(){
+  const hot = B?.me ? everyone().filter(f => f.burn && f.hp > 0) : []; if (!hot.length){ if (sparks) sparks.visible = false; return; }
+  if (!sparks){ sparks = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARKS*8*3), 3)), new THREE.PointsMaterial({color:0xff8c26, size:.055, map:flakeDot(), alphaTest:.3, fog:false})); sparks.frustumCulled = false; scene.add(sparks); }
+  const a = sparks.geometry.attributes.position; sparks.visible = true; sparks.geometry.setDrawRange(0, hot.length*SPARKS);
+  hot.forEach((f, k) => { for (let i = 0; i < SPARKS; i++){ const u = (clock.value*(.6 + (i % 5)*.07) + i*.37) % 1, w = i*2.4 + .8*u; a.setXYZ(k*SPARKS + i, f.at.x + .27*Math.cos(w), f.at.y + f.top*.15 + u*f.top*.9, f.at.z + .27*Math.sin(w)); } }); a.needsUpdate = true;
+}
+function blow(dt){""")
+r("    if (down){ p.position.y = h + (.14-h)*Math.min(1, this.at/.6); return; }", "    if (down && this.info.folds){ const k = Math.min(1, this.at/.5); p.rotation.set(0, 0, 0); p.position.y = h*(1 - k); p.scale.y = 1 - .76*k*k; return; }      // sinks down and folds up flat\n    if (down){ p.position.y = h + (.14-h)*Math.min(1, this.at/.6); return; }")
+# ---- the Wooden Reindeer (reindeer.py), a rare find in the same wood: its Mending Bells heal one of its own side, who then takes half damage (the same as in game_state.gd and battle.gd)
+_s.copy(r'C:\BlenderAndAI\assets\models\wooden_reindeer.glb', V2+r'\wooden_reindeer.glb')
+r("  yeti: {name:'Plush Yeti',", """  reindeer: {name:'Wooden Reindeer', type:'wood', role:'Kind protector', special:'mending_bells', hp:30, atk:6, def:6, spd:4, luck:3, charm:6, up:{hp:4.6, atk:1.3, def:1.2, spd:.6, luck:.3, charm:.25},      // stands by its friends; legs: those across from each other go together
+    rarity:'Rare', cost:{wood:4, tin:1}, xp:6, scale:1.25, cz:0, walk:.45, hitT:.25, top:1.15, legs:['ReindeerLeg_FL','ReindeerLeg_FR','ReindeerLeg_BR','ReindeerLeg_BL'], pace:.35, shout:'Jingle!',
+    drum:[['ReindeerNeck', [0,1,.1], [0,.95,.42], 1, .25]]},
+  yeti: {name:'Plush Yeti',""")
+r("  big_hug: {name:'Big Hug',", "  mending_bells: {name:'Mending Bells', note:'Heals one, who takes half', mend:.4, first:true, rest:3},      // mend = one of its own side gets back this share of full health, and takes half damage for the rest of the round\n  big_hug: {name:'Big Hug',")
+r("{key:'yeti', url: LOCAL", "{key:'reindeer', url: LOCAL ? 'wooden_reindeer.glb' : '/_blob/0'}, {key:'yeti', url: LOCAL")
+r("'lantern', 'yeti', 'yeti'], n: 8}", "'lantern', 'yeti', 'yeti', 'reindeer'], n: 8}")
+r("canUse = (n, health, most, toy) => ", "canUse = (n, health, most, toy) => BATTLE_MOVES[n] ? health > 0 : ")
+r("function pickMove(f){", "const HURT = .7, mostHurt = side => side.filter(f => f.hp > 0).reduce((a, b) => b.hp/b.stats.hp < a.hp/a.stats.hp ? b : a);      // whoever can mend does so once somebody has less than this share of health left\nfunction pickMove(f, side = []){")
+r("if (!readyIn(f, s) && Math.random() < .5) return s;", "const hurt = BATTLE_MOVES[s].mend && side.length && mostHurt(side); if (!readyIn(f, s) && !(hurt && hurt.hp > HURT*hurt.stats.hp) && Math.random() < .5) return s;")
+r("  for (const f of yours) f.aimed = f === at;\n  return {who, move:pickMove(who), at};", "  const move = pickMove(who, theirs), helps = !!BATTLE_MOVES[move].mend;\n  for (const f of yours) f.aimed = f === at && !helps;\n  return {who, move, at:helps ? mostHurt(theirs) : at};")
+r(": !m.power ? `${who.name} is about to brace itself.`", ": m.mend ? `${who.name} is about to use ${m.name} on ${B.plan.at === who ? 'itself' : B.plan.at.name}.` : !m.power ? `${who.name} is about to brace itself.`")
+r("`Use a ${move} on whom?`", "`Use ${BATTLE_MOVES[move]?.name || 'a ' + move} on whom?`")
+r("which === 'patients' ? 'bag' : 'main';", "which === 'patients' ? (BATTLE_MOVES[move] ? 'moves' : 'bag') : 'main';")
+r("else if (which === 'patients') return [move, team(true)[+act]];", "else if (which === 'patients') return BATTLE_MOVES[move] ? [move, who, team(true)[+act]] : [move, team(true)[+act]];")
+r("const m = BATTLE_MOVES[move], up = standing(B.foes); if (", "const m = BATTLE_MOVES[move], up = standing(B.foes); if (m.mend){ which = 'patients'; continue; } if (")
+r("await strike(a, t, id); else await brace(a);", "await strike(a, t, id); else if (BATTLE_MOVES[id].mend) await nurse(a, t.hp > 0 ? t : a, id); else await brace(a);")
+r("async function brace(a){", """async function nurse(a, t, id){                               // mends one of its own side, and protects it for the rest of the round
+  if (t !== a) face(a, Math.atan2(t.at.x - a.at.x, t.at.z - a.at.z)); Snd.play('whistle'); await perform(a, id); await wait(.3);
+  const n = Math.min(Math.ceil(t.stats.hp*BATTLE_MOVES[id].mend), t.stats.hp - t.hp); t.guard = true;
+  if (n > 0){ a.dealt = true; setHp(t, t.hp + n); popText(t.at.x, t.top, t.at.z, '+' + Math.ceil(n), '#80ff99'); } else popText(t.at.x, t.top, t.at.z, 'Protected!', '#b3f2ff');
+  Snd.play('heal'); a.charged = false; fillCard(t); fillCard(a); await wait(.8); face(a, a.mine ? Math.PI/2 : -Math.PI/2);
+}
+async function brace(a){""")
+r("((walk ? (1-2*i)*.5*Math.sin(this.t*.8) : 0)", "((walk ? (1-2*(i%2))*.5*Math.sin(this.t*.8) : 0)")

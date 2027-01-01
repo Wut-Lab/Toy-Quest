@@ -188,8 +188,9 @@ func _mail(small: Node3D) -> Node3D:
 
 ## The battle screen for this place. The second path looks like the first.
 func arena_for(at: Vector3) -> Node3D:
-	if Map.on_pass(at):
-		return arenas[arenas.find_custom(func(a: Node3D) -> bool: return a.name == &"Arena_pass")]
+	var by_name: StringName = &"Arena_taiga" if Map.in_wood(at.x, at.z) else &"Arena_pass" if Map.on_pass(at) else &""
+	if by_name:
+		return arenas[arenas.find_custom(func(a: Node3D) -> bool: return a.name == by_name)]
 	var x: float = Map.data.end + 1.0 if Map.on_second(at) else at.x
 	var best := arenas[0]
 	for i in arenas.size():
@@ -446,6 +447,8 @@ func _solids() -> void:
 	_box(body, (110 + w[1]) / 2, b.z, (w[1] - 110) / 2, 10, -1.0, 0.0)
 	var v: Array = b.village                     # Lantern Village lies beyond the pass, on level ground; its edge is in "walls"
 	_box(body, (v[0] + v[1]) / 2, (v[2] + v[3]) / 2, (v[1] - v[0]) / 2 + 1, (v[3] - v[2]) / 2 + 1, -1.0, 0.0)
+	var wood: Array = b.wood                     # the wood around it
+	_box(body, (wood[0] + wood[1]) / 2, (wood[2] + wood[3]) / 2, (wood[1] - wood[0]) / 2 + 1, (wood[3] - wood[2]) / 2 + 1, -1.0, 0.0)
 	_mountain_pass(body, tall)
 	for i in b.prof.size() - 1:
 		var p: Array = b.prof[i]

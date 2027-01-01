@@ -34,7 +34,9 @@ SLIDE = (232.0, 51.6)                                      # snow and boulders l
 VGATE = (164.5, 4.15, 90)                                  # the gate in front of Lantern Village, always open. x, z, which way it looks
 VILLAGE = (139.0, 4.0, 21.0)                               # the clearing behind it: its middle and how wide
 VEDGE = 19.2                                               # how far from its middle you can walk
-BROOK = (-21.0, 31.0)                                      # a small stream runs across the way into the village, from this z to that
+BROOK = (-36.0, 46.0)                                      # a small stream runs across the way into the village, from this z to that
+WILDWOOD = (100.0, 155.5, -36.0, 46.0)                         # the sparse wood around the village, where wild toys live, lies in here [x0, x1, z0, z1]
+def wildwood(x, z): a = np.arctan2(z-VILLAGE[1], x-VILLAGE[0]); return np.maximum(np.hypot(x-VILLAGE[0], z-VILLAGE[1])-32.4-1.5*np.sin(3*a+1)-1.0*np.sin(7*a), x-WILDWOOD[1])      # below 0 where you can walk in it (and in the village)
 def brook(z): u = np.asarray(z, float)-4; return 152.0+.9*(1-np.cos(u*.33))*np.where(u > 0, 1, -.8)      # its middle: x at this z
 def brook_w(z): z = np.asarray(z, float); return .85+.10*np.sin(z*.9)+.05*np.sin(z*2.3)      # half as wide as it is
 FOOTBRIDGE = (152.0, 4.0, 2.5, 1.15, .50)                  # the wooden bridge over it: x, z, half its length, half the width you can walk on, how high it arches
@@ -96,9 +98,9 @@ def height(x, z, ice=True):                                 # ice = with the bed
     d = np.minimum(near_way(x, z, STREAM)-1.15, np.hypot(x-POND[0], z-POND[1])-POND[2]); return np.where(x < 214, np.minimum(out, ICE-.35+1.4*np.clip(d+.25, 0, None)), out)
 def climb(x, z): return height(x, z, False)                # what you walk on
 def walls_():                                              # the edge of the ground you can walk on, as short straight lines [x0, z0, x1, z1] with the ground on the right as you see it on a map
-    return _walls(158, 256, -2, 96)+_walls(114, 158, -20, 30)      # the pass, and Lantern Village
+    return _walls(158, 256, -2, 96)+_walls(100, 158, -36, 46)      # the pass, and Lantern Village with its wood
 def _walls(x0_, x1_, z0_, z1_):
-    d = .25; xs, zs = np.arange(x0_, x1_+d/2, d), np.arange(z0_, z1_+d/2, d); X_, Z_ = np.meshgrid(xs, zs); G = np.minimum(ground_(X_, Z_), np.minimum(np.hypot(X_-VILLAGE[0], Z_-VILLAGE[1])-VEDGE, _box(X_, Z_, 152, 164, -4.0, 11.6, 2))); E, at = {}, lambda a, b, p, q: tuple(np.round(np.array(p)+(np.array(q)-np.array(p))*a/(a-b), 4))
+    d = .25; xs, zs = np.arange(x0_, x1_+d/2, d), np.arange(z0_, z1_+d/2, d); X_, Z_ = np.meshgrid(xs, zs); G = np.minimum(ground_(X_, Z_), np.minimum(np.minimum(wildwood(X_, Z_), np.hypot(X_-VILLAGE[0], Z_-VILLAGE[1])-VEDGE), _box(X_, Z_, 152, 164, -4.0, 11.6, 2))); E, at = {}, lambda a, b, p, q: tuple(np.round(np.array(p)+(np.array(q)-np.array(p))*a/(a-b), 4))
     for j in range(len(zs)-1):
         for i in range(len(xs)-1):
             P = [(xs[i], zs[j]), (xs[i+1], zs[j]), (xs[i+1], zs[j+1]), (xs[i], zs[j+1])]; v = [G[j, i], G[j, i+1], G[j+1, i+1], G[j+1, i]]; go = [at(v[k], v[(k+1) % 4], P[k], P[(k+1) % 4]) if (v[k] < 0) != (v[(k+1) % 4] < 0) else None for k in range(4)]
@@ -113,7 +115,7 @@ def _walls(x0_, x1_, z0_, z1_):
             if len(L) < 3: return L
             (ax, az), (bx_, bz) = L[0], L[-1]; q = [float(near_way(x, z, [(ax, az), (bx_, bz)])) if (ax, az) != (bx_, bz) else float(np.hypot(x-ax, z-az)) for x, z in L[1:-1]]; k = int(np.argmax(q))
             return [L[0], L[-1]] if q[k] < .06 else thin(L[:k+2])[:-1]+thin(L[k+1:])
-        L = thin(L); out += [[round(float(v), 2) for v in (*p, *q)] for p, q in zip(L, L[1:]) if max(p[0], q[0]) > 159.7 or max(p[1], q[1]) < 40]
+        L = thin(L); out += [[round(float(v), 2) for v in (*p, *q)] for p, q in zip(L, L[1:]) if max(p[0], q[0]) > 159.7 or max(p[1], q[1]) < 50]
     return out
 GRID = (156, -4, 103, 102)                                   # the ground as the games know it: from this x and z on, so many points each way, a metre apart
 def ground_table():                                        # heights in centimetres, row after row along x. (The bridge bears you: no stream under it)

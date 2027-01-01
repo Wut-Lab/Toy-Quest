@@ -26,6 +26,7 @@ var _shy := 0.0
 var _blade: Node3D                    # the arm with the weapon, held upright until it strikes
 const SmoothLoop := preload("res://smooth_loop.gd")
 var _jam := INF                       # seconds until its works get stuck for a moment; below zero = stuck
+var _glow: OmniLight3D                # the light inside a lantern
 var _wild := 0.0                      # eases from the idle swing to the full one
 
 
@@ -60,6 +61,16 @@ func setup(s: String) -> void:
 		_hugs.append([m.find_child(a, true, false), Quaternion(hangs, Vector3(side * -0.3, 0.1, 1.0).normalized()), Quaternion(hangs, Vector3(side * -0.38, 0.6, 0.75).normalized())])
 	if info.has("blade"):
 		_blade = m.find_child(info.blade, true, false)
+	if info.has("glow"):
+		_glow = OmniLight3D.new()
+		_glow.light_color = info.glow[0]
+		_glow.light_energy = info.glow[1]
+		_glow.omni_range = 2.6
+		_glow.distance_fade_enabled = true
+		_glow.distance_fade_begin = 18.0
+		_glow.distance_fade_length = 6.0
+		pivot.add_child(_glow)
+		_glow.position = Vector3(0, 0.4, 0)
 	if info.has("jams"):
 		_jam = randf_range(1.5, 6.0)
 	for w in info.get("wheels", []):
@@ -120,6 +131,10 @@ func play(what: String) -> void:
 				_tween.parallel().tween_property(l, "rotation:x", -PI / 2, 0.35)
 			_tween.parallel().tween_property(pivot, "position:y", -0.1 * float(Game.SPECIES[species].scale), 0.4).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 			_tween.parallel().tween_property(pivot, "rotation:x", 0.1, 0.4)
+		"Defeat" when Game.SPECIES[species].has("folds"):      # sinks down and folds up flat
+			_tween.tween_property(pivot, "position:y", 0.0, 0.45)
+			_tween.parallel().tween_property(pivot, "scale:y", 0.24, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			_tween.parallel().tween_property(_glow, "light_energy", 0.0, 0.4)
 		"Attack":                         # rear up, then slam down
 			_tween.tween_property(pivot, "rotation:x", -0.35, 0.12)
 			_tween.tween_property(pivot, "rotation:x", 0.12, 0.09)
@@ -154,7 +169,7 @@ func _process(delta: float) -> void:
 		return
 	_t += delta * (11.0 if move == "Walk" else 3.0)
 	for i in _legs.size():
-		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, (1 - 2 * i) * 0.5 * sin(_t * 0.8) if move == "Walk" else 0.0, minf(1.0, delta * 14.0))
+		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, (1 - 2 * (i % 2)) * 0.5 * sin(_t * 0.8) if move == "Walk" else 0.0, minf(1.0, delta * 14.0))
 	for i in _hugs.size():                # the arms swing against the legs
 		var q := Quaternion(Vector3.RIGHT, (2 * i - 1) * 0.35 * sin(_t * 0.8) if move == "Walk" else 0.05 * sin(_t * 0.5))
 		_hugs[i][0].quaternion = q.slerp(_hugs[i][1], _embrace).slerp(_hugs[i][2], _shy)
@@ -172,6 +187,8 @@ func _process(delta: float) -> void:
 		_beat += delta * TAU * (5.0 if _roll > 0.0 else _pace * (1.6 if move == "Walk" else 0.7))
 		for a in _arms:
 			a[0].quaternion = Quaternion.IDENTITY.slerp(a[1], pow(0.5 - 0.5 * cos(_beat), a[2]) * lerpf(a[3], 1.0, _wild))
+	if _glow:                             # it flickers a little, and flares up when it attacks
+		_glow.light_energy = Game.SPECIES[species].glow[1] * (1.0 + 0.12 * sin(_t * 2.3) * sin(_t * 1.1) + 1.4 * _wild)
 	if _hover > 0.0:
 		pivot.position.y = _hover + 0.03 * sin(_t)
 	if move == "Walk":

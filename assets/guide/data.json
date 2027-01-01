@@ -439,6 +439,62 @@
     "charm": 0.15
    }
   },
+  "lantern": {
+   "name": "Paper Lantern",
+   "type": "paper",
+   "role": "Spreads embers",
+   "hp": 22,
+   "atk": 7,
+   "def": 3,
+   "spd": 5,
+   "luck": 4,
+   "charm": 5,
+   "rarity": "Uncommon",
+   "cost": {
+    "paper": 3,
+    "wood": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Fwoosh!",
+   "special": "embers",
+   "up": {
+    "hp": 3.7,
+    "atk": 1.4,
+    "def": 0.8,
+    "spd": 0.8,
+    "luck": 0.4,
+    "charm": 0.2
+   }
+  },
+  "reindeer": {
+   "name": "Wooden Reindeer",
+   "type": "wood",
+   "role": "Kind protector",
+   "hp": 30,
+   "atk": 6,
+   "def": 6,
+   "spd": 4,
+   "luck": 3,
+   "charm": 6,
+   "rarity": "Rare",
+   "cost": {
+    "wood": 4,
+    "tin": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Jingle!",
+   "special": "mending_bells",
+   "up": {
+    "hp": 4.6,
+    "atk": 1.3,
+    "def": 1.2,
+    "spd": 0.6,
+    "luck": 0.3,
+    "charm": 0.25
+   }
+  },
   "yeti": {
    "name": "Plush Yeti",
    "type": "plush",
@@ -606,6 +662,23 @@
    "dizzy": 1.0,
    "hug": true,
    "rest": 3
+  },
+  "mending_bells": {
+   "name": "Mending Bells",
+   "note": "Heals one, who takes half",
+   "mend": 0.4,
+   "first": true,
+   "rest": 3
+  },
+  "embers": {
+   "name": "Drifting Embers",
+   "note": "All smolder and get dizzy",
+   "power": 0.3,
+   "all": true,
+   "sure": true,
+   "burn": 3,
+   "dizzy": 0.25,
+   "rest": 4
   },
   "delivery": {
    "name": "Special Delivery",
@@ -916,6 +989,14 @@
    "yeti",
    "yeti",
    "yeti"
+  ],
+  [
+   "windup_rat",
+   "dove",
+   "lantern",
+   "yeti",
+   "yeti",
+   "reindeer"
   ]
  ],
  "levels": [
@@ -950,6 +1031,10 @@
   [
    7.0,
    9.0
+  ],
+  [
+   8.0,
+   10.0
   ]
  ],
  "tickets": {
