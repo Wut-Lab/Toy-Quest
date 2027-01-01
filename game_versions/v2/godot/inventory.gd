@@ -253,6 +253,10 @@ func _refresh() -> void:
 		who_is.add_child(_label("Keepsake:  %s" % (Game.worn if Game.worn else "None"), 16))
 		if Game.mail:
 			who_is.add_child(_label("Letter for:  %s" % Game.mail, 16))
+		if Game.seed_left > 0.0:
+			who_is.add_child(_label("Birdseed:  %d min left" % ceili(Game.seed_left / 60.0), 16))
+		if Game.spray_left > 0.0:
+			who_is.add_child(_label("Pepper Spray:  %d min left" % ceili(Game.spray_left / 60.0), 16))
 	for i in SECTIONS.size():
 		var b := _button(SECTIONS[i], 14)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -336,7 +340,7 @@ func _consumables() -> void:
 			if Game.consumables.get(n, 0) > 0 and Game.CONSUMABLES[n].has("storm"):
 				_strip(n + "   x%d" % Game.consumables[n], Game.CONSUMABLES[n].note, Kit.item(n)).add_child(_label("In battle", 15))
 			elif Game.consumables.get(n, 0) > 0:
-				_row(n, Game.CONSUMABLES[n].note, "Use", _pick.bind(n), "   x%d" % Game.consumables[n])
+				_row(n, Game.CONSUMABLES[n].note, "Use", (_scatter if Game.for_the_road(n) else _pick).bind(n), "   x%d" % Game.consumables[n])
 		return
 	var head := HBoxContainer.new()
 	var ask := _label("Use a %s on whom?   (you have %d)" % [using, Game.consumables[using]], 17)
@@ -349,6 +353,16 @@ func _consumables() -> void:
 	_patient("You", player.display_name.to_lower().replace(" ", ""), Game.hp, Game.my_stats().hp, {})
 	for t in Game.party_toys():
 		_patient(Game.SPECIES[t.species].name, t.species, t.hp, Game.toy_stats(t).hp, t)
+
+
+func _scatter(n: String) -> void:
+	Sound.play("item")
+	Game.scatter(n)
+	if Game.CONSUMABLES[n].has("spray"):
+		show_toast("Achoo! For %d minutes, wild toys walk away from you." % ceili(Game.spray_left / 60.0), 5.0)
+		return
+	get_node("../Battle").refill()
+	show_toast("You scatter the birdseed. For %d minutes, rare toys are more likely on every road!" % ceili(Game.seed_left / 60.0), 5.0)
 
 
 func _pick(n: String) -> void:

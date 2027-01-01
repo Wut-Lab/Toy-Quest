@@ -104,6 +104,8 @@ func _process(_delta: float) -> void:
 			if flat < best and absf(d.y) < 0.6:
 				best = flat
 				nearby = m
+		if get_node("../Shop").at_market(player.global_position):      # at Barley's counter you shop, unless you have a letter for him
+			nearby = get_node("../Village/" + Game.mail) if Game.mail == get_node("../Shop").Map.data.market.keeper else null
 		if get_node("../Doors").busy or get_node("../Doors").nearer(best):
 			nearby = null                 # a door closer by wins
 		elif get_node("../Benches").nearer(best):

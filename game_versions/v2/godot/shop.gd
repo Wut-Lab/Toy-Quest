@@ -1,7 +1,7 @@
 extends CanvasLayer
 ## The market stall. Three random things from its stock lie on the counter, just for show: they change
 ## whenever you come back from the path or from indoors. Next to it the action key (E) opens the shop,
-## with a tab for each kind of goods. The counter in the keepsake shop in Minute City works the same way (_keepsakes). To add a tab: add it to TABS and give it rows in _refresh().
+## with a tab for each kind of goods. The counter in the keepsake shop in Minute City works the same way (_keepsakes), and so does Barley's at the market (_market). To add a tab: add it to TABS and give it rows in _refresh().
 
 const Kit := preload("res://ui_kit.gd")
 const Map := preload("res://village/village_map.gd")
@@ -19,6 +19,7 @@ const TABS := ["Weapons", "Supplies"]
 
 var player: Node3D
 var in_keepsakes := false                     # he is at the counter of the keepsake shop, not at the village's stall
+var in_market := false                # the same for the market in Minute City
 var near := false                     # E opens the shop
 var panel: PanelContainer
 var list: VBoxContainer
@@ -28,7 +29,7 @@ var tab := 0
 var shown: Array[String] = ["", "", ""]       # an item's name, "orb" or nothing
 var _orbs: Array[Node3D] = [null, null, null]
 var _was_far := false
-var _greeted := false                 # Gregg says hello once a visit
+var _greeted := false                 # the shopkeeper says hello once a visit
 
 
 func _ready() -> void:
@@ -51,6 +52,9 @@ func _ready() -> void:
 	card.hide()
 	add_child(card)
 	Game.changed.connect(_refresh)
+	Game.changed.connect(_lay_out)
+	Game.used_up.connect(func(text: String) -> void: get_node("../Inventory").show_toast(text, 3.0))
+	_lay_out.call_deferred()
 	get_parent().switched.connect(func(p: Node3D) -> void: player = p)
 	restock.call_deferred(true)
 
@@ -106,13 +110,32 @@ func restock(anew: bool) -> void:
 
 # ---------- opening it ----------
 
-## The keepsake shop's keeper. He stands behind the counter, where nobody can come close enough to talk to him with E.
-func _gregg(text: String) -> void:
-	get_node("../Talk").say(_gregg_node(), "Gregg: " + text, 3.5)
+## Whoever stands behind this counter: Gregg, or Barley at the market.
+func _says(text: String, time := 3.5) -> void:
+	get_node("../Talk").say(_keeper(), "%s: %s" % [_keeper().name, text], time)
 
 
-func _gregg_node() -> Node3D:
-	return get_node("../Village/Gregg")
+func _keeper() -> Node3D:
+	return get_node("../Village/" + (Map.data.market.keeper if in_market else "Gregg"))
+
+
+## Is this at Barley's counter in the market? (See talk.gd.)
+func at_market(at: Vector3) -> bool:
+	return _from(Map.data.market, at) < REACH
+
+
+## How far it is to the edge of a counter.
+func _from(c: Dictionary, p: Vector3) -> float:
+	return Vector2(maxf(absf(p.x - c.x) - c.hx, 0.0), maxf(absf(p.z - c.z) - c.hz, 0.0)).length()
+
+
+## On Barley's counter lies today's bundle, until you have bought it.
+func _lay_out() -> void:
+	var room: Node3D = get_node("../Doors").room_of("Market")
+	var b: Dictionary = Game.bundle()
+	for m: String in Game.MATERIALS:
+		room.find_child("Bundle" + Game.MATERIALS[m].name, true, false).visible = m == b.material and Game.bundle_day != Game.today()
+
 
 func _process(_delta: float) -> void:
 	if player == null:
@@ -122,22 +145,28 @@ func _process(_delta: float) -> void:
 	if far and not _was_far:
 		restock(true)
 	_was_far = far
-	var other: Dictionary = Map.data.stall2
-	in_keepsakes = absf(p.x - other.x) < absf(p.x - STALL.x)
-	var mid := Vector3(other.x, other.top, other.z) if in_keepsakes else STALL
-	var half := Vector2(other.hx, other.hz) if in_keepsakes else HALF
-	var d := Vector2(maxf(absf(p.x - mid.x) - half.x, 0.0), maxf(absf(p.z - mid.z) - half.y, 0.0)).length()
+	var counter := {"x": STALL.x, "z": STALL.z, "hx": HALF.x, "hz": HALF.y, "top": STALL.y}
+	for c: Dictionary in [Map.data.stall2, Map.data.market]:
+		if absf(p.x - c.x) < absf(p.x - counter.x):
+			counter = c
+	in_keepsakes = counter == Map.data.stall2
+	in_market = counter == Map.data.market
+	var d := _from(counter, p)
 	near = d < REACH and get_node("../Talk").nearby == null and not get_node("../Doors").busy
-	if in_keepsakes and near and not _greeted:
+	if (in_keepsakes or in_market) and near and not _greeted:
 		_greeted = true
-		_gregg("Welcome, welcome! Every keepsake on this counter has a story. Have a look!")
+		if in_market:
+			_lay_out()                    # it may be another day by now
+			_says(Map.data.market.hello, 5.0)
+		else:
+			_says("Welcome, welcome! Every keepsake on this counter has a story. Have a look!")
 	elif d > 20.0:
 		_greeted = false
 	if panel.visible and d > REACH:
 		toggle()                          # he walked away
 	var cam := get_viewport().get_camera_3d()
-	var at := mid + Vector3(0, 1.0, 0)
-	card.visible = near and not panel.visible and not (in_keepsakes and _gregg_node().talk_left > 0.0) and cam != null and not cam.is_position_behind(at)
+	var at := Vector3(counter.x, counter.top + 1.0, counter.z)
+	card.visible = near and not panel.visible and not ((in_keepsakes or in_market) and _keeper().talk_left > 0.0) and cam != null and not cam.is_position_behind(at)
 	if card.visible:
 		card.reset_size()
 		card.position = (cam.unproject_position(at) - Vector2(card.size.x * 0.5, card.size.y)) \
@@ -176,7 +205,7 @@ func _refresh() -> void:
 		list.remove_child(c)
 		c.queue_free()
 	var head := HBoxContainer.new()
-	var title := Kit.label("Keepsake Shop" if in_keepsakes else "Market Stall", 24)
+	var title := Kit.label("Keepsake Shop" if in_keepsakes else Map.data.market.title if in_market else "Market Stall", 24)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	head.add_child(Kit.label("Your gold: %d    " % Game.gold, 18))
@@ -189,6 +218,9 @@ func _refresh() -> void:
 	shelf.add_theme_constant_override("separation", 10)
 	if in_keepsakes:
 		_keepsakes()
+		return
+	if in_market:
+		_market()
 		return
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
@@ -216,15 +248,36 @@ func _refresh() -> void:
 			_offer("XP Orb", note, Game.ORB_PRICE, buy_orb)
 		else:
 			_row("XP Orb", note, "Sold out", false, buy_orb)
-		for n: String in Game.CONSUMABLES.keys().filter(func(k: String) -> bool: return Game.CONSUMABLES[k].has("price")):
-			var c: Dictionary = Game.CONSUMABLES[n]
-			var got: int = Game.consumables.get(n, 0)
-			var text := "%s\nYou have %d" % [c.note, got]
-			if got < Game.HOLD:
-				_offer(n, text, c.price, buy_consumable.bind(n))
-			else:
-				_row(n, text, "Bag is full", false, buy_consumable.bind(n))
+		for n: String in Game.CONSUMABLES.keys().filter(func(k: String) -> bool: return Game.CONSUMABLES[k].has("price") and not Game.CONSUMABLES[k].has("shop")):
+			_consumable(n)
 	list.add_child(Kit.label("Beat opponents on the path to earn more gold.", 15))
+	panel.reset_size()
+
+
+## Something to use up, and how many of it you have.
+func _consumable(n: String) -> void:
+	var got: int = Game.consumables.get(n, 0)
+	var text := "%s\nYou have %d" % [Game.CONSUMABLES[n].note, got]
+	if got < Game.HOLD:
+		_offer(n, text, Game.CONSUMABLES[n].price, buy_consumable.bind(n))
+	else:
+		_row(n, text, "Bag is full", false, buy_consumable.bind(n))
+
+
+## The market in Minute City: birdseed, a crate that is opened on the spot, and today's bundle.
+func _market() -> void:
+	list.add_child(shelf)
+	for n: String in Game.CONSUMABLES.keys().filter(func(k: String) -> bool: return Game.CONSUMABLES[k].get("shop", "") == "market"):
+		_consumable(n)
+	_offer("Mystery Crate", "%d to %d pieces of mixed scrap, or %d if you are lucky" % [Game.CRATE.pieces[0], Game.CRATE.pieces[1], Game.CRATE.jackpot], Game.CRATE.price, buy_crate)
+	var b: Dictionary = Game.bundle()
+	var m: String = Game.MATERIALS[b.material].name
+	var note := "%d pieces of %s\nToday only" % [b.n, m.to_lower()]
+	if Game.bundle_day == Game.today():
+		_row(m + " Bundle", note, "Sold out", false, buy_bundle)
+	else:
+		_offer(m + " Bundle", note, b.price, buy_bundle)
+	list.add_child(Kit.label(Map.data.market.foot, 15))
 	panel.reset_size()
 
 
@@ -293,12 +346,30 @@ func buy_keepsake(n: String) -> void:
 	if Game.buy_keepsake(n):              # this also saves
 		Sound.play("buy")
 		get_node("../Inventory").show_toast("%s added to your bag" % n)
-		_gregg("Good choice! It suits you.")
+		_says("Good choice! It suits you.")
 
 
 func buy_consumable(n: String) -> void:
 	if Game.buy_consumable(n):            # this also saves, and shows the shop anew
 		Sound.play("buy")
+		if in_market:
+			_says(Map.data.market[n])
+
+
+func buy_crate() -> void:
+	var got: Dictionary = Game.buy_crate()
+	if got:
+		Sound.play("item")
+		get_node("../Inventory").show_toast(("Lucky! " if got.values().reduce(func(a, b): return a + b) >= Game.CRATE.jackpot else "") + "In the crate: %s." % Game.scrap_text(got), 5.0)
+		_says(Map.data.market["Mystery Crate"])
+
+
+func buy_bundle() -> void:
+	var b: Dictionary = Game.bundle()
+	if Game.buy_bundle():
+		Sound.play("buy")
+		get_node("../Inventory").show_toast("You got %s." % Game.scrap_text({b.material: b.n}), 3.0)
+		_says(Map.data.market.Bundle)
 
 
 func buy_orb() -> void:

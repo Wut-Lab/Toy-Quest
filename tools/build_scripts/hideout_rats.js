@@ -1,5 +1,5 @@
 // ---- The rat soldiers' hideout (same as hideout.gd; people, places and words are in hideout_plan.py). Two stand in front of the cabin: one fights, the other opens up and runs. Inside, two sit at
-// ---- their desks and lose a page of the plans each; with both pages the boss's door opens: first his guard, then Captain Rind with the last page. The parts lie in the corner of his room, and at the
+// ---- their desks and lose a page of the plans each; with both pages the boss's door opens: first his guard, then Lieutenant Rind with the last page. The parts lie in the corner of his room, and at the
 // ---- workbench outside pages and parts become the Mini-Zeppelin (zeppelin.js). Howard comes up, shows you how to fly with it, and leaves. How far you are is in G_.heard (HUT.ids); who is beaten stays beaten.
 const HUT = VIL.hideout, HUT_MATE = HUT.rats.length, HUT_DESKS = {HutClocks: 'clocks', HutRocks: 'rocks', HutBoss: 'boss'}, hutDid = k => G_.heard.includes(HUT.ids[k]), hutBuilt = () => G_.upgrades.includes(HUT.upgrade);
 const hutNote = k => { if (!hutDid(k)) G_.heard.push(HUT.ids[k]); saveGame(); }, hutPlan = i => HUT.rats[i] || HUT.mate, hutOver = i => i === HUT_MATE ? hutDid('door') : hutDid(HUT.rats[i].key);

@@ -75,6 +75,13 @@ func load_path() -> void:
 		_stock(i)
 
 
+## Birdseed: new toys on every road at once, but not on the one you are on, where you would see them change.
+func refill() -> void:
+	for i in WILD_TOYS.size():
+		if not _been[4 if i > 4 else i]:
+			_stock(i)
+
+
 func _stock(path: int) -> void:
 	_been[path] = false
 	for w in get_tree().get_nodes_in_group(&"wild"):
@@ -172,6 +179,8 @@ func start(wild: Node3D, first_hit: bool) -> void:
 	var foe_name: String = foes[-1].name
 	if _friendly():
 		message.text = "%s wants a friendly battle, with %d toys!" % [foe_name, foes.size() - 1]
+	elif Game.SPECIES[foe.species].has("title"):
+		message.text = "%s attacks, with %d toys!" % [Game.SPECIES[foe.species].title, foes.size() - 1]
 	elif not Game.SPECIES[foe.species].chases:
 		message.text = "A wild %s wants to play!" % foe_name
 	elif foes.size() > 1:
@@ -1022,7 +1031,7 @@ func _menu(which: String, who := {}, using := "") -> void:
 		for b in buttons:
 			b.disabled = true
 		return
-	grid.columns = _standing(foes).size() + 1 if which == "targets" else my_toys.size() + 2 if which == "patients" else Game.CONSUMABLES.size() + 1 if which == "bag" else 4
+	grid.columns = _standing(foes).size() + 1 if which == "targets" else my_toys.size() + 2 if which == "patients" else Game.battle_goods().size() + 1 if which == "bag" else 4
 	for i in buttons.size():
 		buttons[i].visible = i < grid.columns
 	for b in buttons:
@@ -1053,7 +1062,7 @@ func _menu(which: String, who := {}, using := "") -> void:
 		return
 	if which == "bag":
 		var i := 0
-		for n: String in Game.CONSUMABLES:
+		for n: String in Game.battle_goods():
 			var got: int = Game.consumables.get(n, 0)
 			_button(i, "%d  %s x%d\n%s" % [i + 1, n, got, Game.CONSUMABLES[n].note], n, got > 0 and not (Game.CONSUMABLES[n].has("storm") and _snowing()), Kit.GREEN)
 			i += 1
@@ -1068,7 +1077,7 @@ func _menu(which: String, who := {}, using := "") -> void:
 	var fit := my_toys.any(func(f): return f.hp > 0.0 and f.down == 0)
 	_button(0, "1  Fight", "fight", true, Kit.RED)
 	_button(1, "2  Toys" if not my_toys.is_empty() else "2  No toys yet", "toys", fit, Kit.BLUE)
-	var full: bool = Game.consumables.values().any(func(n): return n > 0)
+	var full: bool = Game.battle_goods().any(func(n): return Game.consumables.get(n, 0) > 0)
 	_button(2, "3  Bag" if full else "3  Bag (empty)", "bag", full, Kit.GREEN)
 	_button(3, "4  Run" if _friendly() else "4  Run  %d%%" % mini(roundi(_run_chance() * 100.0), 100), "run", true, Kit.ORANGE)
 

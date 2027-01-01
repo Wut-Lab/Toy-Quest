@@ -30,7 +30,7 @@ func data() -> void:
 		for q in Game.SPECIES[k]:
 			if q in ["name", "type", "role", "hp", "atk", "def", "spd", "luck", "charm", "special", "up", "rarity", "cost", "drops", "chases", "xp", "gold", "shout"]: sp[k][q] = Game.SPECIES[k][q]
 	var pay := [Game.gold_for("rat", 1, 0), Game.gold_for("rat", 2, 0), Game.gold_for("rat", 1, 1)]
-	var d := {"species": sp, "milestones": Game.MILESTONES, "moves": Game.MOVES, "weapons": Game.WEAPONS, "keepsakes": Game.KEEPSAKES, "upgrades": Game.UPGRADES, "consumables": Game.CONSUMABLES, "materials": mats, "owner": {"name": Game.OWNER.name, "color": "#" + Game.OWNER.color.to_html(false)}, "beats": Game.BEATS, "team": Game.TEAM,
+	var d := {"species": sp, "milestones": Game.MILESTONES, "moves": Game.MOVES, "weapons": Game.WEAPONS, "keepsakes": Game.KEEPSAKES, "upgrades": Game.UPGRADES, "consumables": Game.CONSUMABLES, "crate": Game.CRATE, "bundle": Game.BUNDLE, "materials": mats, "owner": {"name": Game.OWNER.name, "color": "#" + Game.OWNER.color.to_html(false)}, "beats": Game.BEATS, "team": Game.TEAM,
 		"stats": Game.STAT_NAMES, "strong": Game.STRONG, "paths": Game.PATHS, "levels": M.levels, "tickets": Game.TICKETS, "orb": Game.ORB_PRICE, "orbs": M.orbs.size(), "orb_xp": r.get_node("Shop").ORB_XP, "pay": pay, "trade": Game.TRADE, "sheet": Game.SHEET_CHANCE, "second_scrap": Game.SECOND_SCRAP, "start": Game.START_LEVELS, "party": Game.PARTY_MAX, "npcs": M.npcs, "orders": M.orders}
 	var f := FileAccess.open("res://out/data.json", FileAccess.WRITE); f.store_string(JSON.stringify(d, " ", false))
 
@@ -61,12 +61,14 @@ func things() -> void:
 	var glb := GLTFDocument.new(); var glb_state := GLTFState.new(); glb.append_from_file("C:/BlenderAndAI/assets/models/patch_kit.glb", glb_state); await snap("item_patch_kit", glb.generate_scene(glb_state), 0.45)      # (the games only need its picture)
 	glb = GLTFDocument.new(); glb_state = GLTFState.new(); glb.append_from_file("C:/BlenderAndAI/assets/models/spare_spring.glb", glb_state); await snap("item_spare_spring", glb.generate_scene(glb_state), 0.45)
 	glb = GLTFDocument.new(); glb_state = GLTFState.new(); glb.append_from_file("C:/BlenderAndAI/assets/models/snow_globe.glb", glb_state); await snap("item_snow_globe", glb.generate_scene(glb_state), 0.3)
+	var stall := part(load("res://market_inside.glb").instantiate(), "Birdseed"); await snap("item_birdseed", stall, 0.3)
+	for k in ["PepperSpray", "MysteryCrate", "BundlePlush", "BundleGlass", "BundleTin", "BundleWood", "BundlePaper"]: await snap("item_" + {"MysteryCrate": "mystery_crate", "PepperSpray": "pepper_spray"}.get(k, k.trim_prefix("Bundle").to_lower() + "_bundle"), part(load("res://market_inside.glb").instantiate(), k), 0.35)
 	var orb = load("res://xp_orb.tscn").instantiate(); await snap("item_xp_orb", orb, 0.0)
 	# the rat soldiers' hideout (village/hideout.gd)
 	await snap("item_mini-zeppelin", load("res://mini_zeppelin.glb").instantiate(), -0.95)
 	var page := part(load("res://hutclocks_inside.glb").instantiate(), "HutPage"); page.transform = Transform3D(Basis(Vector3.RIGHT, 1.25), Vector3.ZERO); await snap("item_airship_page", page, 0.25)
 	await snap("item_airship_parts", part(load("res://hutboss_inside.glb").instantiate(), "HutParts"), 0.35)
-	await snap("face_captain_rind", idle("rat_captain.glb"), 0.3, 0.0, Rect2i(190, 30, 620, 620)); await snap("face_ticker", idle("rat_soldier.glb"), 0.3, 0.0, Rect2i(230, 40, 560, 560))
+	await snap("face_lieutenant_rind", idle("rat_captain.glb"), 0.3, 0.0, Rect2i(190, 30, 620, 620)); await snap("face_ticker", idle("rat_soldier.glb"), 0.3, 0.0, Rect2i(230, 40, 560, 560))
 	# faces for the talks (icons.gd makes the small pictures out of these)
 	await snap("face_howard", idle("nutcracker_mini_guide.glb"), 0.3, 0.0, Rect2i(195, 225, 510, 510)); await snap("face_marbles", idle("friend.glb"), 0.3, 0.0, Rect2i(230, 40, 560, 560))
 

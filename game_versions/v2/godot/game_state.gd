@@ -4,6 +4,7 @@ extends Node
 ## To add a creature: add an entry to SPECIES (and its .glb). To tune the game: edit the numbers here.
 
 signal changed                        ## level, XP, health or toys changed
+signal used_up(text: String)          ## the birdseed or the pepper spray has worked for as long as it does
 signal levelled_up(level: int)
 
 const FILES := 3                       ## save files: save.json, save_2.json and save_3.json
@@ -23,7 +24,7 @@ const SPECIES := {
 		"scene": "res://rat_soldier.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.4, "hit_t": 0.58,
 		"special": "thrust", "up": {"hp": 3, "atk": 1.4, "def": 0.8, "spd": 1, "luck": 0.3, "charm": 0.1}},
 	# the rat soldiers' boss, in their hideout (village/hideout.gd)
-	"rat_captain": {"name": "Captain Rind", "type": "owner", "role": "Captain", "hp": 24, "atk": 7, "def": 4, "spd": 6, "luck": 4, "charm": 5, "chases": false, "xp": 12, "gold": 26,
+	"rat_captain": {"name": "Lieutenant Rind", "title": "Rat Lieutenant Rind", "type": "owner", "role": "Rat Lieutenant", "hp": 24, "atk": 7, "def": 4, "spd": 6, "luck": 4, "charm": 5, "chases": false, "xp": 12, "gold": 26,
 		"scene": "res://rat_captain.glb", "scale": 1.18, "center_z": 0.0, "walk": 0.4, "hit_t": 0.58, "top": 1.4,
 		"special": "thrust", "up": {"hp": 3.2, "atk": 1.4, "def": 0.9, "spd": 1, "luck": 0.3, "charm": 0.2}},
 	# a denizen who battles for fun ("friendly", see village/friends.gd): pays gold only the first time. "shot_fx" = the sound of the throw
@@ -182,12 +183,20 @@ const UPGRADES := {
 ##   mend = share of full health it gives back to one of your side (no help for a toy that is out of action)
 ##   wake = only for a toy that is out of action: gets it up again, with this share of its full health
 ##   storm = shaken in battle: for so many rounds a blizzard makes the other side miss (see BLIZZARD)
+##   seed = only from the Bag: for so many seconds rare toys are more likely on all roads (see roll_wild)
+##   spray = only from the Bag: for so many seconds wild toys walk away from you (see wild_toy.gd)
+##   shop = who sells it, if it is not the market stall: "market" = Barley, in Minute City
 ##   from = where to find it, if not at the stall (for the Game Guide)
 const CONSUMABLES := {
 	"Patch Kit": {"price": 8, "mend": 0.25, "note": "restores 25% of one fighter's Health"},
 	"Spare Spring": {"wake": 0.25, "note": "gets a knocked-out toy up with 25% Health", "from": "Treasure chests: two in the dark forest, one on the Mountain Pass"},
 	"Snow Globe": {"storm": 3, "note": "foes miss 70% for 3 rounds", "from": "A chest hidden where the yetis live, and now and then the great clock's chest"},
+	"Pepper Spray": {"price": 10, "shop": "market", "spray": 120, "note": "wild toys walk away from you for 2 minutes", "from": "The Market in Minute City"},
+	"Birdseed": {"price": 12, "shop": "market", "seed": 600, "note": "rare toys show up more often for 10 minutes", "from": "The Market in Minute City"},
 }
+## The other two things Barley sells. They go straight to your scrap: a crate full of who knows what, and a bundle of one material, another one every day.
+const CRATE := {"price": 10, "pieces": [4, 7], "lucky": 0.1, "jackpot": 12}      # lucky = the chance that it holds as much as jackpot says
+const BUNDLE := {"pieces": [8, 12], "each": 1.5}      # each = gold for one piece
 const BLIZZARD := 0.7                 ## the chance that an attack misses in the blizzard of a Snow Globe
 const HOLD := 9                       ## the most you can carry of each
 
@@ -242,6 +251,9 @@ var mail := ""                        ## who the letter is for that you carry on
 var follow := ""                      ## the quest whose next step stays on screen, "" = none (see quests.gd)
 var errand := 0                       ## how far Tin's errand is (see village/errand.gd)
 var pass_rat := 0                     ## how often the rat soldier on the mountain road has been beaten: 0 to 2 (see village/pass_rat.gd)
+var bundle_day := 0                   ## the day you last bought the market's bundle
+var spray_left := 0.0                 ## the same for the pepper spray
+var seed_left := 0.0                  ## for how many more seconds the birdseed works
 var wound_day := 0                    ## the day you last wound up the great clock, which fills its chest again (see chests.gd)
 var mail_day := 0                     ## the day you got the last one (see today)
 var worn := ""                         # the one the nutcrackers wear
@@ -309,6 +321,14 @@ func _process(passed: float) -> void:
 		return
 	var delta := _regen
 	_regen = 0.0
+	if seed_left > 0.0:
+		seed_left = maxf(0.0, seed_left - delta)
+		if seed_left == 0.0:
+			used_up.emit("The birdseed is all gone.")
+	if spray_left > 0.0:
+		spray_left = maxf(0.0, spray_left - delta)
+		if spray_left == 0.0:
+			used_up.emit("The pepper has blown away.")
 	var most: float = my_stats().hp
 	hp = minf(hp + most * REGEN * delta, most)
 	for t in toys:                        # toys only get better in battle or from the bag
@@ -476,9 +496,64 @@ func buy_consumable(n: String) -> bool:
 	return true
 
 
+## What you can use in battle.
+func battle_goods() -> Array:
+	return CONSUMABLES.keys().filter(func(n: String) -> bool: return not for_the_road(n))
+
+
+## Birdseed and Pepper Spray: they work for a while, out on the roads.
+func for_the_road(n: String) -> bool:
+	return CONSUMABLES[n].has("seed") or CONSUMABLES[n].has("spray")
+
+
+## Twice as much lasts twice as long. (For birdseed, battle.gd fills the roads anew.)
+func scatter(n: String) -> void:
+	consumables[n] -= 1
+	seed_left += CONSUMABLES[n].get("seed", 0)
+	spray_left += CONSUMABLES[n].get("spray", 0)
+	save_game()
+	changed.emit()
+
+
+## Opens a Mystery Crate: {material: n}, or nothing if you can't pay for it.
+func buy_crate() -> Dictionary:
+	var got := {}
+	if not pay(CRATE.price):
+		return got
+	for i in int(CRATE.jackpot) if randf() < CRATE.lucky else randi_range(CRATE.pieces[0], CRATE.pieces[1]):
+		var m: String = MATERIALS.keys().pick_random()
+		got[m] = got.get(m, 0) + 1
+	_add_scrap(got)
+	save_game()
+	changed.emit()
+	return got
+
+
+## Today's bundle at the market: {material, n, price}. The date decides, well shaken, so that it is the same wherever you play.
+func bundle() -> Dictionary:
+	var draw := func(mix: int, of: int) -> int:
+		var x: int = (today() + mix) & 0xFFFFFFFF
+		for i in 2:
+			x = ((x ^ (x >> 16)) * 0x45d9f3b) & 0xFFFFFFFF
+		return (x ^ (x >> 16)) % of
+	var n: int = BUNDLE.pieces[0] + draw.call(70000, BUNDLE.pieces[1] - BUNDLE.pieces[0] + 1)
+	return {"material": MATERIALS.keys()[draw.call(0, MATERIALS.size())], "n": n, "price": roundi(n * BUNDLE.each)}
+
+
+func buy_bundle() -> bool:
+	var b := bundle()
+	if bundle_day == today() or not pay(b.price):
+		return false
+	bundle_day = today()
+	_add_scrap({b.material: b.n})
+	save_game()
+	changed.emit()
+	return true
+
+
 ## Would this do somebody any good? For most things: hurt, but not out of action.
 func can_use(n: String, health: float, most: float, toy: bool) -> bool:
-	if CONSUMABLES[n].has("storm"):
+	if CONSUMABLES[n].has("storm") or for_the_road(n):
 		return false                         # not for anybody: for the battle
 	if CONSUMABLES[n].has("wake"):
 		return toy and health < 1.0
@@ -528,7 +603,7 @@ func draw_prize() -> Dictionary:
 		var fresh := PRIZE_SHEETS.filter(func(s): return sheets.get(s, 0) == 0 and not toys.any(func(t): return t.species == s))
 		return {"sheet": (fresh if fresh else PRIZE_SHEETS).pick_random()}
 	if luck < PRIZE_RARE + PRIZE_UNCOMMON:
-		var fits := CONSUMABLES.keys().filter(func(n): return consumables.get(n, 0) < HOLD)
+		var fits := battle_goods().filter(func(n): return consumables.get(n, 0) < HOLD)
 		if fits:                              # no room for either: something common instead
 			return {"item": fits.pick_random()}
 	if randf() < 0.5:
@@ -884,13 +959,15 @@ func toggle_party(i: int) -> void:
 
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
+const SEED_TICKETS := 4               ## a rare toy has this many instead while birdseed lies about
 ## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest, the Mountain Pass, and its last stretch, up to the rat soldiers' hideout; the road north from there, and the yetis' hollow beside it.
 const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["goose", "goose", "bear", "bear", "golem"], ["goose", "bear", "yeti", "yeti"], ["goose", "goose", "bear", "bear", "golem"], ["bear", "yeti", "yeti", "yeti", "yeti"]]      # named twice = twice the tickets: one toy in thirteen on the pass is a Block Golem
 
 func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []
 	for s: String in PATHS[path]:
-		for i in TICKETS.get(SPECIES[s].get("rarity", ""), 0):
+		var kind: String = SPECIES[s].get("rarity", "")
+		for i in SEED_TICKETS if kind == "Rare" and seed_left > 0.0 else TICKETS.get(kind, 0):
 			draw.append(s)
 	return draw.pick_random()
 
@@ -934,7 +1011,7 @@ func add_toy(species: String, lv: int) -> void:
 func save_game() -> void:
 	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", []), "hp": t.hp})
 	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "errand": errand, "pass_rat": pass_rat, "mail": mail, "mail_day": mail_day, "follow": follow, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "bundle_day": bundle_day, "seed": seed_left, "spray": spray_left, "errand": errand, "pass_rat": pass_rat, "mail": mail, "mail_day": mail_day, "follow": follow, "orders": orders, "soldiers": soldiers, "pals": pals, "where": where})
 	if text == _written:
 		return
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
@@ -957,6 +1034,9 @@ func load_game() -> void:
 	mail_day = 0
 	follow = ""
 	wound_day = 0
+	bundle_day = 0
+	seed_left = 0.0
+	spray_left = 0.0
 	errand = 0
 	pass_rat = 0
 	heard.clear()
@@ -999,6 +1079,9 @@ func load_game() -> void:
 			follow = str(d.get("follow", ""))
 			mail_day = int(d.get("mail_day", 0))
 			wound_day = int(d.get("wound_day", 0))
+			bundle_day = int(d.get("bundle_day", 0))
+			seed_left = clampf(float(d.get("seed", 0.0)), 0.0, 5400.0)
+			spray_left = clampf(float(d.get("spray", 0.0)), 0.0, 5400.0)
 			errand = int(d.get("errand", 0))
 			pass_rat = clampi(int(d.get("pass_rat", maxi(0, errand - 1))), 0, 2)      # (older saves: he was not there yet)
 			worn = d.get("worn", "") if d.get("worn", "") in keepsakes else ""

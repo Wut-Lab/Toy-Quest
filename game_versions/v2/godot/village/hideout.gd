@@ -1,7 +1,7 @@
 extends Node
 ## The rat soldiers' hideout, part two of "Rats Who Want to Fly". Two of them stand in front of the cabin: one fights, the other opens up and
 ## runs. Inside, two sit at their desks; each leaves a page of the airship's plans when he is beaten. With both pages the boss's door opens:
-## his guard comes first, then Captain Rind, who has the last page. The parts lie in the corner of his room. Pages and parts go together at
+## his guard comes first, then Lieutenant Rind, who has the last page. The parts lie in the corner of his room. Pages and parts go together at
 ## the workbench outside: that is the Mini-Zeppelin (zeppelin.gd). Howard comes up, shows you how to fly with it, and leaves for the next town.
 ## How far you are is a few numbers in Game.heard ("ids"); who is beaten stays beaten. Everything else is in the map ("hideout", hideout_plan.py).
 ## The web page has the same in hideout_rats.js.

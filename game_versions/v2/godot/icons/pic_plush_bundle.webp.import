@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bx2e4fidreaj"
-path="res://.godot/imported/pic_captain_rind.webp-5a5c73d6f296dcf2e77ea41af970b708.ctex"
+uid="uid://ws0c3r0vbg2s"
+path="res://.godot/imported/pic_plush_bundle.webp-6b51fabfcc7d7d70b95507e57764ed46.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://icons/pic_captain_rind.webp"
-dest_files=["res://.godot/imported/pic_captain_rind.webp-5a5c73d6f296dcf2e77ea41af970b708.ctex"]
+source_file="res://icons/pic_plush_bundle.webp"
+dest_files=["res://.godot/imported/pic_plush_bundle.webp-6b51fabfcc7d7d70b95507e57764ed46.ctex"]
 
 [params]
 

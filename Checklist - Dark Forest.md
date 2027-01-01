@@ -50,14 +50,14 @@
 - [x] The road goes on to the right of Brass's cabin, cut through the rock, up to a roadblock ("The snow won. We are digging.")
 - [x] Somebody dug a way past the roadblock: the road leads into a hollow with the rat soldiers' hideout, the crashed airship "Big Cheese"
 - [x] A reason to go there: Howard waits on the clock bridge, explains repair shops and shops, and saw rat soldiers heading up the mountain, mumbling about flying. Then he goes home to his gray house
-- [x] The rat soldiers in their hideout: two at the door, one in each side room, the boss's guard and Captain Rind straight ahead; the boss's door needs both airship pages
+- [x] The rat soldiers in their hideout: two at the door, one in each side room, the boss's guard and Lieutenant Rind straight ahead; the boss's door needs both airship pages
 - [x] The Mini-Zeppelin: three pages from battles, the secret parts from the corner of the boss's room, built at the workbench outside; its picture in the menu, and fast travel (Z). Howard explains it and goes on to the next town
 - [x] One of the soldiers, Ticker, becomes Tin's apprentice
-- [ ] What the rat soldiers' cause is (Captain Rind only hints at it)
+- [ ] What the rat soldiers' cause is (Lieutenant Rind only hints at it)
 - [ ] Inside the airship's cabin (?)
 - [x] Toys on the pass: Teddy Drummer, Glass Goose and, rarely, a wild Block Golem (Paper Dove moved out)
 - [x] Plush Yeti, the surprise beyond the roadblock: wild close to the hideout only (see `Design - Plush Yeti.md`)
-- [x] The pass forks just after the roadblock: snow and boulders lie across the way north until Captain Rind is beaten; the roadblock's sign changes then
+- [x] The pass forks just after the roadblock: snow and boulders lie across the way north until Lieutenant Rind is beaten; the roadblock's sign changes then
 - [x] The second fork, to the right: an optional hollow with only yetis and bears (levels 7 to 9), a light wood, and a hidden chest with two Snow Globes
 - [x] Snow Globe, a new consumable for battles: for three rounds each attack from the other side has a 70% chance to miss. Also in the great clock's chest
 - [x] The second fork, to the left: a road through the mountains to the clearing for the next village, closed by a gate ("Opening soon")

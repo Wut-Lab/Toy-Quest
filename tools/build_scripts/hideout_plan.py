@@ -18,7 +18,7 @@ ROADOUT = [[235.0, 70.0], [234.6, 64.0], [231.3, 57.6], [226.0, 54.5], [219.5, 5
 RAT = lambda key, room_, at, rot, level, brings, picks, **more: {'key': key, 'id': HID[key], 'room': room_, 'at': [round(HX_.get(room_, 0)+at[0], 2), at[1]], 'rot': rot, 'level': level, 'brings': brings, 'picks': picks, **more}
 inroom = lambda r, way: [[round(HX_[r]+x, 2), z] for x, z in way]
 PLAN = {'ids': HID, 'need': HOWARD['id'], 'gap': [225.7, 54.4], 'gaptext': "Somebody has dug past the roadblock! Better ask around in Minute City before you go in there.",
-  'name': 'Rat Soldier', 'boss': 'Captain Rind', 'bowl': BOWL[0]-1, 'woke': "You wake up by Brass's fire, good as new. The rat soldiers you beat won't be back.",
+  'name': 'Rat Soldier', 'boss': 'Lieutenant Rind', 'bowl': BOWL[0]-1, 'woke': "You wake up by Brass's fire, good as new. The rat soldiers you beat won't be back.",
   'rats': [
     RAT('door', '', (233.65, 77.75), 190, 7, ['windup_rat'], [[1, 0, 0, 0, 0]], hears=3.9, first=["Halt! This is not a secret hideout!", "He's right! And nobody in here is building a flying machine!", "You weren't supposed to say that part! En garde!"], turns=[0, 1, 0],
       again=["Still not a secret hideout! En garde!"], lost="I'm telling the boss! No, wait. I'm not telling the boss!", flee=ROADOUT, toast=''),
@@ -34,7 +34,7 @@ PLAN = {'ids': HID, 'need': HOWARD['id'], 'gap': [225.7, 54.4], 'gaptext': "Some
       lost=["Enough. That was a fair fight, and you won it.", "Take the last page. It is worth nothing without the parts, and my soldiers never could put the two together.", "Soldiers! We are leaving. The cause does not end in this room."], flee=inroom('HutBoss', [(-2.1, -1.9), (-2.1, .6), (0, 3.3)]), toast="You got the last airship page! Now for the parts in the corner...", page=1)],
   # the other one at the door: he doesn't fight
   'mate': {'at': [236.15, 77.30], 'rot': 190, 'hide': "I'm not here! Nobody is here!", 'yield': "You beat him? He's the strong one! Here, the door's open. Nobody's home! Bye!", 'flee': [[236.6, 71.0], [235.6, 64.0], [232.0, 57.9], [226.0, 54.5], [219.5, 54.0]], 'toast': "The hideout is open!"},
-  'pages': ["Airship Page: The Hull", "Airship Page: The Steering", "Airship Page: The Engine"], 'pagenote': ["clocks drawn all over the back", "smells of rocks and glue", "signed by Captain Rind"], 'partsname': 'Airship Parts', 'partsnote': "from the corner nobody was meant to look in",
+  'pages': ["Airship Page: The Hull", "Airship Page: The Steering", "Airship Page: The Engine"], 'pagenote': ["clocks drawn all over the back", "smells of rocks and glue", "signed by Lieutenant Rind"], 'partsname': 'Airship Parts', 'partsnote': "from the corner nobody was meant to look in",
   'noentry': "NO PAGES, NO ENTRY. You have {} of the 2 pages. The other rooms might help.", 'bossdoor': 'HutBoss', 'outdoor': 'HutHall',
   'parts': {'at': [HX_['HutBoss']+2.95, -2.55], 'card': 'Take the parts', 'got': "You got the airship parts! There was a workbench outside, by the yellow footprints...", 'nudge': "The secret parts are still in the boss's room, under the big sign!", 'up': 1.75, 'reach': 1.75},
   'bench': {'at': [230.5, 73.6], 'ship': [230.48, 72.98], 'up': 1.20, 'turn': 161.6, 'reach': 2.1, 'look': 'Look at the ship', 'build': 'Build the Mini-Zeppelin', 'not': "An airship the size of a toy, nearly finished! Three pages of plans and a box of parts are missing.", 'here': "The secret workbench! Time to put the pages and the parts together.", 'mark': 2.35},

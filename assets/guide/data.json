@@ -44,9 +44,9 @@
    }
   },
   "rat_captain": {
-   "name": "Captain Rind",
+   "name": "Lieutenant Rind",
    "type": "owner",
-   "role": "Captain",
+   "role": "Rat Lieutenant",
    "hp": 24,
    "atk": 7,
    "def": 4,
@@ -762,7 +762,37 @@
    "storm": 3,
    "note": "foes miss 70% for 3 rounds",
    "from": "A chest hidden where the yetis live, and now and then the great clock's chest"
+  },
+  "Pepper Spray": {
+   "price": 10,
+   "shop": "market",
+   "spray": 120,
+   "note": "wild toys walk away from you for 2 minutes",
+   "from": "The Market in Minute City"
+  },
+  "Birdseed": {
+   "price": 12,
+   "shop": "market",
+   "seed": 600,
+   "note": "rare toys show up more often for 10 minutes",
+   "from": "The Market in Minute City"
   }
+ },
+ "crate": {
+  "price": 10,
+  "pieces": [
+   4,
+   7
+  ],
+  "lucky": 0.1,
+  "jackpot": 12
+ },
+ "bundle": {
+  "pieces": [
+   8,
+   12
+  ],
+  "each": 1.5
  },
  "materials": {
   "plush": {
@@ -1947,7 +1977,7 @@
     {
      "id": 59.0,
      "title": "Shops",
-     "text": "The market stall here in the village sells XP Orbs and Patch Kits, and Gregg's shop in Minute City sells keepsakes. You pay with gold, from rat soldiers, chests and people you help."
+     "text": "The market stall here in the village sells XP Orbs and Patch Kits. In Minute City, Gregg sells keepsakes, and Barley at the market sells birdseed and crates of scrap. You pay with gold, from rat soldiers, chests and people you help."
     },
     {
      "id": 62.0,

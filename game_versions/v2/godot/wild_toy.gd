@@ -6,6 +6,9 @@ const ToyBody := preload("res://toy_body.gd")
 const SEE := 2.6                      ## metres at which a chaser notices you
 const TOUCH := 0.72                   ## metres between centres that starts the battle
 
+const FLEE := 4.5                     ## metres at which a toy smells pepper spray and walks away
+const FLEE_SPEED := 1.3
+
 var species := ""
 var party: Array = []                 # toys it brings along, see Game.foe_toy
 var toy := {}                         # the same for a wild toy itself; stays empty for those who own toys
@@ -18,6 +21,7 @@ var calm := 2.0                       # seconds before it will chase or start a 
 var partner: Node3D                   # the soldier across the path; they turn round together
 var turns := 0                        # how often it has reached an end of its patrol
 var _chasing := false
+var _fleeing := 0.0                   # seconds until it looks for another way out
 var path := 0                         # which path it lives on, see Game.PATHS
 var _asleep := false                  # too far from the camera to matter
 var frozen := false                   # the battle is moving it
@@ -105,12 +109,23 @@ func _physics_process(delta: float) -> void:
 	var to := player.global_position - global_position
 	var flat := Vector2(to.x, to.z).length()
 	var level_with := absf(to.y) < 0.45
+	var sprayed: bool = Game.spray_left > 0.0 and not toy.is_empty()      # toy owners don't mind the smell
+	if sprayed:
+		calm = maxf(calm, 1.0)            # bumping into it starts nothing; bonking it still does
 	if calm <= 0.0 and level_with and flat < TOUCH:
 		battle.start(self, false)
 		return
 	var was_chasing := _chasing
 	_chasing = false
-	if calm <= 0.0 and level_with and Game.SPECIES[species].chases and flat < SEE \
+	if sprayed and flat < FLEE:
+		wait = 0.0
+		_fleeing -= delta
+		if _fleeing <= 0.0:
+			_fleeing = 0.35
+			_pick_way_out(player)
+		if Vector2(target.x - global_position.x, target.z - global_position.z).length() > 0.1 and absf(_turn_to(target, 7.0 * delta)) < 1.0:
+			speed = FLEE_SPEED
+	elif calm <= 0.0 and level_with and Game.SPECIES[species].chases and flat < SEE \
 			and _clear(global_position, player.global_position):
 		wait = 0.0
 		_chasing = true
@@ -150,19 +165,40 @@ func _physics_process(delta: float) -> void:
 	_follow(delta)
 
 
+## Pepper spray: of all the steps it could take, the one that gets it farthest away from you and from where you are heading, so it steps out of your way.
+func _pick_way_out(from: Node3D) -> void:
+	var here := global_position
+	var a0 := Vector2(from.global_position.x, from.global_position.z)
+	var a1 := a0 + Vector2(from.velocity.x, from.velocity.z) * 1.2
+	var off := func(p: Vector3) -> float: return Vector2(p.x, p.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a0, a1))
+	var most := maxf(2.6, _off(here.x, here.z))
+	var best: float = off.call(here) - 0.2
+	target = here
+	for i in 16:
+		var a := TAU * i / 16.0
+		var to := here + Vector3(sin(a), 0.0, cos(a)) * 1.2
+		var far: float = off.call(to)
+		if far > best and Map.for_toys(to.x, to.z) and _off(to.x, to.z) <= most and _clear(here, to):
+			best = far
+			target = to
+
+
+## How far this is from the path it must keep to: by the hideout and in the yetis' hollow they stay where they live, there are no yetis anywhere else.
+func _off(x: float, z: float) -> float:
+	return Map.off_way(x, z, path) if path == 5 or path == 7 else Map.off_path(x, z)
+
+
 ## Toys stay on and beside the path; a soldier walks to the next point of its patrol (see mini_nutcracker.gd).
 func _pick_target() -> void:
 	if route:
 		super()
 		return
 	var here := global_position
-	var at_home := path == 5 or path == 7      # by the hideout and in the yetis' hollow they stay where they live: no yetis anywhere else
-	var off := func(x: float, z: float) -> float: return Map.off_way(x, z, path) if at_home else Map.off_path(x, z)
-	var most := maxf(2.6, off.call(here.x, here.z))
+	var most := maxf(2.6, _off(here.x, here.z))
 	for i in 40:
 		var a := randf_range(-PI, PI)
 		var d := randf_range(1.0, 5.0)
 		target = here + Vector3(sin(a) * d, 0.0, cos(a) * d)
-		if Map.for_toys(target.x, target.z) and off.call(target.x, target.z) < most and _clear(here, target):
+		if Map.for_toys(target.x, target.z) and _off(target.x, target.z) < most and _clear(here, target):
 			return
 	target = here
