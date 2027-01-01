@@ -7,10 +7,13 @@ const Friends := preload("res://village/friends.gd")
 const Orders := preload("res://village/orders.gd")
 const Errand := preload("res://village/errand.gd")
 const Repairs := preload("res://village/repairs.gd")
+const Stream := preload("res://village/stream.gd")
+const Sweethearts := preload("res://village/sweethearts.gd")
 const Pond := preload("res://village/pond.gd")
 const Perch := preload("res://village/perch.gd")
 const Tips := preload("res://village/tips.gd")
 const Howard := preload("res://village/howard.gd")
+const Dusk := preload("res://village/dusk.gd")
 const NorthRoad := preload("res://village/north_road.gd")
 const CutRoad := preload("res://village/shortcut.gd")
 const Hideout := preload("res://village/hideout.gd")
@@ -21,7 +24,7 @@ const Map := preload("res://village/village_map.gd")
 const MUSHROOM := {1.0: Color(0.2, 1.0, 0.86), 2.0: Color(0.6, 0.35, 1.0), 3.0: Color(1.0, 0.66, 0.34)}      ## the light of the two kinds in the dark forest, and of a lantern on a battle screen
 const STAGE := Vector3(0, 0, -300)    ## the battle screens stand here, far from everything
 const SCENERY := 4                    ## render layer of whatever casts shadows by lamplight
-const FLAT := ["snow_stage", "track", "kerb", "platform", "marble_ring", "mountain", "snow", "ice", "ridge", "pond_water"]    ## too low, or too far away, to need shadows of their own
+const FLAT := ["snow_stage", "track", "kerb", "platform", "marble_ring", "mountain", "snow", "ice", "ridge", "pond_water", "village_stream"]    ## too low, or too far away, to need shadows of their own
 const CELL := 24.0                    ## batches cover this many metres, so unseen parts can be skipped
 const MINI_SCALE := 7.6               ## denizens stand about 1.5 m tall
 const MINIS := {
@@ -35,6 +38,7 @@ const MINIS := {
 	"gregg": preload("res://nutcracker_mini_gregg.tscn"), "thimble": preload("res://nutcracker_mini_thimble.tscn"), "bodkin": preload("res://nutcracker_mini_bodkin.tscn"),
 	"brass": preload("res://nutcracker_mini_brass.tscn"),
 	"scarf_purple": preload("res://nutcracker_mini_scarf_purple.tscn"), "scarf_red": preload("res://nutcracker_mini_scarf_red.tscn"), "scarf_yellow": preload("res://nutcracker_mini_scarf_yellow.tscn"),
+	"old_lady": preload("res://nutcracker_mini_old_lady.tscn"), "old_gentleman": preload("res://nutcracker_mini_old_gentleman.tscn"), "goddard": preload("res://nutcracker_mini_goddard.tscn"),
 	"tin": preload("res://nutcracker_mini_tin.tscn"),
 }
 
@@ -85,7 +89,12 @@ func _ready() -> void:
 		else:
 			lamp.light_energy = 2.5
 			lamp.omni_range = 8.0
-		if l.size() > 3:                      # a glowing mushroom in the dark forest
+		if l.size() > 3 and l[3] > 3.0:       # Lantern Village: 5 = the great lantern, 4 = a small one. It is dusk there, so they shine further
+			lamp.shadow_enabled = false
+			lamp.remove_from_group(&"lamps")
+			lamp.light_energy = 7.0 if l[3] > 4.0 else 3.2
+			lamp.omni_range = 17.0 if l[3] > 4.0 else 9.0
+		elif l.size() > 3:                    # a glowing mushroom in the dark forest
 			lamp.light_color = MUSHROOM[l[3]]
 			lamp.light_energy = 1.7
 			lamp.omni_range = 5.5
@@ -124,10 +133,19 @@ func _ready() -> void:
 	north.name = "NorthRoad"
 	north.kit = kit
 	add_child(north)
+	var dusk := Dusk.new()
+	dusk.name = "Dusk"
+	add_child(dusk)
 	orders.pond = Pond.new()
 	orders.pond.name = "Pond"
 	orders.pond.kit = kit
 	add_child(orders.pond)
+	var stream := Stream.new()
+	stream.name = "Stream"
+	var wet := kit.find_child("StreamWater", true, false) as MeshInstance3D
+	stream.water = wet.mesh.surface_get_material(0)
+	stream.at = Vector3(Map.data.humps[0][0], 0, Map.data.humps[0][1])
+	add_child(stream)
 	var hideout := Hideout.new()
 	hideout.name = "Hideout"
 	hideout.orders = orders
@@ -149,6 +167,11 @@ func _ready() -> void:
 	orders.howard = howard
 	add_child(howard)
 	add_child(hideout)
+	for w: Dictionary in Map.data.sweets:
+		var couple := Sweethearts.new()
+		couple.name = "And".join(w.who)
+		couple.w = w
+		add_child(couple)
 	var friends := Friends.new()
 	friends.name = "Friends"
 	add_child(friends)
@@ -421,6 +444,8 @@ func _solids() -> void:
 	for e in [[w[2], b.reg[2]], [b.reg[3], w[3]]]:
 		_box(body, w[0] - 0.5, (e[0] + e[1]) / 2, 0.5, (e[1] - e[0]) / 2, -1.0, 9.0)
 	_box(body, (110 + w[1]) / 2, b.z, (w[1] - 110) / 2, 10, -1.0, 0.0)
+	var v: Array = b.village                     # Lantern Village lies beyond the pass, on level ground; its edge is in "walls"
+	_box(body, (v[0] + v[1]) / 2, (v[2] + v[3]) / 2, (v[1] - v[0]) / 2 + 1, (v[3] - v[2]) / 2 + 1, -1.0, 0.0)
 	_mountain_pass(body, tall)
 	for i in b.prof.size() - 1:
 		var p: Array = b.prof[i]
@@ -444,6 +469,15 @@ func _solids() -> void:
 		var hill := ConvexPolygonShape3D.new()
 		hill.points = up
 		_shape(body, hill, Vector3.ZERO)
+	for q in Map.data.humps:              # arched bridges along x: [x, z, half as long, half as wide, height]
+		var arch := PackedVector3Array()
+		for i in 15:
+			var u := i / 7.0 - 1.0
+			for s in [-1.0, 1.0]:
+				arch.append(Vector3(q[0] + u * q[2], q[4] * (1.0 - u * u), q[1] + s * q[3]))
+		var bow := ConvexPolygonShape3D.new()
+		bow.points = arch
+		_shape(body, bow, Vector3.ZERO)
 	# the road is slightly rounded: 2 cm above the ground at its edges, 5 cm in the middle
 	var r: float = Map.data.road
 	var e: float = Map.data.end
@@ -485,6 +519,7 @@ func _denizen(n: Dictionary, kit: Node) -> void:
 	m.face = deg_to_rad(n.face)
 	m.pinned = n.has("pin")
 	m.sits = n.has("sits")
+	m.lean = n.get("lean", [])
 	m.position = m.route[0] + Vector3(0, (0.0 if m.pinned else 0.08) + n.get("y", 0.0), 0)
 	if n.has("roam"):
 		m.roam = n.roam

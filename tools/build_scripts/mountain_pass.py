@@ -49,13 +49,14 @@ def ground_tex(n=2048):
 def ground():
     root = empty('snow'); d = .5; nx, nz = int((GX1-GX0)/d), int((GZ1-GZ0)/d); X, Z = np.meshgrid(np.linspace(GX0, GX1, nx+1), np.linspace(GZ0, GZ1, nz+1)); n_ = rough(X*3.1, Z*3.1)*.5+rough(X*1.3+40, Z*1.3)*.5; XF = X-9*step((32-Z)/3); up = step((XF-160)/5)      # (the road north comes down a little further in)
     low = .16*np.clip((XF-158.5)/9, -1, 1)+.045*n_-.07*step((2.6-np.minimum(np.abs(Z-way(X)), near_way(X, Z, NORTH_WAYS)))/1.6)+.02      # by the towers the snow ends in ragged edges, and the earth of the road shows
+    low = low-.16*step((163.5-X)/1.5)*(Z < 30)            # none on the lawn of Lantern Village
     out_ = outside(X, Z); wet = step(_bed(X, Z)/.8); deep = (.035+.022*np.clip(n_, -1.5, 1.5)-.028*paths_(X, Z)+np.clip(out_/4, 0, 1)*(.10+.10*np.clip(n_, -1, 1.5)))*wet; H = low*(1-up)+deep*up; H = np.where(H > .2, .2+(H-.2)*.4, H)
     edge = np.minimum(np.minimum(X-GX0, GX1-X), np.minimum(Z-GZ0, GZ1-Z)); H = H-1.6*step(1-edge/2.5); hi = height(X, Z); H = H-.9*step((out_-6-1.2*np.clip(n_, -1.5, 1.5))/2.5)*step((1.2-hi)/.8)*(X > 160); Y = inside_(X, Z, np.maximum(hi, 0)+H)      # at the foot it thins out into the grass
     cliff = _steep(X+d/2, Z+d/2) > 1.75; cut_ = (X > 206) & (Z < 74) | (X > 224) | (Z < 34) & (X > 174); cliff &= (X < 202); fld = np.where(cut_, _steep(X, Z)+.30*rough(X*1.6, Z*1.6)-2.1, -1.0); fld = np.where((Z < 50) & (X > 174), np.minimum(_steep(X, Z)-1.25, out_-1.0+.28*rough(X*.7+9, Z*.7)), fld)      # the bank below the ledge, and the walls of the cut beyond Brass's place
     bm = bmesh.new(); more = {}; g = [[bm.verts.new((X[j, i]-X0, -(Z[j, i]-MZ), float(Y[j, i]))) for i in range(nx+1)] for j in range(nz+1)]; uv_ = bm.loops.layers.uv.new('UVMap')
     for j in range(nz):
         for i in range(nx):
-            if XF[j, i] < 166 and H[j:j+2, i:i+2].max() < -.02 or out_[j, i] > (17 if cut_[j, i] else 9): continue
+            if XF[j, i] < 166 and Y[j:j+2, i:i+2].max() < -.02 or out_[j, i] > (17 if cut_[j, i] else 9): continue
             c4 = fld[j:j+2, i:i+2]
             if c4.max() > 0:                               # where the snow gives way to rock in the cut and round the hideout: cut along that line
                 def cut_at(p, q):                          # the point between two corners where it changes
@@ -246,9 +247,9 @@ def roadblock():                                           # two striped boards 
             x = -W+.22+(W-.44)*k/(n-1); t = .09
             for y in (-.172, -.110): g.append(prism([(x-.14-t, z-.128), (x+.14-t, z-.128), (x+.14+t, z+.128), (x-.14+t, z+.128)], y, y+.012, RED, 0))
         g.append(snowy(T3((-W/2, -.135, z+.135)), W-.1, .10, .05, 6, .02)) if z > 1 else None
-    for name, lines in (('road_sign_shut', ('Road closed', 'The snow won. We are digging.')), ('road_sign_open', ('Road open', 'We won! Next town: left, then left.'))):      # the board on it: until the way north is clear, and afterwards
+    for name, lines in (('road_sign_shut', ('Road closed', 'The snow won. We are digging.')), ('road_sign_open', ('Road open', 'Lantern Village: left, then left.'))):      # the board on it: until the way north is clear, and afterwards
         b_ = empty(name); q_ = [bx((0, -.215, .93), (1.72, .06, .74), GREEN, .014), bx((0, -.235, .93), (1.62, .06, .64), OAK, .012), snowy(T3((0, -.21, 1.30)), 1.74, .14, .07, 4, .02)]
-        q_ += [xform(text(lines[0], .215, IVORY, .012), T3((0, -.272, 1.09))), xform(text(lines[1], .088 if len(lines[1]) < 32 else .080, IVORY, .010), T3((0, -.272, .885))), xform(text('Rook and Bastion', .078, IVORY, .010), T3((0, -.272, .735)))]
+        q_ += [xform(text(lines[0], .215, IVORY, .012), T3((0, -.272, 1.09))), xform(text(lines[1], .088 if len(lines[1]) < 32 else .080, IVORY, .010), T3((0, -.272, .885))), xform(text('Rook and Bastion'+('. We won!' if 'open' in name else ''), .078, IVORY, .010), T3((0, -.272, .735)))]
         for o in q_: o.matrix_basis = T3((-1.38, 0, 0)) @ o.matrix_basis
         part(name.title().replace('_', ''), q_, b_); SIGNS.append(b_)
     for s in (-1,): x = s*(W-.25); g += [bx((x, 0, 1.33), (.20, .20, .05), IRON, .006), cyl((x, 0, 1.46), .078, .20, GLOW, 'Z', 12), bx((x, 0, 1.58), (.22, .22, .045), IRON, .006), cyl((x, 0, 1.63), .045, .07, IRON, 'Z', 10)]+[bx((x+a*.082, b*.082, 1.46), (.018, .018, .21), IRON) for a in (1, -1) for b in (1, -1)]
@@ -267,20 +268,11 @@ def slide():                                               # snow right across t
     B = T3((-.75, -2.25, 0)) @ R3(.07, 4, 'Y'); g += log((-.75, -2.22, -.1), (-.72, -2.22, 1.05), .045, LOGD, 8)
     g += [xform(q, B) for q in (bx((0, -.06, .92), (1.34, .045, .44), OAK, .010), snowy(T3((0, -.06, 1.14)), 1.30, .10, .05, 4, .02), xform(text('Still digging', .150, IVORY, .010), T3((0, -.095, .985))), xform(text('Mind the boulders', .078, IVORY, .010), T3((0, -.095, .815))))]
     part('Slide', g, root); return root
-def fork_sign():                                           # at the second fork: on to the next town, or to the yetis
+def fork_sign():                                           # at the second fork: on to Lantern Village, or to the yetis
     root = empty('fork_sign'); g = log((0, .05, -.3), (0, .05, 2.15), .062, LOGD, 9)+[snowy(T3((0, .05, 2.15)), .22, .22, .05, 2, .02)]
-    for s, z, col, a, b in ((-1, 1.78, GREEN, 'Next town', 'Mind your hat'), (1, 1.28, OAK, 'Yetis', 'They only want a hug')):
-        M = T3((s*.34, -.045, z)) @ R3(-.035*s, 4, 'Y'); g += [xform(q, M) for q in (arrow_board(1.55, .42, s, col), snowy(T3((-.06*s, 0, .205)), 1.15, .09, .04, 5, .02), xform(text(a, .165, IVORY, .010), T3((-.05*s, -.034, .065))), xform(text(b, .078, IVORY, .010), T3((-.05*s, -.034, -.125))))]
+    for s, z, col, a, b in ((-1, 1.78, GREEN, 'Lantern Village', 'Softly, please'), (1, 1.28, OAK, 'Yetis', 'They only want a hug')):
+        M = T3((s*.34, -.045, z)) @ R3(-.035*s, 4, 'Y'); g += [xform(q, M) for q in (arrow_board(1.55, .42, s, col), snowy(T3((-.06*s, 0, .205)), 1.15, .09, .04, 5, .02), xform(text(a, .165 if len(a) < 10 else .150, IVORY, .010), T3((-.05*s, -.034, .065))), xform(text(b, .078, IVORY, .010), T3((-.05*s, -.034, -.125))))]
     part('ForkSign', g, root); return root
-def town_gate():                                           # across the road to the next village: two leaves of brown rails, shut, and a board on them. Built along X
-    root = empty('town_gate'); g = []
-    for s in (1, -1):
-        g += log((s*1.80, 0, -.3), (s*1.80, 0, 1.55), .085, LOGD, 10)+[lathe_ball(s*1.80, 1.60)]
-        g += [bx((s*.88, 0, z), (1.66, .055, .11), OAK, .008) for z in (.34, 1.12)]+[bx((s*x, 0, .73), (.10, .060, .98), OAK, .008) for x in (.10, 1.64)]
-        g.append(bx(None, (1.72, .045, .10), OAK, .008, 0, T3((s*.87, 0, .73)) @ R3(s*.47, 4, 'Y'))); g += [bx((s*1.73, -.035, z), (.16, .02, .06), IRON, .004) for z in (.34, 1.12)]
-    g += [bx((0, -.085, .78), (1.66, .05, .58), GREEN, .012), bx((0, -.10, .78), (1.56, .05, .48), OAK, .010), xform(text('Opening soon', .165, IVORY, .010), T3((0, -.130, .87))), xform(text('We are still tidying up', .092, IVORY, .010), T3((0, -.130, .65)))]
-    part('TownGate', g, root); return root
-def lathe_ball(x, z): return sphere((x, 0, z), .105, RED, 1, 14)
 def log_seat():
     root = empty('log_seat'); g = log((-.98, 0, .235), (.98, 0, .235), .235, LOGD, 16); r = random.Random(2)
     g += [bx((0, .02, .462), (1.80, .27, .02), ENDS, .006)]+[x for s in (1, -1) for x in log((s*.62, -.30, .07), (s*.62, .30, .07), .085, LOG, 8)]+log((.45, .17, .26), (.62, .36, .40), .05, LOGD, 8); part('SeatLog', g, root); return root
@@ -289,9 +281,9 @@ def rail_fence():                                          # 2 m from x = 0 to x
     g = post_(0)+log((-.06, .02, .42), (2.06, -.02, .46), .055, LOG, 8)+log((-.06, -.02, .82), (2.06, .02, .79), .055, LOG, 8)+[snowy(T3((1.0, 0, .862)), 1.70, .10, .045, 6, .015)]; part('RailWood', g, root)
     end = empty('rail_post'); part('RailEnd', post_(0), end); return root, end
 
-exec(open(BS+'hideout.py', encoding='utf8').read())
+exec(open(BS+'hideout.py', encoding='utf8').read()); exec(open(BS+'lantern_village.py', encoding='utf8').read())
 mountain_tex(); ground_tex(); MOUNT = tex_mat('Mountain', 'mountain.jpg', .95); GROUND = tex_mat('PassGround', 'pass_ground.jpg', .88); TRODDEN = mat('Trodden', (.40, .37, .36), 0, .95)
-ROOTS = [mountain(), ground(), ice(), snow_bridge(), chest(), chest('Den', "('snow_globe', 'snow_globe')", False), roadblock(), *SIGNS, slide(), fork_sign(), town_gate(), stage(), cabin(), *fire_pit(), sign_(), log_seat(), *rail_fence(), *HIDEOUT]
+ROOTS = [mountain(), ground(), ice(), snow_bridge(), chest(), chest('Den', "('snow_globe', 'snow_globe')", False), roadblock(), *SIGNS, slide(), fork_sign(), *VILLAGE_KIT, stage(), cabin(), *fire_pit(), sign_(), log_seat(), *rail_fence(), *HIDEOUT]
 bpy.context.view_layer.update(); ALL = [o for r in ROOTS for o in (r, *r.children_recursive)]
 for o in [o for o in S.objects if o not in ALL]: bpy.data.objects.remove(o)
 for i in {n.image for q in ALL if q.data for m in q.data.materials for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image}:
@@ -304,11 +296,12 @@ PY = TOP; R = {r.name: r for r in ROOTS}
 def copy_(k, x, z, rot):
     n = empty(k+'_c', None, w(x, z, PY)); n.rotation_euler.z = radians(rot)
     for c in R[k].children: q = c.copy(); S.collection.objects.link(q); q.parent = n
-R['house_brass'].location = w(*CABIN, PY); R['fire_pit'].location = R['camp_flame'].location = w(*FIRE, PY); R['brass_sign'].location = w(*SIGN_AT[:2], PY); R['brass_sign'].rotation_euler.z = radians(SIGN_AT[2]); R['snow_stage'].location = (0, 0, -60); R['snow_bridge'].location = w(*BRIDGE_[:2], float(climb(*BRIDGE_[:2]))+.05); R['snow_bridge'].rotation_euler.z = radians(BRIDGE_[2]); R['roadblock'].location = w(*BLOCK[:2], BLOCK[3]); R['roadblock'].rotation_euler.z = radians(BLOCK[2]); R['road_sign_open'].location = (0, 0, -60); R['road_sign_shut'].location = w(*BLOCK[:2], BLOCK[3]); R['road_sign_shut'].rotation_euler.z = radians(BLOCK[2]); R['slide'].location = w(*SLIDE, float(climb(*SLIDE))); R['fork_sign'].location = w(*FORK_SIGN[:2], float(climb(*FORK_SIGN[:2]))); R['fork_sign'].rotation_euler.z = radians(FORK_SIGN[2]); R['town_gate'].location = w(*VGATE[:2], .02); R['town_gate'].rotation_euler.z = radians(VGATE[2]); R['ChestDen'].location = w(*DEN_CHEST[:2], float(climb(*DEN_CHEST[:2]))); R['ChestDen'].rotation_euler.z = radians(DEN_CHEST[2]); R['ChestLedge'].location = w(*CHEST_AT[:2], PY); R['ChestLedge'].rotation_euler.z = radians(CHEST_AT[2])
+R['house_brass'].location = w(*CABIN, PY); R['fire_pit'].location = R['camp_flame'].location = w(*FIRE, PY); R['brass_sign'].location = w(*SIGN_AT[:2], PY); R['brass_sign'].rotation_euler.z = radians(SIGN_AT[2]); R['snow_stage'].location = (0, 0, -60); R['snow_bridge'].location = w(*BRIDGE_[:2], float(climb(*BRIDGE_[:2]))+.05); R['snow_bridge'].rotation_euler.z = radians(BRIDGE_[2]); R['roadblock'].location = w(*BLOCK[:2], BLOCK[3]); R['roadblock'].rotation_euler.z = radians(BLOCK[2]); R['road_sign_open'].location = (0, 0, -60); R['road_sign_shut'].location = w(*BLOCK[:2], BLOCK[3]); R['road_sign_shut'].rotation_euler.z = radians(BLOCK[2]); R['slide'].location = w(*SLIDE, float(climb(*SLIDE))); R['fork_sign'].location = w(*FORK_SIGN[:2], float(climb(*FORK_SIGN[:2]))); R['fork_sign'].rotation_euler.z = radians(FORK_SIGN[2]); R['lantern_gate'].location = w(*VGATE[:2], .02); R['lantern_gate'].rotation_euler.z = radians(VGATE[2]); R['ChestDen'].location = w(*DEN_CHEST[:2], float(climb(*DEN_CHEST[:2]))); R['ChestDen'].rotation_euler.z = radians(DEN_CHEST[2]); R['ChestLedge'].location = w(*CHEST_AT[:2], PY); R['ChestLedge'].rotation_euler.z = radians(CHEST_AT[2])
 for k, x, z, t, h in HIDE_PUT: R[k].location = w(x, z, float(climb(x, z))-h); R[k].rotation_euler.z = radians(t)
 for x, z, t in SEAT_LOGS: copy_('log_seat', x, z, t)
 for k in range(4): copy_('rail_fence', RAILS[0]+2*k, RAILS[2], 0); copy_('rail_fence', RAILS[1]-2*k-2, RAILS[2], 0)
 for k in ('log_seat', 'rail_fence', 'rail_post'): R[k].location = (0, 0, -60)
+R['village_stream'].location = R['foot_bridge'].location = w(*FOOTBRIDGE[:2], 0); R['lookout'].location = w(*LOOKOUT[:2], 0); R['great_lantern'].location = w(139, 4, 0); R['way_lantern'].location = w(145, 7, 0)
 l = bpy.data.lights.new('F', 'POINT'); l.energy = 160; l.color = (1, .55, .22); lo = bpy.data.objects.new('F', l); lo.location = w(*FIRE, PY+.9); S.collection.objects.link(lo)
 S.world = bpy.data.worlds.new('W'); S.world.use_nodes = True; b_ = S.world.node_tree.nodes['Background'].inputs; b_[0].default_value = (.74, .62, .60, 1); b_[1].default_value = .8
 def aim(o, loc, tgt): o.location = loc; o.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(o); return o
@@ -318,6 +311,6 @@ p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type 
 for d in p.devices: d.use = d.type != 'CPU'
 S.cycles.device = 'GPU'
 for x, y, z in HIDE_LAMPS: l = bpy.data.lights.new('H', 'POINT'); l.energy = 60; l.color = (1, .6, .28); lo = bpy.data.objects.new('H', l); lo.location = w(x, z, y); S.collection.objects.link(lo)
-for n, loc, tgt, lens in (('n_slide', w(228.5, 60.5, 13.4), w(232, 50, 11.4), 24), ('n_fork2', w(230.6, 42, 14), w(226.5, 27, 12.5), 22), ('n_den', w(233, 27, 16), w(244, 10, 12), 20), ('n_down', w(212, 24.5, 15.5), w(186, 8, 5), 22), ('n_gate', w(173, 5.5, 3.4), w(163, 4, .9), 26), ('n_top', w(215, 25, 120), w(215, 24.9, 0), 34), ('hide1', w(234.0, 60.8, 14.2), w(239, 74, 12.9), 20), ('hide2', w(230.6, 72.5, 14.0), w(242.5, 73.0, 13.2), 20), ('hide3', w(236.9, 71.0, 13.7), w(234.9, 80, 13.6), 24), ('hide5', w(235.2, 75.7, 12.9), w(235.25, 79, 12.6), 28), ('hide4', w(226, 60, 27), w(239, 74, 12), 26), ('road', w(158, 70, 3.4), w(186, 68, 4), 20), ('home', w(200.0, 62, 12.0), w(187.8, 48, 9.7), 24), ('bridge', w(201, 85.5, 8.2), w(208, 73, 5), 24), ('block', w(219.6, 53.6, 12.0), w(227, 54.6, 10.8), 24), ('fork', w(204.5, 66.6, 10.6), w(214, 55, 9), 22), ('over', w(150, 104, 38), w(192, 66, 3), 26), ('top', w(188, 69.4, 95), w(188, 69.3, 0), 30)):
+for n, loc, tgt, lens in (('lb_in', w(165.5, 5.5, 2.4), w(152, 2.0, 2.6), 24), ('lb_out', w(145.5, 6.5, 2.2), w(155, 1.5, 2.4), 24), ('lb_bridge', w(149.2, 9.0, 2.2), w(152.2, 3.6, .5), 30), ('lv_gate', w(170.5, 4.6, 1.9), w(160, 4, 2.0), 26), ('lv_great', w(147.5, 6.2, 2.0), w(139, 4, 2.2), 30), ('lv_way', w(148.6, 9.4, 1.7), w(145, 7, 1.7), 32), ('n_slide', w(228.5, 60.5, 13.4), w(232, 50, 11.4), 24), ('n_fork2', w(230.6, 42, 14), w(226.5, 27, 12.5), 22), ('n_den', w(233, 27, 16), w(244, 10, 12), 20), ('n_down', w(212, 24.5, 15.5), w(186, 8, 5), 22), ('n_gate', w(173, 5.5, 3.4), w(163, 4, .9), 26), ('n_top', w(215, 25, 120), w(215, 24.9, 0), 34), ('hide1', w(234.0, 60.8, 14.2), w(239, 74, 12.9), 20), ('hide2', w(230.6, 72.5, 14.0), w(242.5, 73.0, 13.2), 20), ('hide3', w(236.9, 71.0, 13.7), w(234.9, 80, 13.6), 24), ('hide5', w(235.2, 75.7, 12.9), w(235.25, 79, 12.6), 28), ('hide4', w(226, 60, 27), w(239, 74, 12), 26), ('road', w(158, 70, 3.4), w(186, 68, 4), 20), ('home', w(200.0, 62, 12.0), w(187.8, 48, 9.7), 24), ('bridge', w(201, 85.5, 8.2), w(208, 73, 5), 24), ('block', w(219.6, 53.6, 12.0), w(227, 54.6, 10.8), 24), ('fork', w(204.5, 66.6, 10.6), w(214, 55, 9), 22), ('over', w(150, 104, 38), w(192, 66, 3), 26), ('top', w(188, 69.4, 95), w(188, 69.3, 0), 30)):
     c_ = bpy.data.cameras.new(n); c_.lens = lens; c_.clip_end = 500; S.camera = aim(bpy.data.objects.new(n, c_), loc, tgt); S.render.filepath = os.path.join(os.environ.get('NC_OUT', OUT+r'\renders'), 'pass_%s.png' % n); os.environ.get('NC_ONLY', '') in n and bpy.ops.render.render(write_still=True)
 print('ALLDONE'); sys.stdout.flush(); os._exit(0)

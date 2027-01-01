@@ -15,7 +15,7 @@ const PARK := Vector3(0, -60, 0)      ## where they are while nobody is meant to
 const NEAR := 5.0                     ## further away from him there is no battle
 const AWAY := 24.0                    ## Howard is gone when you are this far off
 
-enum { WAITS, TALKS, LEAVES, GONE }
+enum { WAITS, TALKS, LEAVES, GONE, COMES }      # COMES = back for the boss's retreat
 
 var orders: Node                      ## orders.gd: people's lines, and the battles
 var howard: Node3D                    ## the Howard who comes up here
@@ -30,6 +30,7 @@ var _quiet := 0.0
 var _mumble := 2.0
 var _line := 0
 var _beaten := -1                     # just lost; has yet to say something and run
+var _rout := -1.0                     # seconds since the boss called for a retreat; -1 = nobody is retreating
 var _parted := false                  # the boss has said his last words
 var _offer := ""                      # what E does here: "parts", "bench" or nothing
 var _seen := ""                       # which room you were in
@@ -258,8 +259,41 @@ func _spots(list: Array) -> Array[Vector3]:
 	return way
 
 
+## The boss is beaten and calls for a retreat. His soldiers come running to him, he shows them the door, and he is the last to leave.
+func _retreat(delta: float) -> void:
+	var i: int = h.rats.size() - 1
+	var r: Dictionary = h.rats[i].rout
+	var was := _rout
+	_rout += delta
+	for c: Array in r.come:
+		var g := rats[c[0]]
+		if was <= c[1] and _rout > c[1]:
+			g.sit(false)                  # (two of them had desks)
+			g.position = Vector3(r.from[0], 0.03, r.from[1])
+			g.visible = true
+			g.process_mode = Node.PROCESS_MODE_INHERIT
+			g.run(_spots(c[2]))
+			g.reset_physics_interpolation()
+			_state[c[0]] = COMES
+			Sound.play("flee")
+		elif _state[c[0]] == COMES and g.way.is_empty() and g.ran:
+			g.ran = false
+			orders.say(g, h.name + ": " + c[3], r.says)
+	if _rout < r.when:
+		return
+	_rout = -1.0
+	orders.say(rats[i], h.boss + ": " + r.shout, r.time)
+	rats[i].run(_spots(h.rats[i].flee))   # once he has said it
+	for c: Array in r.come:
+		_state[c[0]] = LEAVES
+		rats[c[0]].run(_spots(r.out))
+	Sound.play("flee")
+
+
 func _watch_rats(delta: float) -> void:
 	_quiet -= delta
+	if _rout >= 0.0:
+		_retreat(delta)
 	if _beaten >= 0:
 		_lost(_beaten)
 	for i in rats.size():
@@ -269,10 +303,9 @@ func _watch_rats(delta: float) -> void:
 				if i < h.rats.size() and h.rats[i].has("window") and not _parted:
 					if not _room().get_node("Lessons").panel.visible:      # he has finished, or you have heard enough
 						_parted = true
-						Sound.play("flee")
 						_page(h.rats[i])
-						g.run(_spots(h.rats[i].flee))
-				elif g.way.is_empty() and (i < rats.size() - 1 or g.ran):
+						_rout = 0.0
+				elif _rout < 0.0 and g.way.is_empty() and (i < rats.size() - 1 or g.ran):
 					_dismiss(i)
 			TALKS:
 				if h.rats[i].has("window") and not _room().get_node("Lessons").panel.visible and not Game.in_battle:

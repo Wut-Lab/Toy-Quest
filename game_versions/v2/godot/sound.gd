@@ -160,6 +160,8 @@ func _place(at: Vector3) -> String:
 			return room.tune
 	var give := 1.5 if now == "path" else -1.5
 	var station: float = map.square
+	if at.x < map.bridge.village[1] + 6.0 + give and at.x > map.bridge.village[0] and at.z < map.bridge.village[3] + 2.0:
+		return "town"                     # Lantern Village
 	if at.z < -28.0 + give and absf(at.x) < 20.0:
 		return "path"                     # the pond north of the village
 	if at.z > map.short.reg[2] - give and at.z < map.short.reg[3] and at.x < 15.0:

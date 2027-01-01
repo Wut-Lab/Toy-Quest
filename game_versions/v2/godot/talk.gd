@@ -79,6 +79,10 @@ func talk() -> bool:
 		return true
 	if nearby == null:
 		return false
+	for couple in get_tree().get_nodes_in_group(&"couples"):      # a couple on a bench talk to each other
+		if couple.tells(nearby):
+			get_node("../CameraRig").show_beside(nearby.global_position)
+			return true
 	if nearby.lessons:
 		get_node("../Lessons").toggle(nearby)
 		if not get_node("../Lessons").panel.visible:
@@ -104,8 +108,9 @@ func _process(_delta: float) -> void:
 			if flat < best and absf(d.y) < 0.6:
 				best = flat
 				nearby = m
-		if get_node("../Shop").at_market(player.global_position):      # at Barley's counter you shop, unless you have a letter for him
-			nearby = get_node("../Village/" + Game.mail) if Game.mail == get_node("../Shop").Map.data.market.keeper else null
+		var keeper: String = get_node("../Shop").keeper_at(player.global_position)      # at Barley's or Wick's counter you shop, unless you have a letter for them
+		if keeper:
+			nearby = get_node("../Village/" + keeper) if Game.mail == keeper else null
 		if get_node("../Doors").busy or get_node("../Doors").nearer(best):
 			nearby = null                 # a door closer by wins
 		elif get_node("../Benches").nearer(best):
@@ -114,10 +119,15 @@ func _process(_delta: float) -> void:
 		m.set_near(player if m == nearby else null)
 		_place(bubbles[m], m, m.talk_left > 0.0 and player != null and m.global_position.distance_to(player.global_position) < HEARD)
 	var under: bool = nearby != null and nearby.talk_left > 0.0 and not nearby.lessons.is_empty()      # a teacher can be asked while he speaks
-	_place(card, nearby, nearby != null and (under or nearby.talk_left <= 0.0) and not get_node("../Lessons").panel.visible)
+	_place(card, nearby, nearby != null and not _with_each_other(nearby) and (under or nearby.talk_left <= 0.0) and not get_node("../Lessons").panel.visible)
 	if under and card.visible:
 		var b: Button = bubbles[nearby]
 		card.position = b.position + Vector2((b.size.x - card.size.x) * 0.5, b.size.y + 6.0)
+
+
+## Is this one of a couple who are talking to each other?
+func _with_each_other(who: Node3D) -> bool:
+	return get_tree().get_nodes_in_group(&"couples").any(func(c: Node) -> bool: return c.speaking() and who in c.pair)
 
 
 func _place(c: Button, over: Node3D, on: bool) -> void:

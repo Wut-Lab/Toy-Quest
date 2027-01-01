@@ -6,9 +6,10 @@ const pondKeep = k => { if (!pondHeard(k)) G_.heard.push(POND.ids[k]); saveGame(
 function pondWet(x, z){                                   // how deep in the pond a place is: below 1 = in the water (the same sum as in pond_shape.py)
   const u = (x - POND.at[0])/POND.r[0], v = (z - POND.at[1])/POND.r[1], a = Math.atan2(v, u); return Math.hypot(u, v)/POND.wave.reduce((s, w) => s + w[0]*Math.sin(w[1]*a + w[2]), 1);
 }
-const PLANTS = {reeds: [.3, .55, 1], lily: [0, .5, 1]}, pondBeds = []; let waterLevel = 2, waterPicked = false, waterMesh = null;      // share of the plants that is drawn with the water on low, medium and high (Options); pondBeds = their batches: [batch, kind, how many always stay]
+const PLANTS = {reeds: [.3, .55, 1], lily: [0, .5, 1]}, pondBeds = []; let streamWater = null, waterLevel = 2, waterPicked = false, waterMesh = null;      // share of the plants that is drawn with the water on low, medium and high (Options); pondBeds = their batches: [batch, kind, how many always stay]
 try { const n = localStorage.getItem('nutcracker-water'); if (['0', '1', '2'].includes(n)) waterLevel = +n, waterPicked = true; } catch {}
 function pondBed(im, kind, list){                         // the village tells us about each batch it makes
+  if (kind === 'village_stream' && im.material.name === 'StreamWater') streamWater = im.material;      // the stream by Lantern Village: its waves run along it (stream.gd)
   if (kind === 'pond_water') waterMesh = im; else if (PLANTS[kind]) pondBeds.push([im, kind, kind === 'reeds' ? list.filter(q => VIL.put.reeds.indexOf(q) < POND.keep).length : 0, list.length]);      // those that hold the boat and hide the gap come first
 }
 // the water itself (the same as water.gdshader): light and clear at the shore, deep in the middle, a soft edge of foam that laps at the shore and round the stones, ripples, and on High a true

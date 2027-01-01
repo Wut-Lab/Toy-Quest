@@ -1,5 +1,5 @@
-// ---- the market in Minute City: birdseed, a crate that is opened on the spot, and today's bundle of one material (VIL.market = Barley's counter; same as game_state.gd and shop.gd)
-const MARKET = VIL.market, CRATE = {price:10, pieces:[4, 7], lucky:.1, jackpot:12}, BUNDLE = {pieces:[8, 12], each:1.5};      // lucky = the chance that a crate holds as much as jackpot says, each = gold for one piece
+// ---- the market in Minute City: birdseed, a crate that is opened on the spot, and today's bundle of one material (VIL.counters = Barley's counter, and Wick's in Lantern Village; same as game_state.gd and shop.gd)
+const MARKET = VIL.counters[0], counterAt = () => { const s = stallAt(player.root.position); return VIL.counters.includes(s) ? s : null; }, CRATE = {price:10, pieces:[4, 7], lucky:.1, jackpot:12}, BUNDLE = {pieces:[8, 12], each:1.5};      // lucky = the chance that a crate holds as much as jackpot says, each = gold for one piece
 const battleGoods = () => Object.keys(CONSUMABLES).filter(n => !forTheRoad(n));
 function bundle(){                                            // {material, n, price}: the date decides, well shaken, so that it is the same wherever you play
   const draw = (mix, of) => { let x = (today() + mix) >>> 0; for (let i = 0; i < 2; i++) x = Math.imul(x ^ x >>> 16, 0x45d9f3b) >>> 0; return ((x ^ x >>> 16) >>> 0) % of; }, n = BUNDLE.pieces[0] + draw(70000, BUNDLE.pieces[1] - BUNDLE.pieces[0] + 1);
@@ -10,7 +10,7 @@ function layOut(){                                            // on the counter 
   const node = VIL.rooms.find(q => q.home === 'Market').node, b = bundle(); if (!node) return;
   for (const m in MATERIALS) node.getObjectByName('Bundle' + MATERIALS[m].name).visible = m === b.material && !bundleSold();
 }
-const barley = (text, time = 3.5) => personSays(minis.find(m => m.def.name === MARKET.keeper), MARKET.keeper + ': ' + text, time);
+const keeperSays = (c, text, time = 3.5) => personSays(minis.find(m => m.def.name === c.keeper), c.keeper + ': ' + text, time), barley = text => keeperSays(MARKET, text);
 function buyCrate(){
   if (!pay(CRATE.price)) return; const got = {}, n = Math.random() < CRATE.lucky ? CRATE.jackpot : CRATE.pieces[0] + Math.floor(Math.random()*(CRATE.pieces[1] - CRATE.pieces[0] + 1));
   for (let i = 0; i < n; i++){ const m = anyOf(Object.keys(MATERIALS)); got[m] = (got[m] || 0) + 1; }
@@ -20,9 +20,10 @@ function buyBundle(){
   const b = bundle(); if (bundleSold() || !pay(b.price)) return; G_.bundleDay = today(); const got = {[b.material]: b.n};
   addScrap(got); saveGame(); Snd.play('buy'); showItems(); showShop(); layOut(); barley(MARKET.Bundle); toast(`You got ${scrapText(got)}.`, 3);
 }
-function marketGoods(row, offer, supply){                     // the three things on the shelf; row, offer and supply as in showShop
+function counterGoods(c, row, offer, supply){                 // what this keeper sells: things to use up, and at the market also the crate and the bundle; row, offer and supply as in showShop
+  if (!c.daily) return c.sells.map(supply);
   const b = bundle(), m = MATERIALS[b.material].name, note = `${b.n} pieces of ${m.toLowerCase()}\nToday only`;
-  return [...Object.keys(CONSUMABLES).filter(k => CONSUMABLES[k].shop === 'market').map(supply),
+  return [...c.sells.map(supply),
     offer('Mystery Crate', `${CRATE.pieces[0]} to ${CRATE.pieces[1]} pieces of mixed scrap, or ${CRATE.jackpot} if you are lucky`, CRATE.price, buyCrate, 1),
     bundleSold() ? row(m + ' Bundle', note, 'Sold out', false) : offer(m + ' Bundle', note, b.price, buyBundle, 2)];
 }

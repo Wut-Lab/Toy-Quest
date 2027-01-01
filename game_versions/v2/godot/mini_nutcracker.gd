@@ -23,6 +23,8 @@ var loop := false                     # walks round and round instead
 var roam: Array = []                  # wanders freely inside these borders: x and z from, x and z to
 var pinned := false                   # never leaves its place, not even to fall (it stands behind a counter)
 var sits := false                     # sits on a bench or a chair, legs straight out, and never turns or gets up
+var lean: Array = []                  # how it nestles up to somebody while it sits: [bone, degrees forward, round, sideways]
+var _leant := {}                      # bone -> how the clip had it, and how it is now
 var face := 0.0                       # which way it looks while standing at its house
 var _leg := 0
 var _way := 1
@@ -64,6 +66,13 @@ func _apply_sit() -> void:
 	for n in ["Leg_L", "Leg_R"]:
 		var b := skel.find_bone(n)
 		skel.set_bone_pose_rotation(b, skel.get_bone_rest(b).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, -1.5))
+	for q in lean:
+		var b := skel.find_bone(q[0])
+		var was := skel.get_bone_pose_rotation(b)
+		if _leant.has(b) and was.is_equal_approx(_leant[b][1]):      # the clip left this bone alone since: don't lean twice
+			was = _leant[b][0]
+		skel.set_bone_pose_rotation(b, was * Quaternion.from_euler(Vector3(deg_to_rad(q[1]), deg_to_rad(q[2]), deg_to_rad(q[3]))))
+		_leant[b] = [was, skel.get_bone_pose_rotation(b)]
 
 
 ## Called by talk.gd.

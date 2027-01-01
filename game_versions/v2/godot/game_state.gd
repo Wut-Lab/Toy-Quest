@@ -185,14 +185,14 @@ const UPGRADES := {
 ##   storm = shaken in battle: for so many rounds a blizzard makes the other side miss (see BLIZZARD)
 ##   seed = only from the Bag: for so many seconds rare toys are more likely on all roads (see roll_wild)
 ##   spray = only from the Bag: for so many seconds wild toys walk away from you (see wild_toy.gd)
-##   shop = who sells it, if it is not the market stall: "market" = Barley, in Minute City
+##   shop = who sells it, if it is not the market stall: "market" = Barley, in Minute City (who sells what at which counter: "counters" in the map)
 ##   from = where to find it, if not at the stall (for the Game Guide)
 const CONSUMABLES := {
 	"Patch Kit": {"price": 8, "mend": 0.25, "note": "restores 25% of one fighter's Health"},
 	"Spare Spring": {"wake": 0.25, "note": "gets a knocked-out toy up with 25% Health", "from": "Treasure chests: two in the dark forest, one on the Mountain Pass"},
 	"Snow Globe": {"storm": 3, "note": "foes miss 70% for 3 rounds", "from": "A chest hidden where the yetis live, and now and then the great clock's chest"},
-	"Pepper Spray": {"price": 10, "shop": "market", "spray": 120, "note": "wild toys walk away from you for 2 minutes", "from": "The Market in Minute City"},
-	"Birdseed": {"price": 12, "shop": "market", "seed": 600, "note": "rare toys show up more often for 10 minutes", "from": "The Market in Minute City"},
+	"Pepper Spray": {"price": 10, "shop": "market", "spray": 120, "note": "wild toys walk away from you for 2 minutes", "from": "The Market in Minute City, The Night Light in Lantern Village"},
+	"Birdseed": {"price": 12, "shop": "market", "seed": 600, "note": "rare toys show up more often for 10 minutes", "from": "The Market in Minute City, The Night Light in Lantern Village"},
 }
 ## The other two things Barley sells. They go straight to your scrap: a crate full of who knows what, and a bundle of one material, another one every day.
 const CRATE := {"price": 10, "pieces": [4, 7], "lucky": 0.1, "jackpot": 12}      # lucky = the chance that it holds as much as jackpot says

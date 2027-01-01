@@ -768,14 +768,14 @@
    "shop": "market",
    "spray": 120,
    "note": "wild toys walk away from you for 2 minutes",
-   "from": "The Market in Minute City"
+   "from": "The Market in Minute City, The Night Light in Lantern Village"
   },
   "Birdseed": {
    "price": 12,
    "shop": "market",
    "seed": 600,
    "note": "rare toys show up more often for 10 minutes",
-   "from": "The Market in Minute City"
+   "from": "The Market in Minute City, The Night Light in Lantern Village"
   }
  },
  "crate": {
@@ -1839,6 +1839,22 @@
    }
   },
   {
+   "name": "Wick",
+   "color": "scarf_yellow",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     3560.95,
+     -0.95
+    ]
+   ],
+   "line": "Forty dips for one candle. I count them like sheep. That's why I never finish fifty.",
+   "home": "inside",
+   "y": 0.48,
+   "pin": 1.0
+  },
+  {
    "name": "Howard",
    "color": "guide",
    "size": 1.0,
@@ -2009,6 +2025,223 @@
    "greet": "",
    "y": 11.5,
    "part": "hideout"
+  },
+  {
+   "name": "Violet",
+   "color": "scarf_purple",
+   "size": 0.95,
+   "face": 135.0,
+   "route": [
+    [
+     135.733,
+     6.716
+    ]
+   ],
+   "line": "Oh, hello! Do sit down. There's plenty of room.",
+   "home": "lanterns",
+   "y": 0.17,
+   "pin": 1.0,
+   "sits": 1.0,
+   "lean": [
+    [
+     "Spine",
+     3.0,
+     0.0,
+     5.0
+    ],
+    [
+     "Head",
+     3.0,
+     -12.0,
+     7.0
+    ],
+    [
+     "UpperArm_R",
+     -40.0,
+     0.0,
+     0.0
+    ],
+    [
+     "ForeArm_R",
+     -22.0,
+     0.0,
+     0.0
+    ],
+    [
+     "UpperArm_L",
+     -26.0,
+     0.0,
+     0.0
+    ],
+    [
+     "ForeArm_L",
+     -30.0,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "name": "Forest",
+   "color": "green",
+   "size": 1.0,
+   "face": 135.0,
+   "route": [
+    [
+     136.284,
+     7.267
+    ]
+   ],
+   "line": "Oh, hello! Do sit down. There's plenty of room.",
+   "home": "lanterns",
+   "y": 0.17,
+   "pin": 1.0,
+   "sits": 1.0,
+   "lean": [
+    [
+     "Spine",
+     3.0,
+     0.0,
+     -4.0
+    ],
+    [
+     "Head",
+     4.0,
+     12.0,
+     -3.0
+    ],
+    [
+     "UpperArm_L",
+     -38.0,
+     0.0,
+     0.0
+    ],
+    [
+     "ForeArm_L",
+     -20.0,
+     0.0,
+     0.0
+    ],
+    [
+     "UpperArm_R",
+     -24.0,
+     0.0,
+     0.0
+    ],
+    [
+     "ForeArm_R",
+     -26.0,
+     0.0,
+     0.0
+    ]
+   ]
+  },
+  {
+   "name": "Heather",
+   "color": "old_lady",
+   "size": 0.91,
+   "face": 90.0,
+   "route": [
+    [
+     135.97,
+     -10.492
+    ]
+   ],
+   "line": "A visitor, Sage! Sit up straight.",
+   "home": "lanterns",
+   "y": 0.17,
+   "pin": 1.0,
+   "sits": 1.0
+  },
+  {
+   "name": "Sage",
+   "color": "old_gentleman",
+   "size": 1.0,
+   "face": 90.0,
+   "route": [
+    [
+     135.97,
+     -9.908
+    ]
+   ],
+   "line": "I am sitting up straight, Heather. This is how I come now.",
+   "home": "lanterns",
+   "y": 0.17,
+   "pin": 1.0,
+   "sits": 1.0
+  },
+  {
+   "name": "Goddard",
+   "color": "goddard",
+   "size": 1.05,
+   "face": 15.0,
+   "route": [
+    [
+     156.7,
+     -2.35
+    ]
+   ],
+   "line": "Halt! Who goes there? ...Oh. You do. Carry on, then. And I was NOT asleep. I was guarding with my eyes closed.",
+   "home": "lanterns",
+   "pin": 1.0
+  },
+  {
+   "name": "Nod",
+   "color": "blue",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     140.2,
+     11.4
+    ],
+    [
+     140.2,
+     14.4
+    ],
+    [
+     140.2,
+     17.2
+    ]
+   ],
+   "line": "I light every lantern at dusk and put them out in the morning. It's been dusk for so long. I could really use a morning.",
+   "home": "lanterns"
+  },
+  {
+   "name": "Fern",
+   "color": "scarf_red",
+   "size": 0.97,
+   "face": 75.0,
+   "route": [
+    [
+     149.3,
+     6.7
+    ]
+   ],
+   "line": "I send a leaf down the stream every evening. One day one of them will come back and tell me where it goes.",
+   "home": "lanterns"
+  },
+  {
+   "name": "Thistle",
+   "color": "red",
+   "size": 0.95,
+   "face": 180.0,
+   "route": [
+    [
+     137.9,
+     -3.2
+    ],
+    [
+     137.8,
+     -6.4
+    ],
+    [
+     138.0,
+     -9.6
+    ]
+   ],
+   "line": "Shhh! You walk like a marching band. Heel, then toe. Heel, then toe. See? Much better.",
+   "home": "lanterns"
   }
  ],
  "orders": {

@@ -399,7 +399,7 @@ if WHO == 'market':
     g += put(gable(ty, -tx, tx, E2, radians(40), .075, ACROSS_ := RZ(pi/2), CREAM, sh=GREENS), T3((0, C_, 0)))
     TP = E2+ty*math.tan(radians(40))+.06; g += [box((0, C_, TP+.03), (.17, .17, .14), CREAM, .010), box((0, C_, TP+.105), (.20, .20, .016), GOLD, .003), rod((0, C_, TP+.17), .010, .13, GOLD, seg=12)]+[xform(lathe('apple', [(1e-4, .012), (.03, 0), (.062, .030), (.072, .070), (.055, .108), (.022, .112), (1e-4, .095)], RED, 24), T3((0, C_, TP+.215))), rod((0, C_, TP+.340), .006, .05, OAK, seg=8), xform(prism([(0, 0), (.035, .022), (.075, .012), (.04, -.012)], -.004, .004, GREEN, .001), T3((0, C_, TP+.345)))]
     # the name, on a gable of its own over the door
-    g += put(gable(.36, -.16, .12, .985, radians(40), .055, sh=GREENS, wall=RED), T3((0, Y, 0)))+[box((0, Y-.022, .90), (.74, .30, .17), RED, .010), box((0, Y-.024, .982), (.78, .33, .016), GOLD, .003), box((0, Y-.024, .815), (.78, .33, .016), GOLD, .003)]+put([xform(text('Market', .145, PAPERW, .012), T3((0, -.177, .897)))]+put(porthole(.060), T3((0, -.166, 1.09))), T3((0, Y, 0)))
+    g += put(gable(.36, -.16, .12, .985, radians(40), .055, sh=GREENS, wall=RED), T3((0, Y, 0)))+[box((0, Y-.022, .90), (.74, .30, .17), RED, .010), box((0, Y-.024, .982), (.78, .33, .016), GOLD, .003), box((0, Y-.024, .815), (.78, .33, .016), GOLD, .003)]+put([xform(text('Market', .145, PAPERW, .012), T3((0, -.177, .897)))], T3((0, Y, 0)))
     # the door, and lamps beside it
     g += door('MarketDoor', root, .28, .51, Z0, Y, GREEN, True)+[box((0, Y-.13, .020), (.44, .17, .040), GREY, .012), box((0, Y-.23, .010), (.54, .10, .020), GREY, .008)]
     for s in (1, -1): g += lamp_(s*.195, Y-.075, .52)

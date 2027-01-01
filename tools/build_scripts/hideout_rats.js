@@ -13,7 +13,7 @@ class HutRat extends PassRat {
   rise(x, z){ this.seat = 0; this.body.sit = false; this.root.position.set(x, 0, z); }
   run(way){ this.path = way.map(q => [...q]); this.ran = true; this.pace = 3.2; this.rad = 0; }
 }
-let hutRats = [], hutState = [], hutTold = {}, hutQuiet = 0, hutMumble = 2, hutLine = 0, hutBeaten = -1, hutParted = false, hutWild = null, hutSeen = '', hutOffer = '', hutFlying = false, hutReady = false, hutWay = [], hutWalks = '', ticker = null, hutArrow = null, hutToy = null;
+let hutRats = [], hutState = [], hutTold = {}, hutQuiet = 0, hutMumble = 2, hutLine = 0, hutBeaten = -1, hutParted = false, hutRout = -1, hutWild = null, hutSeen = '', hutOffer = '', hutFlying = false, hutReady = false, hutWay = [], hutWalks = '', ticker = null, hutArrow = null, hutToy = null;
 const hutTalks = () => hutState.includes('talks'), hutBusy = () => hutFlying || !!speaker || !!duel || lessonsOpen() || doorRun, hutFar = g => g.root.position.distanceTo(player.root.position), hutUp = i => i < HUT_MATE && hutState[i] === 'waits' && (!HUT.rats[i].after || G_.heard.includes(HUT.rats[i].after));
 function placeHut(kit){
   placePins();
@@ -27,7 +27,7 @@ function hutStand(i){                                     // where he is while n
 function hutGone(i){ const g = hutRats[i]; if (g){ if (speaker === g){ speaker = null; andThen = null; } dismiss([g]); } hutRats[i] = null; hutState[i] = 'gone'; }
 function resetHut(){
   for (let i = 0; i <= HUT_MATE; i++){ hutGone(i); if (!hutOver(i)){ hutState[i] = 'waits'; hutStand(i); } } if (ticker){ dismiss([ticker]); ticker = null; }
-  hutTold = {}; hutBeaten = -1; hutWild = null; hutSeen = here?.home || ''; hutOffer = hutWalks = ''; hutFlying = hutReady = false; const h = howardOf('hideout'); if (h) putHoward(h, false);
+  hutTold = {}; hutBeaten = hutRout = -1; hutWild = null; hutSeen = here?.home || ''; hutOffer = hutWalks = ''; hutFlying = hutReady = false; const h = howardOf('hideout'); if (h) putHoward(h, false);
 }
 function hutChallenge(i){                                 // he has seen you: up from his desk, says his piece, and then the battle
   const r = HUT.rats[i], g = hutRats[i], words = hutTold[i] ? r.again : r.first; hutState[i] = 'talks'; hutQuiet = 4; g.path = []; hutTold[i] = true;
@@ -50,13 +50,22 @@ function hutLost(i){
   if (!i && mate){ run(2.2, () => {}).then(() => { if (hutRats[HUT_MATE] === mate){ guardSays(mate, RAT + HUT.mate.yield, 3.6); wait(2.4).then(() => mate.run(HUT.mate.flee)); } }); hutState[HUT_MATE] = 'leaves'; toast(HUT.mate.toast, 4); }      // the other one has seen enough
 }
 function hutPage(r){ if (r.page){ Snd.play('item'); showItems(); } if (r.toast) toast(r.toast, 5); }
+function hutRetreat(dt){                                  // the boss is beaten: his soldiers come running to him, he shows them the door, and he is the last to leave (hutRout = seconds since he called, -1 = nobody is retreating)
+  const i = HUT_MATE - 1, r = HUT.rats[i].rout, was = hutRout; hutRout += dt;
+  for (const [k, at, way, text] of r.come){
+    if (was <= at && hutRout > at){ hutStand(k); const g = hutRats[k]; g.rise(...r.from); g.run(way); hutState[k] = 'comes'; Snd.play('flee'); }
+    else if (hutState[k] === 'comes'){ const g = hutRats[k]; if (g.ran && !g.path.length){ g.ran = false; guardSays(g, RAT + text, r.says); } }
+  }
+  if (hutRout < r.when) return; hutRout = -1; const boss = hutRats[i]; guardSays(boss, HUT.boss + ': ' + r.shout, r.time); boss.run(HUT.rats[i].flee);
+  for (const [k] of r.come) if (hutRats[k]){ hutState[k] = 'leaves'; hutRats[k].run(r.out); } Snd.play('flee');
+}
 function watchHutRats(dt){
-  hutQuiet -= dt; if (hutBeaten >= 0) hutLost(hutBeaten);
+  hutQuiet -= dt; if (hutRout >= 0) hutRetreat(dt); if (hutBeaten >= 0) hutLost(hutBeaten);
   for (let i = 0; i <= HUT_MATE; i++){
     const g = hutRats[i], r = hutPlan(i), at = hutState[i]; if (!g){ if (at === 'waits') hutStand(i); continue; }
     if (at === 'leaves'){
-      if (r.window && !hutParted){ if (!lessonsOpen()){ hutParted = true; Snd.play('flee'); hutPage(r); g.run(r.flee); } }      // he has finished, or you have heard enough
-      else if (g.ran && !g.path.length) hutGone(i);
+      if (r.window && !hutParted){ if (!lessonsOpen()){ hutParted = true; hutPage(r); hutRout = 0; } }      // he has finished, or you have heard enough
+      else if (hutRout < 0 && g.ran && !g.path.length) hutGone(i);
     } else if (at === 'talks'){ if (r.window && !lessonsOpen()) hutStand(i); }      // you walked off, or closed the window
     else if (at === 'waits' && hutUp(i) && hutFar(g) < 12){
       if (r.walk && !g.path.length && g.talkLeft <= 0){ g.pace = .8; g.path = r.walk.map(q => [...q]); }

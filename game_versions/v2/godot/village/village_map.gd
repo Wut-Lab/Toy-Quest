@@ -164,6 +164,15 @@ static func on_pass(p: Vector3) -> bool:
 	return p.x > data.bridge.foot and p.x < INDOORS
 
 
+## How much of an evening it is here, 0 to 1: it is always dusk in Lantern Village, and it grows dark on the way down to it (the web page has the same in dusk.js).
+static func dusk(p: Vector3) -> float:
+	var v: Array = data.bridge.village
+	var x: float = p.x - (v[0] + v[1]) / 2.0
+	if p.x > INDOORS or p.y > 40.0:       # (or high above, where the map is drawn from)
+		return 0.0
+	return 1.0 - smoothstep(26.0, 58.0, Vector2(x * (1.0 if x > 0.0 else 1.7), p.z - (v[2] + v[3]) / 2.0).length())
+
+
 ## Is this in the rat soldiers' cabin?
 static func in_hut(p: Vector3) -> bool:
 	return p.x > INDOORS and data.rooms.any(func(r: Dictionary) -> bool: return r.get("home", "").begins_with("Hut") and absf(p.x - r.x) < 50.0)

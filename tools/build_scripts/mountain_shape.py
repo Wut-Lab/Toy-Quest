@@ -31,8 +31,17 @@ DOWN_ = _curve([FORK2, (221.5, 28.0, 12.2), (214.5, 24.6, 12.5), (207.0, 21.0, 1
 DEN, DEN_H = (232.5, 250.5, 3.0, 25.5), 12.4                 # the yetis' hollow [x0, x1, z0, z1] and how high it lies
 INTO_ = _curve([FORK2, (231.0, 29.0, 12.1), (235.5, 24.5, 12.3), (239.5, 19.5, DEN_H)], .4)
 SLIDE = (232.0, 51.6)                                      # snow and boulders lie across the north branch until the hideout is done with
-VGATE = (164.5, 4.15, 90)                                  # the gate in front of the next village: shut for now. x, z, which way it looks
+VGATE = (164.5, 4.15, 90)                                  # the gate in front of Lantern Village, always open. x, z, which way it looks
 VILLAGE = (139.0, 4.0, 21.0)                               # the clearing behind it: its middle and how wide
+VEDGE = 19.2                                               # how far from its middle you can walk
+BROOK = (-21.0, 31.0)                                      # a small stream runs across the way into the village, from this z to that
+def brook(z): u = np.asarray(z, float)-4; return 152.0+.9*(1-np.cos(u*.33))*np.where(u > 0, 1, -.8)      # its middle: x at this z
+def brook_w(z): z = np.asarray(z, float); return .85+.10*np.sin(z*.9)+.05*np.sin(z*2.3)      # half as wide as it is
+FOOTBRIDGE = (152.0, 4.0, 2.5, 1.15, .50)                  # the wooden bridge over it: x, z, half its length, half the width you can walk on, how high it arches
+COTTAGE, LOOKOUT = (158.6, 14.2, 180), (157.4, -5.2, 0)    # on the mountain's side of it: a cottage on the left as you come in, a wooden tower on the right
+LOG2, FOREST2, OLDHOME = (146.6, -7.2, 270), (139.0, 23.4, 180), (139.0, -18.0, 0)      # beside the right-hand path another log cottage, at the end of the left one another of boards, and at the end of the right one a brown house like those in Pine Block Village
+NIGHTSHOP = (146.7, 15.6, 270)                             # the village's shop, across the path from the log cottage
+LOGHOUSE, STUMP = (130.2, 15.0, 90), (130.6, -7.0, 90)      # two more cottages behind the great lantern, one beside each path: whole logs, and an old tree stump
 DEN_CHEST = (246.4, 5.3, 35)                              # the chest at the back of the hollow, behind rocks and firs
 FORK_SIGN = (226.6, 28.5, 16)                              # says which way is which at the second fork
 STREAM = [(193.5, 74.2), (198.5, 76.4), (203, 77.2), (208, 76.6), (212.6, 77.0)]; ICE, POND = 3.85, (193.5, 74.2, 3.5)      # the frozen stream runs from the foot of a frozen fall, under the bridge, into a pond inside the bend
@@ -87,7 +96,9 @@ def height(x, z, ice=True):                                 # ice = with the bed
     d = np.minimum(near_way(x, z, STREAM)-1.15, np.hypot(x-POND[0], z-POND[1])-POND[2]); return np.where(x < 214, np.minimum(out, ICE-.35+1.4*np.clip(d+.25, 0, None)), out)
 def climb(x, z): return height(x, z, False)                # what you walk on
 def walls_():                                              # the edge of the ground you can walk on, as short straight lines [x0, z0, x1, z1] with the ground on the right as you see it on a map
-    d = .25; xs, zs = np.arange(158, 256, d), np.arange(-2, 96, d); G = ground_(*np.meshgrid(xs, zs)); E, at = {}, lambda a, b, p, q: tuple(np.round(np.array(p)+(np.array(q)-np.array(p))*a/(a-b), 4))
+    return _walls(158, 256, -2, 96)+_walls(114, 158, -20, 30)      # the pass, and Lantern Village
+def _walls(x0_, x1_, z0_, z1_):
+    d = .25; xs, zs = np.arange(x0_, x1_+d/2, d), np.arange(z0_, z1_+d/2, d); X_, Z_ = np.meshgrid(xs, zs); G = np.minimum(ground_(X_, Z_), np.minimum(np.hypot(X_-VILLAGE[0], Z_-VILLAGE[1])-VEDGE, _box(X_, Z_, 152, 164, -4.0, 11.6, 2))); E, at = {}, lambda a, b, p, q: tuple(np.round(np.array(p)+(np.array(q)-np.array(p))*a/(a-b), 4))
     for j in range(len(zs)-1):
         for i in range(len(xs)-1):
             P = [(xs[i], zs[j]), (xs[i+1], zs[j]), (xs[i+1], zs[j+1]), (xs[i], zs[j+1])]; v = [G[j, i], G[j, i+1], G[j+1, i+1], G[j+1, i]]; go = [at(v[k], v[(k+1) % 4], P[k], P[(k+1) % 4]) if (v[k] < 0) != (v[(k+1) % 4] < 0) else None for k in range(4)]
@@ -102,7 +113,7 @@ def walls_():                                              # the edge of the gro
             if len(L) < 3: return L
             (ax, az), (bx_, bz) = L[0], L[-1]; q = [float(near_way(x, z, [(ax, az), (bx_, bz)])) if (ax, az) != (bx_, bz) else float(np.hypot(x-ax, z-az)) for x, z in L[1:-1]]; k = int(np.argmax(q))
             return [L[0], L[-1]] if q[k] < .06 else thin(L[:k+2])[:-1]+thin(L[k+1:])
-        L = thin(L); out += [[round(float(v), 2) for v in (*p, *q)] for p, q in zip(L, L[1:]) if max(p[0], q[0]) > 159.7]
+        L = thin(L); out += [[round(float(v), 2) for v in (*p, *q)] for p, q in zip(L, L[1:]) if max(p[0], q[0]) > 159.7 or max(p[1], q[1]) < 40]
     return out
 GRID = (156, -4, 103, 102)                                   # the ground as the games know it: from this x and z on, so many points each way, a metre apart
 def ground_table():                                        # heights in centimetres, row after row along x. (The bridge bears you: no stream under it)
