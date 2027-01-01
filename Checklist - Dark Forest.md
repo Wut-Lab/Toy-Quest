@@ -48,7 +48,11 @@
 - [x] The way up is a real climb: a wide landing with few trees, two bends, a frozen pond and waterfall, a wooden bridge, Brass at the top
 - [x] A side ledge with a log seat, a treasure chest (Spare Spring, Patch Kit, 10 gold) and a view over Minute City
 - [x] The road goes on to the right of Brass's cabin, cut through the rock, up to a roadblock ("The snow won. We are digging.")
-- [ ] What lies beyond the roadblock
+- [x] Somebody dug a way past the roadblock: the road leads into a hollow with the rat soldiers' hideout, the crashed airship "Big Cheese"
+- [x] A reason to go there: Howard waits on the clock bridge, explains repair shops and shops, and saw rat soldiers heading up the mountain, mumbling about flying. Then he goes home to his gray house
+- [ ] The rat soldiers in their hideout: who is there and what they say
+- [ ] How you get the Mini-Zeppelin (help them finish it, or win it in battle?), its picture in the menu, and fast travel
+- [ ] Inside the airship's cabin (?)
 - [x] Toys on the pass: Teddy Drummer, Glass Goose and, rarely, a wild Block Golem (Paper Dove moved out)
 - [ ] Plush Yeti, the surprise beyond the roadblock: designed, saved for later (see `Design - Plush Yeti.md`)
 - [ ] Inside Brass's cabin (?)

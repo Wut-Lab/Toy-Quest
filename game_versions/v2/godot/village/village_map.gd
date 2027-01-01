@@ -71,6 +71,19 @@ static func climb(x: float, z: float) -> float:
 	return lerpf(lerpf(h[at], h[at + 1], u - i), lerpf(h[at + int(g.nx)], h[at + int(g.nx) + 1], u - i), v - int(v)) * 0.01
 
 
+## How high the clock bridge is at this x.
+static func bridge(x: float) -> float:
+	var prof: Array = data.bridge.prof
+	for i in prof.size() - 1:
+		if x >= prof[i][0] and x < prof[i + 1][0]:
+			return lerpf(prof[i][1], prof[i + 1][1], (x - prof[i][0]) / (prof[i + 1][0] - prof[i][0]))
+	return 0.0
+
+
+static func on_bridge(p: Vector3) -> bool:
+	return absf(p.x - data.bridge.x) < data.bridge.half and absf(p.z - data.bridge.z) < 3.0
+
+
 ## Is there room for something here?
 static func is_free(x: float, z: float, gap: float) -> bool:
 	for b in boxes:

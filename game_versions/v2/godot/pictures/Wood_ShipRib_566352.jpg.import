@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdnkg5u4me6n7"
-path.bptc="res://.godot/imported/pass_ground_6fddb3.jpg-a4f4b6f4052fe33706a158d2e6a6d9de.bptc.ctex"
+uid="uid://bk7648vuxx8cw"
+path.bptc="res://.godot/imported/Wood_ShipRib_566352.jpg-60a75113847cde7f1832ff968efbb6cc.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/pass_ground_6fddb3.jpg"
-dest_files=["res://.godot/imported/pass_ground_6fddb3.jpg-a4f4b6f4052fe33706a158d2e6a6d9de.bptc.ctex"]
+source_file="res://pictures/Wood_ShipRib_566352.jpg"
+dest_files=["res://.godot/imported/Wood_ShipRib_566352.jpg-60a75113847cde7f1832ff968efbb6cc.bptc.ctex"]
 
 [params]
 

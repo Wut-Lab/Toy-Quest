@@ -6,7 +6,7 @@ from math import sin, cos, pi, radians, degrees, hypot
 random.seed(24); OUT = r'C:\BlenderAndAI\assets\village.json'
 ROAD, LINE, END, HALF = 1.6, 2.0, 22.6, 31.0            # half road width, fence line, end of the road, edge of the world
 FRONT = 4.7                                             # house fronts stand this far from the middle of the road
-SIZE = {'house_cottage': (3.3, 3.08, 2.75), 'house_lodge': (4.0, 4.53, 3.1), 'house_round': (2.95, 3.72, 2.9), 'house_player': (3.4, 3.08, 2.75)}     # half width, middle to front step, middle to back (solid part)
+SIZE = {'house_cottage': (3.3, 3.08, 2.75), 'house_lodge': (4.0, 4.53, 3.1), 'house_round': (2.95, 3.72, 2.9), 'house_player': (3.4, 3.08, 2.75), 'house_howard': (3.4, 3.08, 2.75)}     # half width, middle to front step, middle to back (solid part)
 put, boxes, npcs, paths, runs, houses = {}, [], [], [], [], []
 def add(k, x, z, rot=0, s=1, sx=1, y=0): put.setdefault(k, []).append([round(x, 3), round(z, 3), round(rot % 360, 2), round(s, 3), round(sx, 3)]+([y] if y else []))
 def box(x, z, hx, hz, top, base=0): boxes.append([round(x, 3), round(z, 3), round(hx, 3), round(hz, 3), round(base+top, 2) if base else top]+([round(base, 2)] if base else []))      # top = how high it is, base = the height of the ground there
@@ -509,7 +509,7 @@ for i in range(6):                                                              
     x = XB-BF-BL+7*i
     for s in (-1, 1): y = round(rise(x-XB)+LS, 3); add('bridge_lamp', x, ZB+s*2.07, 0, .8, y=y); lamps.append([round(x, 2), round(y+(3.64-LC)*.8, 2), round(ZB+s*2.07, 2)])
 add('house_bridge', XB, ZB)
-exec(open(r'C:\BlenderAndAI\tools\build_scripts\mountain_shape.py', encoding='utf8').read()); PY = TOP; pass_z = lambda x: float(way(x)); BRIDGE['pass'][1] = FOOT+1; BRIDGE['yard'] = [FOOT-.6, 235.0, 38.0, 95.0]; BRIDGE['foot'] = FOOT      # the road up the pass: behind the towers you can walk as far as WALLS lets you, on the ground in GROUND
+exec(open(r'C:\BlenderAndAI\tools\build_scripts\mountain_shape.py', encoding='utf8').read()); PY = TOP; pass_z = lambda x: float(way(x)); BRIDGE['pass'][1] = FOOT+1; BRIDGE['yard'] = [FOOT-.6, 248.0, 38.0, 95.0]; BRIDGE['foot'] = FOOT      # the road up the pass: behind the towers you can walk as far as WALLS lets you, on the ground in GROUND
 WALLS = walls_(); GROUND = {'x': GRID[0], 'z': GRID[1], 'nx': GRID[2], 'nz': GRID[3], 'h': ground_table()}; on_deck = lambda x, z, gap: float(near_way(x, z, STREAM)) < gap+1.2 or hypot(x-POND[0], z-POND[1]) < POND[2]+gap
 HX = 145.0                # (X0 = the foot of the mountains); the two houses in front of the towers
 for s in (-1, 1): edge(XB+BF+BL, ZB+s*(RW+o_), XE-2.6, ZB+s*(RW+o_), (HX-GAP, HX+GAP)); edge(TX+SQ+.2, ZB+s*(RW+o_), XB-BF-BL-.2, ZB+s*(RW+o_))
@@ -622,8 +622,14 @@ for s in (-1, 1):
     npcs.append({'name': who[0], 'color': who[1], 'size': 1.0, 'face': 270-s*30, 'route': [[round(PE+2.5*sin(d_), 2), round(z+2.5*cos(d_), 2)]], 'line': who[2], 'home': 'station', 'y': .31, 'pin': 1}); lamps.append([round(PE+2.1*sin(d_), 2), 2.65, round(z+2.1*cos(d_), 2)])
 add('house_bar', PE+.6, ZB, 270, .86); [box(PE+.6, ZB+s*2.95, .25, .45, 1.6) for s in (-1, 1)]      # its pole and what you bump into: ERRAND
 # further on the road cuts through the rock, and a roadblock closes it
-add('roadblock', *BLOCK[:3], y=round(BLOCK[3], 2)); lamps += [[round(BLOCK[0]+s*2.5*cos(radians(BLOCK[2])), 2), round(BLOCK[3]+1.46, 2), round(BLOCK[1]-s*2.5*sin(radians(BLOCK[2])), 2)] for s in (-1, 1)]      # its two lanterns
+add('roadblock', *BLOCK[:3], y=round(BLOCK[3], 2)); lamps += [[round(BLOCK[0]+s*2.5*cos(radians(BLOCK[2])), 2), round(BLOCK[3]+1.46, 2), round(BLOCK[1]-s*2.5*sin(radians(BLOCK[2])), 2)] for s in (-1,)]      # its lantern; somebody has dug a way past on the right
 print('through the rock: boulders', spot(11, 210, 226, 48, 64, 2.2, lambda x, z: -.7 < rim(x, z) < .5 and off_(x, z) > 4.5, lambda x, z: rock(x, z, rp.uniform(.4, 1.0), 'rock_snow')), 'firs', spot(5, 210, 238, 44, 70, 4.0, lambda x, z: .8 < rim(x, z) < 3 and off_(x, z) > 6, fir))
+# the rat soldiers' hideout at the end of it: an airship that came down here, and its cabin (hideout.py). What you bump into is in mountain_shape.py (_shut); these keep the camera out
+for k, x, z, t, h in HIDE_PUT: add(k, x, z, t, y=round(float(climb(x, z))-h, 2)); k == 'test_model' and box(x, z, .22, .22, .7, round(float(climb(x, z)), 2))
+lamps += [[x, round(y, 2), z] for x, y, z in HIDE_LAMPS]
+for x, z, t, s in ((240.2, 81.3, 40, .90), (229.2, 79.9, 160, .82), (228.3, 76.2, 280, .78)): y = float(climb(x, z)); add('tree_snow', x, z, t, s, 1, round(y-.15, 2)); box(x, z, .17, .17, 5, y)      # firs on either side of their cabin
+for k in range(6): t = (k+.5)/6; box(HULL[0][0]+(HULL[1][0]-HULL[0][0])*t, HULL[0][1]+(HULL[1][1]-HULL[0][1])*t, 1.7, 1.25, 6.5, HIDE)
+box(HUT[0]-.3, HUT[1]+.05, 3.5, 1.2, 6.5, HIDE)
 # the ice and the bridge over it
 add('ice', X0, MZ); add('snow_bridge', *BRIDGE_[:3], y=round(float(climb(*BRIDGE_[:2]))+.05, 2))
 # Brass's place, off the road: a cabin with a roof beside it over a fire pit, logs to sit on, a rail fence with a gap, and a sign where the path begins (mountain_pass.py)
@@ -917,6 +923,32 @@ STALL2 = {'x': 1040+120*4, 'z': -.55, 'hx': 2.18, 'hz': .40, 'top': 1.1}      # 
 # ---- how a game begins: the red one in front of their house, looking down the road; the other two on a bench under the apple tree, on the way into the village
 bench(-8.2, -6.7)
 START = {'at': [-17.7, -3.1], 'face': 85, 'bench': len(benches)-1}
+# The house across from the players' own is Howard's (howard_house.py). It was a brown lodge, and is only swapped here: all trees and grass were planted around that one, and stay where they are.
+# Alder, who lived there, is out on the road looking for his toy train. The stone owl stands in the front yard
+d, side = SPOTS[2]; W_ = A['W']; lodge = [round(v, 3) for v in W_.at(d, side*(FRONT+SIZE['house_lodge'][1]))]; put['house_lodge'] = [p for p in put['house_lodge'] if p[:2] != lodge]
+was = [b for b in boxes if abs(b[0]-lodge[0]) < 2 and 4.6 < b[1] < 12.5 and b[2] > .5]; assert len(was) == 3, was; boxes[:] = [b for b in boxes if b not in was]; hw, fr, bk = SIZE['house_howard']
+add('house_howard', *W_.at(d, side*(FRONT+fr)), W_.face(side)); W_.box(d, side*(FRONT+fr+(bk-fr+.62)/2), hw, (fr-.62+bk)/2, 6); next(q for q in houses if q[0] == 'W' and q[3] == 'house_lodge')[3] = 'house_howard'
+next(n for n in npcs if n['name'] == 'Alder').update(home='', route=[[-21.6, 1.05], [-10.5, 1.05]])
+OWL = (-15.35, 3.25); add('owl_statue', *OWL, 180); box(*OWL, .40, .40, 1.85); LUG = (-19.73, 5.26); box(*LUG, .66, .36, 1.2)      # the owl, and his luggage below the window on the other side (howard_house.py)
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if hypot(p[0]-OWL[0], p[1]-OWL[1]) > .5 and not (abs(p[0]-LUG[0]) < .9 and abs(p[1]-LUG[1]) < .55)]
+# Howard's room (homes.py), added last so that the seats before it keep their numbers
+TOWNROOMS.insert(-1, room(16, 'Howard', 'howard_inside', 4.3, 3.4, [(-1.60, -3.0, 1.03, .33, .85), (-1.90, -2.22, .21, .21, .5), (-.05, -2.85, .30, .30, 1.1), (2.2, -3.0, .98, .42, 3.5), (.88, -2.95, .24, .24, .4),      # desk, stool, globe, hearth, firewood
+  (-4.05, -1.30, .24, .86, 2.2), (-3.62, 2.20, .56, 1.10, .6), (3.80, 2.20, .42, .60, .9)], [(-.3, 2.6, -.1), (2.2, .75, -2.4)], (3.80, -.35, 270, 1), {'Front': 'Howard'}))      # bookcase, bed, trunk
+# ---- a small garden where the west road ends, just past the players' house and Howard's: a bench among flowering bushes, looking back down the road, with a golden oak behind it and a chest behind the oak
+GX, GT, GC_ = -25.7, -27.55, (-28.45, 0)                   # the bench, the tree, the chest
+put['bench'].append([GX, 0, 90, 1, 1]); box(GX, 0, .25, .95, .45); box(GX-.21, 0, .06, .95, 1.0); benches.append([GX, 0, 90]); add('tree_oak', GT, 0, 70, .92); box(GT, 0, .27, .27, 5)
+garden_ = [('bush_flower', -25.55, 1.75, .62), ('bush_flower', -25.55, -1.75, .62), ('bush_berry', -26.55, 2.55, .66), ('bush_berry', -26.55, -2.55, .66), ('bush_flower', -24.55, 2.75, .50), ('bush_berry', -27.25, 1.75, .60), ('bush_berry', -27.25, -1.75, .60),
+  ('bush_berry', -28.0, .98, .86), ('bush_berry', -28.0, -.98, .86), ('bush_flower', -28.95, 1.12, .74), ('bush_flower', -28.95, -1.12, .74)]      # these four close the gaps beside the trunk: you only see the chest once you are behind it, with its narrow end towards the tree
+chests.append({'id': 'Garden', 'home': '', 'x': GC_[0], 'z': GC_[1], 'y': 0, 'rot': 0, 'holds': [], 'gold': 5}); rg = random.Random(12)
+for k_ in ('grass_tuft', 'grass_flowers'): put[k_] = [p for p in put[k_] if not (-26.3 < p[0] < -24.9 and abs(p[1]) < 1.2) and hypot(p[0]-GC_[0], p[1]-GC_[1]) > .8 and hypot(p[0]-GT, p[1]) > .5]
+add('streetlight', -24.45, -2.75, 60); box(-24.45, -2.75, .3, .3, 5); lamps.append([-24.45, 3.64, -2.75])
+for q in ring[:ring_own]:                                   # the nearest firs of the wood step back, so that there is room behind the chest, for the camera as well
+    if -33.5 < q[0] < -30 and abs(q[1]) < 4.9: b_ = next(b for b in boxes if hypot(b[0]-q[0], b[1]-q[1]) < .05); q[0] = b_[0] = round(-37.9+abs(q[1])*.15, 2)
+for k_, x, z, s in garden_: add(k_, x, z, rg.uniform(0, 360), s); box(x, z, .78*s, .70*s, 1.4)
+box(*GC_, .47, .30, .62)
+for i in range(26):                                         # flowers in the grass between them
+    a, r_ = rg.uniform(0, 2*pi), rg.uniform(1.5, 3.9); x, z = -26.4+r_*cos(a), r_*sin(a)
+    if (x < -24.2 and abs(z) > 1.2 or x < -26.6) and not any(abs(x-b[0]) < b[2]+.12 and abs(z-b[1]) < b[3]+.12 for b in boxes): add('grass_flowers', x, z, rg.uniform(0, 360), rg.uniform(.9, 1.3))
 # 'ways' = its doors, and the 'in' of the house door each of them belongs to; 'tune' = the music in there; 'sides': 8 = its corners are walls as well
 ROOMS = [{**IN, 'tune': 'station', 'model': 'station_inside', 'ways': {'Front': 'Front', 'Back': 'Back'}}, {**HM, 'tune': 'station', 'model': 'house_inside', 'ways': {'Front': 'Home'}}, *HOMES, *TOWNROOMS]
 
@@ -963,11 +995,12 @@ def at_pass(rnd):                                          # the snowy road up t
     for x, z, s in ((-3.4, -4.6, 1.3), (-2.2, -4.1, .6), (4.4, -4.9, 1.6), (5.8, -4.2, .7), (.4, -4.8, .8), (8.2, -2.7, .9)): add('rock_snow', x, z, rnd.uniform(0, 360), s)
 scene('pass', 1e6, [], at_pass)                         # (chosen by name, not by how far along you are)
 # doors, seen from the house: wall = the door's face, front = edge of the doorstep, top / hw = its height and half width, stand = where E works
-DOOR = {'house_cottage': (2.325, 3.075, .2, .9, 3.0), 'house_player': (2.325, 3.075, .2, .9, 3.0), 'house_lodge': (2.725, 4.15, .25, .95, 3.9), 'house_round': (2.45, 3.725, .2, .75, 3.6), 'house_station': (2.67, 3.33, .15, 1.0, 3.3)}
+DOOR = {'house_cottage': (2.325, 3.075, .2, .9, 3.0), 'house_player': (2.325, 3.075, .2, .9, 3.0), 'house_howard': (2.325, 3.075, .2, .9, 3.0), 'house_lodge': (2.725, 4.15, .25, .95, 3.9), 'house_round': (2.45, 3.725, .2, .75, 3.6), 'house_station': (2.67, 3.33, .15, 1.0, 3.3)}
 doors = [{'house': k, 'at': p[:2], 'rot': p[2], **dict(zip(('wall', 'front', 'top', 'hw', 'stand'), v))} for k, v in DOOR.items() for p in put[k]]
 for d in doors:
     if d['at'] == list(HOME): d['in'] = 'Home'
     if d['house'] == 'house_player': d['in'] = 'Ours'
+    if d['house'] == 'house_howard': d['in'] = 'Howard'
     if d['at'] == list(LO): d['in'] = 'Hickory'
     for who, (d_, side), h in zip(('Pip', 'Maple', 'Figgy'), SPOTS, PLAN['E']):
         if hypot(d['at'][0]-A['E'].at(d_, side*(FRONT+SIZE[h][1]))[0], d['at'][1]-A['E'].at(d_, side*(FRONT+SIZE[h][1]))[1]) < .1: d['in'] = who
@@ -983,6 +1016,7 @@ doors += [{'house': 'house_tower', 'at': [TX, TZ], 'rot': 180, 'wall': 3.325, 'f
   # no doors: you walk into the dark forest, and come out of it somewhere else. trip = how near its edge you are taken in
   *({'gate': 1, 'house': '', 'at': [x, z], 'y': y, 'rot': rot, 'wall': 0, 'front': 0, 'top': 0, 'hw': 0, 'stand': 0, 'trip': .65, 'off': 1.7, 'in': way, 'to': 'DarkForest'} for x, z, y, rot, way in ((TX_, TZ_, 0, 90, 'ForestIn'), (UX, LZ, LH, 180, 'ForestOut')))]      # locked: no room inside yet
 doors += [{'house': 'house_brass', 'at': list(CABIN), 'y': PY, 'rot': 0, 'wall': 2.15, 'front': 2.15, 'top': 0, 'hw': 0, 'stand': 2.95, 'leaf': 'BrassDoor'}]      # Brass's cabin, locked
+doors += [{'house': 'ship_hut', 'at': list(HUT[:2]), 'y': HIDE, 'rot': HUT[2], 'wall': 1.245, 'front': 1.245, 'top': 0, 'hw': 0, 'stand': 2.1, 'leaf': 'HutDoor'}]      # the rat soldiers' cabin, locked
 doors += [{'house': 'house_repair', 'at': list(at), 'rot': 180, 'wall': 3.125, 'front': 4.4, 'top': .2, 'hw': 1.3, 'stand': 4.2, 'leaf': 'RepairShopDoor', 'in': way} for at, way in ((REPAIR, 'RepairShop'), (SHOP2, 'RepairShop2'))]
 doors += [{'house': 'house_pair%d' % k, 'at': [*beside(x, z, rot, s_)], 'rot': rot, 'wall': 2.625, 'front': 3.8, 'top': .2, 'hw': 1.0, 'stand': 3.65, 'leaf': 'Pair%d%sDoor' % (k, w_), 'side': s_} for k, x, z, rot, _n, xd in PAIRS for w_, s_ in zip(('Left', 'Right'), xd)]+[{'house': 'house_tall', 'at': [*beside(x, z, rot, 1.25)], 'rot': rot, 'wall': 2.225, 'front': 3.4, 'top': .2, 'hw': 1.05, 'stand': 3.3, 'leaf': 'TallDoor', 'side': 1.25, **({'in': 'Nine1'} if n_ == 9 else {})} for x, z, rot, n_ in TALLS]      # side = how far from the middle of the house; all locked but number 9
 
@@ -1042,7 +1076,9 @@ QUESTS = [{'id': 'boat', 'name': "Minnow's Stuck Boat", 'from': 'Minnow', 'steps
   {'id': 'letter', 'name': "The Rat Soldiers' Letter", 'from': 'Post', 'steps': ["Bring the letter to the two rat soldiers on Station Lane South.", "The letter is delivered. Tell Post at the station."], 'done': "You brought the rat soldiers their orders."},
   {'id': 'parcel', 'name': "Post's Missing Parcel", 'from': 'Post', 'steps': ["Beat the rat soldiers on Station Lane South, one at a time. {} of 3 beaten.", "The rat soldiers left the parcel behind. Pick it up at the end of Station Lane South.", "Bring the parcel to Post at the station."], 'done': "Post has his parcel back, and you have the Roller Skates."},
   {'id': 'rounds', 'name': "Post's Rounds", 'from': 'Post', 'steps': ["Bring today's letter to {}."], 'done': ''},
-  {'id': 'clock', 'name': "Tin's Fallen Clock", 'from': 'Tin', 'steps': ["Find Brass at the very top of the Mountain Pass. Go over the clock bridge and between the two castle towers.", "Bring Brass's note to Tin at Clock Repair."], 'done': "The grandfather clock stands again, and Tin's back door is free."}]
+  {'id': 'clock', 'name': "Tin's Fallen Clock", 'from': 'Tin', 'steps': ["Find Brass at the very top of the Mountain Pass. Go over the clock bridge and between the two castle towers.", "Bring Brass's note to Tin at Clock Repair."], 'done': "The grandfather clock stands again, and Tin's back door is free."},
+  {'id': 'rats', 'name': "Rats Who Want to Fly", 'from': 'Howard', 'steps': ["Howard saw rat soldiers heading up the mountain, mumbling about flying. The castle guards don't let just anyone up there. See if somebody in Minute City needs something from the mountain.",
+    "Howard saw rat soldiers heading up the mountain, mumbling about flying. Go up the Mountain Pass and find out what they're up to."], 'done': ''}]
 # Howard away from the gates (tips.gd, tips.js): at the house he welcomes a new player; at the shops he calls out once. Everything he says about prices and shops has to stay in step with the shops
 def howard(x, z, face, greet, tips, lessons): npcs.append({'name': 'Howard', 'color': 'guide', 'size': 1.0, 'face': face, 'route': [[x, z]], 'home': 'path', 'up': .17, 'line': 'Hello again!', 'greet': greet, 'tips': tips, 'lessons': [dict(zip(('id', 'title', 'text', 'touch'), l)) for l in lessons]})
 howard(-15.9, -2.75, 270, "Off you go! Unless you'd like to hear something again?", {'welcome': True}, [
@@ -1055,7 +1091,22 @@ howard(77.7, 61.9, 180, "Don't ask which way I came. What would you like to know
 howard(65.9, 100.3, 180, "A dent or two is nothing to be ashamed of. What would you like to know?", {'call': "In case you haven't been to a repair shop yet, I can tell you how it works!"}, [
   (61, 'Repair Shops', "In case you haven't been to one yet: toys don't mend by themselves after a battle. Look for the red cross on the sign, go in and talk to whoever is at the desk. They mend all your toys, and it's free!"),
   (62, 'On the Road', "Far from a shop? A Patch Kit gives back some Health, and a Spare Spring gets a knocked-out toy up again. Both work from the Bag, even in battle. And there is a second repair shop where Ridge Line Road meets Pine Block Village.")])
-json.dump({'perch': PERCH, 'short': SHORT, 'pond': POND, 'quests': QUESTS, 'repairs': REPAIRS, 'start': START, 'levels': LEVELS, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'trail4': trail4, 'trail5': trail5, 'errand': ERRAND, 'walls': WALLS, 'ground': GROUND, 'square': FX, 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
+# On the clock bridge he is on his way to the next town, lets nobody by until he has got them ready for the mountain, and then goes home for good (howard.gd, howard.js): id = heard once he has told you;
+# from then on he is in his house, and nowhere else. line = nobody gets further than this before, home = his way off the bridge
+HOWARD = {'id': 66, 'line': round(XB+1.65, 2), 'home': [[round(XB+.4, 2), ZB-1.15], [round(XB-9, 2), ZB-1.0], [round(XB-BF-BL-1.5, 2), ZB-.6], [round(XB-BF-BL-9, 2), ZB]], 'last': "I'll be careful!", 'got': "New quest: Rats Who Want to Fly", 'bye': "Right! Home it is.",
+  'pages': ["Did you hear that? Another big bang! I'm on my way to the next town, on the other side of the mountain. But it's been going on for days, and I'm not so sure it's safe up there.",
+    "You're going up anyway, aren't you? I know that look. Then let me get you ready! Two things.",
+    "One: repair shops. Toys don't mend by themselves after a battle. Look for the red cross on the sign and talk to whoever is at the desk. They mend all your toys, and it's free! Toy Repair is right here in Minute City.",
+    "Two: shopping. You pay with gold, from rat soldiers, chests and people you help. The market stall in Pine Block Village sells Patch Kits. One of those mends a toy far from any shop, even in the middle of a battle. So pack a few!",
+    "There. Now you're ready, and I'm going home until it's quiet. I live right across from you, in the gray house with the owl. Come and see me if you want to hear any of it again.",
+    "Oh, and one more thing. I saw a lot of rat soldiers heading up the mountain. They were mumbling something about flying. Flying! Rats!"]}
+howard(XB+2.75, ZB, 270, '', None, []); npcs[-1].update(part='bridge'); [npcs[-1].pop(k_) for k_ in ('tips', 'lessons', 'greet')]
+howard(2960-.55, -1.35, 15, "Come in, come in! Mind the trunk. It's almost packed. What would you like to know?", None, [
+  (61, 'Repair Shops', "Toys don't mend by themselves after a battle. Look for the red cross on the sign, go in and talk to whoever is at the desk. They mend all your toys, and it's free!"),
+  (59, 'Shops', "The market stall here in the village sells XP Orbs and Patch Kits, and Gregg's shop in Minute City sells keepsakes. You pay with gold, from rat soldiers, chests and people you help."),
+  (62, 'On the Road', "Far from a shop? A Patch Kit gives back some Health, and a Spare Spring gets a knocked-out toy up again. Both work from the Bag, even in battle."),
+  (67, 'Flying Rats', "A whole line of them, marching up the mountain with planks and rope and a very large cheese. One said \"up, up and away\", and the others shushed him. I don't like it. Do you think they can steer?")]); npcs[-1].update(part='home'); npcs[-1].pop('tips')
+json.dump({'howard': HOWARD, 'perch': PERCH, 'short': SHORT, 'pond': POND, 'quests': QUESTS, 'repairs': REPAIRS, 'start': START, 'levels': LEVELS, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'trail4': trail4, 'trail5': trail5, 'errand': ERRAND, 'walls': WALLS, 'ground': GROUND, 'square': FX, 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
 bad = [(n['name'], r) for n in npcs for r in n['route'] if any(abs(r[0]-b[0]) < b[2]+.3 and abs(r[1]-b[1]) < b[3]+.3 for b in boxes)]
 print({k: len(v) for k, v in put.items()}, 'boxes', len(boxes), 'dirt', len(dirt), 'npcs', len(npcs), 'blocked npcs', bad)
 hs = [b for b in boxes if b[4] == 6]; print('house overlaps', [(i, j) for i in range(len(hs)) for j in range(i) if abs(hs[i][0]-hs[j][0]) < hs[i][2]+hs[j][2] and abs(hs[i][1]-hs[j][1]) < hs[i][3]+hs[j][3]])

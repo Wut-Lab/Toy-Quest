@@ -3,7 +3,7 @@
 # Brass's place. Past his fence a trail leads out to a ledge that looks over the town.
 # mountain_pass.py builds and paints it all, layout.py puts the firs, the boulders and Brass's place on it and hands the games the height of the ground (GRID) and the line you can't cross (walls_).
 import numpy as np
-X0, X1, MZ, HALFZ = 171.0, 252.0, 69.3, 78.0               # from the foot to the far side; the middle of the way in, and how far they reach on either side of it
+X0, X1, MZ, HALFZ = 171.0, 259.0, 69.3, 78.0               # from the foot to the far side; the middle of the way in, and how far they reach on either side of it
 PEAKS = ((214, 40, 38, 34), (228, 24, 52, 44), (206, 8, 34, 34), (206, 110, 33, 30), (226, 108, 47, 40), (208, 136, 32, 32), (243, 62, 40, 36), (246, 84, 44, 38), (190, 20, 20, 24), (189, 124, 19, 24))      # x, z, height, how wide
 FOOT, TOP = 160.0, 9.0                                     # behind the towers the ground begins to rise; how high Brass lives
 LANDING = (160.0, 171.0, 58.0, 81.0)                       # the wide, level place at the foot [x0, x1, z0, z1]
@@ -23,18 +23,25 @@ SHELF = (176.5, 188.0, 56.0, 62.0)                           # the open snow bet
 STUB_ = _curve([(206.2, 62.8, 7.7), (209.6, 58.8, 8.3), (214.4, 55.4, 8.9), (220, 53.8, 9.5), (226, 54.4, 10.1), (231.5, 57.4, 10.8), (235.5, 62.5, 11.5)], .4)      # the road on over the pass, to the right of Brass's place: it cuts through the rock and goes out of sight round a bend
 _k = int(np.argmin(np.abs(STUB_[:, 0]-226.2))); _d = STUB_[_k+2, :2]-STUB_[_k-2, :2]; _d = _d/np.hypot(*_d); BLOCK = (float(STUB_[_k, 0]), float(STUB_[_k, 1]), float(np.degrees(np.arctan2(-_d[0], -_d[1]))), float(STUB_[_k, 2]))      # for now a roadblock stands across it: x, z, which way it looks, height
 STREAM = [(193.5, 74.2), (198.5, 76.4), (203, 77.2), (208, 76.6), (212.6, 77.0)]; ICE, POND = 3.85, (193.5, 74.2, 3.5)      # the frozen stream runs from the foot of a frozen fall, under the bridge, into a pond inside the bend
+BOWL = (229.5, 244.2, 62.5, 82.5)                            # the hollow at the end of that road, with the rat soldiers' hideout (hideout.py) [x0, x1, z0, z1]
+HIDE = 11.5                                                # how high it lies
+HULL = [(241.9, 66.4), (243.6, 80.6)]                      # the crashed airship lies here, from its tail to its nose
+HUT = (235.3, 79.8, 190.0)                                 # its cabin, which broke off: x, z, which way the door looks
+HIDE_PUT = [('airship', 242.75, 73.5, 6.8, .10), ('ship_hut', *HUT, .03), ('hide_sign', 233.2, 62.9, 200, 0), ('wash_line', 231.6, 69.4, 78, 0), ('hide_bench', 230.5, 73.6, 90, 0), ('hide_crates', 230.9, 76.4, 65, 0), ('test_model', 239.4, 66.6, 30, 0), ('test_model', 231.9, 66.0, 250, 0), ('test_model', 237.6, 76.6, 130, 0)]      # what stands there: x, z, which way it looks, how deep it sits
+HIDE_LAMPS = [(240.9, HIDE+2.3, 74.6), (236.2, HIDE+1.9, 78.1), (230.9, HIDE+1.35, 74.7)]      # the light in the tear, at the cabin's door, on the bench
+_side_ = np.array([-_d[1], _d[0]]); HALF_ = [tuple(np.array(BLOCK[:2])+_side_*a) for a in (-3.0, -.05)]; HEAP_ = [tuple(np.array(BLOCK[:2])+_side_*a+_d*2.1) for a in (-3.0, -1.0)]      # what still stands of the roadblock, and the snow behind it; somebody has dug past on the right
 def near_way(x, z, pts):                                   # how far from a line through these points
     x, z = np.asarray(x, float), np.asarray(z, float); best = np.full(np.broadcast(x, z).shape, 1e9)
     for (ax, az), (bx_, bz) in zip(pts, pts[1:]): ux, uz = bx_-ax, bz-az; t = np.clip(((x-ax)*ux+(z-az)*uz)/(ux*ux+uz*uz), 0, 1); best = np.minimum(best, np.hypot(x-ax-t*ux, z-az-t*uz))
     return best
-def seen(f, d=.25, box=(150.0, 244.0, 30.0, 102.0)):       # the same function read off a fine table: for pictures with millions of points
+def seen(f, d=.25, box=(150.0, 262.0, 30.0, 102.0)):       # the same function read off a fine table: for pictures with millions of points
     xs, zs = np.arange(box[0], box[1]+d, d), np.arange(box[2], box[3]+d, d); T = f(*np.meshgrid(xs, zs))
     def look(x, z):
         u, v = np.clip((np.asarray(x, float)-box[0])/d, 0, len(xs)-1.001), np.clip((np.asarray(z, float)-box[2])/d, 0, len(zs)-1.001); i, j = u.astype(int), v.astype(int); u, v = u-i, v-j
         return (T[j, i]*(1-u)+T[j, i+1]*u)*(1-v)+(T[j+1, i]*(1-u)+T[j+1, i+1]*u)*v
     return look
 _l = [tuple(p[:2]) for p in ROAD_[::4]]+[tuple(ROAD_[-1][:2])]
-roadd = seen(lambda x, z: near_way(x, z, _l), box=(128.0, 256.0, -12.0, 150.0), d=.5)      # how far from the middle of the road
+roadd = seen(lambda x, z: near_way(x, z, _l), box=(128.0, 262.0, -12.0, 150.0), d=.5)      # how far from the middle of the road
 def way(x): return np.interp(x, [131, 160, 165, 170.5], [MZ, MZ, 69.6, 72])      # the middle of the road at its beginning
 _c = np.argmin(np.abs(near_way(ROAD_[:, 0], ROAD_[:, 1], STREAM))); _t = ROAD_[_c+2, :2]-ROAD_[_c-2, :2]; BRIDGE_ = (float(ROAD_[_c, 0]), float(ROAD_[_c, 1]), float(np.degrees(np.arctan2(_t[0], _t[1]))), 2.7, 1.25)      # the wooden bridge: x, z, which way it leads, half its length and half the width you can walk on
 def _deck(x, z, more=0):                                   # below 0 on the bridge
@@ -42,19 +49,22 @@ def _deck(x, z, more=0):                                   # below 0 on the brid
 def _box(x, z, x0, x1, z0, z1, r=0): u, v = np.maximum(x0+r-x, x-x1+r), np.maximum(z0+r-z, z-z1+r); return np.hypot(np.maximum(u, 0), np.maximum(v, 0))+np.minimum(np.maximum(u, v), 0)-r
 def dry(x, z):                                              # below 0 where the mountain leaves you room, as if there were no stream
     x, z = np.asarray(x, float), np.asarray(z, float); g = near_way(x, z, [tuple(p[:2]) for p in ROAD_[70::3]]+[tuple(ROAD_[-1][:2])])-2.9
-    for q in (_box(x, z, 138, 161, MZ-8, MZ+8), _box(x, z, *LANDING, 3), _box(x, z, *YARD_, 1), _box(x, z, *SHELF, 1), near_way(x, z, [tuple(p[:2]) for p in TRAIL_])-1.9, np.hypot(x-LEDGE[0], z-LEDGE[1])-LEDGE[2], near_way(x, z, [tuple(p[:2]) for p in STUB_])-2.9): g = np.minimum(g, q)
+    for q in (_box(x, z, 138, 161, MZ-8, MZ+8), _box(x, z, *LANDING, 3), _box(x, z, *YARD_, 1), _box(x, z, *SHELF, 1), _box(x, z, *BOWL, 6), near_way(x, z, [tuple(p[:2]) for p in TRAIL_])-1.9, np.hypot(x-LEDGE[0], z-LEDGE[1])-LEDGE[2], near_way(x, z, [tuple(p[:2]) for p in STUB_])-2.9): g = np.minimum(g, q)
     return g
-def _shut(x, z): return np.where(np.asarray(x) > 216, (np.asarray(x, float)-BLOCK[0])*_d[0]+(np.asarray(z, float)-BLOCK[1])*_d[1]+.55, -99.0)      # below 0 on this side of the roadblock
+def _shut(x, z):                                           # above 0 where something stands in the way up there: the rest of the roadblock, the airship and its cabin
+    a = np.radians(HUT[2]); u, v = np.asarray(x, float)-HUT[0], np.asarray(z, float)-HUT[1]; c, s = np.cos(a), np.sin(a); hut = np.hypot(np.maximum(np.abs(u*c-v*s-.3)-3.90, 0), np.maximum(np.abs(u*s+v*c)-1.35, 0))-.12
+    props = np.maximum(1.0-near_way(x, z, [(230.3, 72.7), (230.3, 74.5)])-.35, np.maximum(.9-np.hypot(x-230.9, z-76.4), .25-near_way(x, z, [(231.2, 67.4), (232.0, 71.4)])))
+    return np.maximum(props, np.maximum(np.maximum(.55-near_way(x, z, HALF_), 1.15-near_way(x, z, HEAP_)), np.maximum(2.35-near_way(x, z, HULL), -hut)))
 def ground_(x, z): return np.minimum(np.maximum(np.maximum(dry(x, z), _shut(x, z)), 1.9-near_way(x, z, STREAM)), _deck(x, z))      # below 0 where you can walk
-rim = seen(dry, .25, (128.0, 256.0, -12.0, 150.0))         # the same, quicker
+rim = seen(dry, .25, (128.0, 262.0, -12.0, 150.0))         # the same, quicker
 outside = lambda x, z: np.maximum(0, rim(x, z))            # how far from there
 _s = np.array([(x, z, h) for x, z, h in ROAD_[70:]]+[(x, z, h) for x, z, h in TRAIL_]+[(x, z, h) for x, z, h in STUB_]+[(LEDGE[0]+a, LEDGE[1]+b, TOP) for a in (-2, 0, 2) for b in (-2, 0, 2)]
-    +[(x, z, TOP) for x in np.arange(177.5, 197.6, 1.25) for z in np.arange(42, 59.6, 1.25)]+[(x, z, .30*max(0, x-162)/9) for x in np.arange(158, 170.6, 1.0) for z in np.arange(59, 80.6, 1.0)]); _s = [(x, z, h, 1.2) for x, z, h in _s]
+    +[(x, z, HIDE) for x in np.arange(231, 244.6, 1.5) for z in np.arange(65, 81.6, 1.5)]+[(x, z, TOP) for x in np.arange(177.5, 197.6, 1.25) for z in np.arange(42, 59.6, 1.25)]+[(x, z, .30*max(0, x-162)/9) for x in np.arange(158, 170.6, 1.0) for z in np.arange(59, 80.6, 1.0)]); _s = [(x, z, h, 1.2) for x, z, h in _s]
 def _floor(x, z):                                          # the height of the nearest ground you can walk on; a steep bank where two of them are close
     x, z = np.asarray(x, float), np.asarray(z, float); a = b = 0
     for px, pz, h, r in _s: d = np.hypot(x-px, z-pz); w = (np.maximum(d-r, 0)+.30*d+.35)**-8.0; a = a+w*h; b = b+w
     return a/b
-floor_ = seen(_floor, .5, (150.0, 256.0, -10.0, 150.0))
+floor_ = seen(_floor, .5, (150.0, 262.0, -10.0, 150.0))
 def height(x, z, ice=True):                                 # ice = with the bed of the stream and the pond cut into it
     x, z = np.asarray(x, float), np.asarray(z, float); n = rough(x, z); h = 0
     for px, pz, H, r in PEAKS: d = np.hypot(x-px, z-pz)/r; a = np.arctan2(z-pz, x-px); h = np.maximum(h, H*np.clip(1-d*(1+.14*np.sin(3*a+px)+.08*np.sin(7*a+pz)), 0, None)**1.12)
@@ -64,7 +74,7 @@ def height(x, z, ice=True):                                 # ice = with the bed
     d = np.minimum(near_way(x, z, STREAM)-1.15, np.hypot(x-POND[0], z-POND[1])-POND[2]); return np.where(x < 214, np.minimum(out, ICE-.35+1.4*np.clip(d+.25, 0, None)), out)
 def climb(x, z): return height(x, z, False)                # what you walk on
 def walls_():                                              # the edge of the ground you can walk on, as short straight lines [x0, z0, x1, z1] with the ground on the right as you see it on a map
-    d = .25; xs, zs = np.arange(158, 232, d), np.arange(38, 96, d); G = ground_(*np.meshgrid(xs, zs)); E, at = {}, lambda a, b, p, q: tuple(np.round(np.array(p)+(np.array(q)-np.array(p))*a/(a-b), 4))
+    d = .25; xs, zs = np.arange(158, 250, d), np.arange(38, 96, d); G = ground_(*np.meshgrid(xs, zs)); E, at = {}, lambda a, b, p, q: tuple(np.round(np.array(p)+(np.array(q)-np.array(p))*a/(a-b), 4))
     for j in range(len(zs)-1):
         for i in range(len(xs)-1):
             P = [(xs[i], zs[j]), (xs[i+1], zs[j]), (xs[i+1], zs[j+1]), (xs[i], zs[j+1])]; v = [G[j, i], G[j, i+1], G[j+1, i+1], G[j+1, i]]; go = [at(v[k], v[(k+1) % 4], P[k], P[(k+1) % 4]) if (v[k] < 0) != (v[(k+1) % 4] < 0) else None for k in range(4)]
@@ -81,7 +91,7 @@ def walls_():                                              # the edge of the gro
             return [L[0], L[-1]] if q[k] < .06 else thin(L[:k+2])[:-1]+thin(L[k+1:])
         L = thin(L); out += [[round(float(v), 2) for v in (*p, *q)] for p, q in zip(L, L[1:]) if max(p[0], q[0]) > 159.7]
     return out
-GRID = (156, 36, 84, 62)                                   # the ground as the games know it: from this x and z on, so many points each way, a metre apart
+GRID = (156, 36, 103, 62)                                   # the ground as the games know it: from this x and z on, so many points each way, a metre apart
 def ground_table():                                        # heights in centimetres, row after row along x. (The bridge bears you: no stream under it)
     x, z = np.meshgrid(GRID[0]+np.arange(GRID[2]), GRID[1]+np.arange(GRID[3])); h = np.where((_deck(x, z, 1.6) < 0) | (dry(x, z) < 0), climb(x, z), height(x, z)); return [int(v) for v in np.round(np.clip(h, 0, 30)*100).ravel()]
 # ---- the way to Brass, the retired clock mender: a path that leaves the road, a fence with a gap in the middle, his cabin with a roof beside it over a fire pit

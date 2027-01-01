@@ -1031,20 +1031,16 @@
    "face": 180.0,
    "route": [
     [
-     -17.7,
-     4.15
-    ],
-    [
-     -17.7,
+     -21.6,
      1.05
     ],
     [
-     -13.5,
+     -10.5,
      1.05
     ]
    ],
    "line": "Have you seen my toy train?",
-   "home": "house_lodge"
+   "home": ""
   },
   {
    "name": "Howard",
@@ -1709,6 +1705,160 @@
     "lose": "What a finale! Catch your breath. Then once more, from the top?",
     "run": "A short concert, then. We're here every day!"
    }
+  },
+  {
+   "name": "Howard",
+   "color": "guide",
+   "size": 1.0,
+   "face": 270.0,
+   "route": [
+    [
+     -15.9,
+     -2.75
+    ]
+   ],
+   "home": "path",
+   "up": 0.17,
+   "line": "Hello again!",
+   "greet": "Off you go! Unless you'd like to hear something again?",
+   "tips": {
+    "welcome": true
+   },
+   "lessons": [
+    {
+     "id": 63.0,
+     "title": "This Place",
+     "text": "Welcome to Pine Block Village! I'm Howard. The trees are real enough, but everything that was ever made around here is a toy. Even the station. Even you and me!"
+    },
+    {
+     "id": 64.0,
+     "title": "Toy Friends",
+     "text": "Wild toys roam the roads outside: wood, tin, paper, plush and glass. Some will want a battle. Win, and you can build toy friends of your own, who travel and battle at your side."
+    },
+    {
+     "id": 65.0,
+     "title": "What to Do",
+     "text": "So go and explore! Talk to everyone, try every door, and peek behind things. The more toy friends you collect, the further you'll get. When you're ready to leave the village, take the east road. I'll be there!"
+    }
+   ]
+  },
+  {
+   "name": "Howard",
+   "color": "guide",
+   "size": 1.0,
+   "face": 180.0,
+   "route": [
+    [
+     77.7,
+     61.9
+    ]
+   ],
+   "home": "path",
+   "up": 0.17,
+   "line": "Hello again!",
+   "greet": "Don't ask which way I came. What would you like to know?",
+   "tips": {
+    "call": "Welcome to Minute City! In case you haven't been to any shops yet, come and ask me."
+   },
+   "lessons": [
+    {
+     "id": 59.0,
+     "title": "Shops",
+     "text": "In case you haven't been to any yet: walk up to a counter and press E. The market stall in Pine Block Village sells XP Orbs and Patch Kits. You pay with gold, from rat soldiers, chests and people you help.",
+     "touch": "In case you haven't been to any yet: walk up to a counter and tap Shop. The market stall in Pine Block Village sells XP Orbs and Patch Kits. You pay with gold, from rat soldiers, chests and people you help."
+    },
+    {
+     "id": 60.0,
+     "title": "Keepsakes",
+     "text": "Gregg's shop, here in Minute City, sells keepsakes. You wear one at a time, and each one helps you in its own way. Try them on in the Bag."
+    }
+   ]
+  },
+  {
+   "name": "Howard",
+   "color": "guide",
+   "size": 1.0,
+   "face": 180.0,
+   "route": [
+    [
+     65.9,
+     100.3
+    ]
+   ],
+   "home": "path",
+   "up": 0.17,
+   "line": "Hello again!",
+   "greet": "A dent or two is nothing to be ashamed of. What would you like to know?",
+   "tips": {
+    "call": "In case you haven't been to a repair shop yet, I can tell you how it works!"
+   },
+   "lessons": [
+    {
+     "id": 61.0,
+     "title": "Repair Shops",
+     "text": "In case you haven't been to one yet: toys don't mend by themselves after a battle. Look for the red cross on the sign, go in and talk to whoever is at the desk. They mend all your toys, and it's free!"
+    },
+    {
+     "id": 62.0,
+     "title": "On the Road",
+     "text": "Far from a shop? A Patch Kit gives back some Health, and a Spare Spring gets a knocked-out toy up again. Both work from the Bag, even in battle. And there is a second repair shop where Ridge Line Road meets Pine Block Village."
+    }
+   ]
+  },
+  {
+   "name": "Howard",
+   "color": "guide",
+   "size": 1.0,
+   "face": 270.0,
+   "route": [
+    [
+     111.25,
+     69.3
+    ]
+   ],
+   "home": "path",
+   "up": 0.17,
+   "line": "Hello again!",
+   "part": "bridge"
+  },
+  {
+   "name": "Howard",
+   "color": "guide",
+   "size": 1.0,
+   "face": 15.0,
+   "route": [
+    [
+     2959.45,
+     -1.35
+    ]
+   ],
+   "home": "path",
+   "up": 0.17,
+   "line": "Hello again!",
+   "greet": "Come in, come in! Mind the trunk. It's almost packed. What would you like to know?",
+   "lessons": [
+    {
+     "id": 61.0,
+     "title": "Repair Shops",
+     "text": "Toys don't mend by themselves after a battle. Look for the red cross on the sign, go in and talk to whoever is at the desk. They mend all your toys, and it's free!"
+    },
+    {
+     "id": 59.0,
+     "title": "Shops",
+     "text": "The market stall here in the village sells XP Orbs and Patch Kits, and Gregg's shop in Minute City sells keepsakes. You pay with gold, from rat soldiers, chests and people you help."
+    },
+    {
+     "id": 62.0,
+     "title": "On the Road",
+     "text": "Far from a shop? A Patch Kit gives back some Health, and a Spare Spring gets a knocked-out toy up again. Both work from the Bag, even in battle."
+    },
+    {
+     "id": 67.0,
+     "title": "Flying Rats",
+     "text": "A whole line of them, marching up the mountain with planks and rope and a very large cheese. One said \"up, up and away\", and the others shushed him. I don't like it. Do you think they can steer?"
+    }
+   ],
+   "part": "home"
   }
  ],
  "orders": {

@@ -10,6 +10,7 @@ const Repairs := preload("res://village/repairs.gd")
 const Pond := preload("res://village/pond.gd")
 const Perch := preload("res://village/perch.gd")
 const Tips := preload("res://village/tips.gd")
+const Howard := preload("res://village/howard.gd")
 const CutRoad := preload("res://village/shortcut.gd")
 const PassRat := preload("res://village/pass_rat.gd")
 const Pointer := preload("res://village/pointer.gd")
@@ -34,6 +35,7 @@ const MINIS := {
 	"tin": preload("res://nutcracker_mini_tin.tscn"),
 }
 
+var howard := Howard.new()            # which of the Howards are there (see howard.gd)
 var arenas: Array[Node3D] = []        # one battle screen per kind of place, only visible during a battle there
 
 
@@ -129,6 +131,9 @@ func _ready() -> void:
 	add_child(orders.repairs)
 	add_child(rat.rat)
 	add_child(rat)
+	howard.name = "HowardsWay"
+	orders.howard = howard
+	add_child(howard)
 	var friends := Friends.new()
 	friends.name = "Friends"
 	add_child(friends)
@@ -478,6 +483,8 @@ func _denizen(n: Dictionary, kit: Node) -> void:
 	m.get_node("Collision").shape = c
 	m.get_node("Collision").position.y = 0.4 * k
 	add_child(m)
+	if n.name == "Howard":
+		howard.add(m, n.get("part", ""))
 	if n.has("block"):
 		var gate := Gate.new()
 		gate.setup(m, n.block)

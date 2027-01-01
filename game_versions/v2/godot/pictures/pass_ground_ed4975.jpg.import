@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ylumqvneqgo"
-path.bptc="res://.godot/imported/mountain_c89cd0.jpg-f2b4580e2780344d06882258b09fcd7d.bptc.ctex"
+uid="uid://drd65qj5fi0ii"
+path.bptc="res://.godot/imported/pass_ground_ed4975.jpg-fd0ee731ca5024700c6b0e6f8cca7546.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/mountain_c89cd0.jpg"
-dest_files=["res://.godot/imported/mountain_c89cd0.jpg-f2b4580e2780344d06882258b09fcd7d.bptc.ctex"]
+source_file="res://pictures/pass_ground_ed4975.jpg"
+dest_files=["res://.godot/imported/pass_ground_ed4975.jpg-fd0ee731ca5024700c6b0e6f8cca7546.bptc.ctex"]
 
 [params]
 

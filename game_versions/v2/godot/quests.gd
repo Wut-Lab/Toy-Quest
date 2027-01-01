@@ -42,6 +42,8 @@ static func _stage(id: String) -> int:
 			return 0 if Game.mail else -1      # a new one every day, so it is never done for good
 		"clock":
 			return Game.errand - 1
+		"rats":
+			return -1 if not int(Map.data.howard.id) in Game.heard else 1 if Game.errand else 0
 		"boat":
 			return _heard_so_far(Map.data.pond.ids, ["asked", "free", "done"])
 	return -1

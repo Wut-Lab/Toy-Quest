@@ -1930,6 +1930,10 @@ r("window.__game = {hurtToys,", "minis.push(perched); window.__game = {hurtToys,
 # Howard's welcome and his tips at the shops (tips.js); he may also tell a story although he has lessons to pick from
 r("function findSeat(){", open(BS+r'\tips.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){"); r("watchPerch(dt);", "watchPerch(dt); watchTips(dt);")
 r("somebody = n => minis.find(m => m.def.name === n);", "somebody = n => n.def ? n : minis.find(m => m.def.name === n);"); r("gateShut = g => heardOf(g)", "gateShut = g => !!g.def.block && heardOf(g)"); r("if (!teacher.def.lessons){", "if (asked || !teacher.def.lessons){"); r("lesson = -1; toggleShop(false);", "lesson = -1; asked = null; toggleShop(false);")
+# Howard on the clock bridge, and at home afterwards (howard.js)
+_s.copy(r'C:\BlenderAndAI\assets\models\howard_inside.glb', V2+r'\howard_inside.glb'); r("Hickory: {url: LOCAL ?", "Howard: {url: LOCAL ? 'howard_inside.glb' : '/_blob/0'}, Hickory: {url: LOCAL ?")
+r("function findSeat(){", open(BS+r'\howard.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){"); r("watchTips(dt);", "watchTips(dt); watchHoward(dt);"); r("|| pondTells(talkTo)", "|| pondTells(talkTo) || howardTells(talkTo)")
+r("for (const m of minis) m.step(h);", "for (const m of minis) if (!m.away) m.step(h);")
 # shadows: redrawn for every picture while he moves, or the shade on him trails behind and catches up in turns (that was the jitter on Medium and Low). A smaller shadow picture there makes up for it.
 # And the light follows in whole steps of that picture's own dots, so the edges of the shadows stay put
 r("!(turn++ % (Q.level ? 2 : coarse && !(player.moving && player.stride > 1.2) ? 3 : 1));", "!(turn++ % (player.moving || player.guided ? 1 : Q.level ? 2 : coarse ? 3 : 1)); mirrorPond();")

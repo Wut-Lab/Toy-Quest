@@ -4,18 +4,19 @@
 #   post, shop, clockshop, tower1, tower2, tower3: the post office, the keepsake shop, the clock repair shop and the tower's three floors (what is in them: town_rooms.py)
 #   market, clocktower, hickory, repair: the market hall, the foot of the clock tower, the brown house and the toy repair shop in Minute City (city_rooms.py)
 #   clocktop, nine1, nine2, nine3: behind the faces of the clock tower, and the three floors of the tall house, number 9 (tall_rooms.py)
+#   howard: the gray house across from the players' own (howard_house.py)
 #   ours: the house of the three nutcrackers you play as (player_house.py), where the game begins
 # The door is in the -Y wall. Walls are parts of their own, as in station_inside.py, whose helpers this borrows (and a few of house_inside.py's).
 # Sizes, solid boxes, seats, the little fir and the lamps' light are in layout.py ("the homes on the east road")
 import ast, json
-BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'; WHO = [q for q in ('pip', 'maple', 'figgy', 'ours', 'post', 'shop', 'tower1', 'tower2', 'tower3', 'clockshop', 'market', 'clocktower', 'hickory', 'clocktop', 'nine1', 'nine2', 'nine3', 'repair') if q in __import__('sys').argv][0]
+BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'; WHO = [q for q in ('pip', 'maple', 'figgy', 'ours', 'howard', 'post', 'shop', 'tower1', 'tower2', 'tower3', 'clockshop', 'market', 'clocktower', 'hickory', 'clocktop', 'nine1', 'nine2', 'nine3', 'repair') if q in __import__('sys').argv][0]
 exec(open(BS+'station_inside.py', encoding='utf8').read().split("\nroot = empty('station_inside')")[0])
 for r in WAYS:                                             # the station's own doors stay out of it
     for o in list(r.children)+[r]: bpy.data.objects.remove(o)
 src = open(BS+'house_inside.py', encoding='utf8').read()
 for n in ast.parse(src).body:
     if isinstance(n, ast.FunctionDef) and n.name in ('plate', 'mug', 'leg', 'chair', 'paper'): exec(ast.get_source_segment(src, n))
-W, D, H = {'pip': (3.7, 3.7, 3.5), 'maple': (4.3, 3.3, 3.5), 'figgy': (3.9, 3.1, 3.3), 'ours': (4.3, 3.4, 3.5), 'post': (4.8, 3.5, 3.7), 'shop': (4.0, 3.3, 3.6), 'tower1': (3.6, 3.4, 3.5), 'tower2': (3.5, 3.2, 3.5), 'tower3': (3.3, 3.0, 3.5), 'clockshop': (4.2, 3.4, 3.7), 'market': (4.4, 3.3, 3.7), 'clocktower': (3.7, 3.5, 4.7), 'hickory': (4.3, 3.3, 3.5), 'clocktop': (3.2, 3.2, 4.2), 'nine1': (3.5, 3.0, 3.5), 'nine2': (3.5, 3.0, 3.5), 'nine3': (3.5, 3.0, 3.5), 'repair': (4.4, 3.3, 3.7)}[WHO]
+W, D, H = {'pip': (3.7, 3.7, 3.5), 'maple': (4.3, 3.3, 3.5), 'figgy': (3.9, 3.1, 3.3), 'ours': (4.3, 3.4, 3.5), 'howard': (4.3, 3.4, 3.5), 'post': (4.8, 3.5, 3.7), 'shop': (4.0, 3.3, 3.6), 'tower1': (3.6, 3.4, 3.5), 'tower2': (3.5, 3.2, 3.5), 'tower3': (3.3, 3.0, 3.5), 'clockshop': (4.2, 3.4, 3.7), 'market': (4.4, 3.3, 3.7), 'clocktower': (3.7, 3.5, 4.7), 'hickory': (4.3, 3.3, 3.5), 'clocktop': (3.2, 3.2, 4.2), 'nine1': (3.5, 3.0, 3.5), 'nine2': (3.5, 3.0, 3.5), 'nine3': (3.5, 3.0, 3.5), 'repair': (4.4, 3.3, 3.7)}[WHO]
 WALL = {'Back': T3((0, D, 0)), 'Front': T3((0, -D, 0)) @ RZ(pi), 'Right': T3((W, 0, 0)) @ RZ(-pi/2), 'Left': T3((-W, 0, 0)) @ RZ(pi/2)}      # each is built facing -Y
 if WHO == 'pip':                                           # eight sides: the four corners are walls as well
     for n, x, y, a in (('BackRight', 1, 1, -pi/4), ('BackLeft', -1, 1, pi/4), ('FrontRight', 1, -1, -3*pi/4), ('FrontLeft', -1, -1, 3*pi/4)): WALL[n] = T3((x*W/2**.5, y*W/2**.5, 0)) @ RZ(a)
@@ -257,6 +258,57 @@ if WHO == 'ours':
     RX, RY = 1.55, -.10; f += [bx((RX, RY, .007), (2.7, 2.1, .014), CG), rect(RX, RY, 2.60, 2.0, CB, .018), rect(RX, RY, 2.16, 1.56, CC, .022), rect(RX, RY, 2.08, 1.48, CR, .026)]+[q_ for x, m in ((-.62, CB), (0, CN), (.62, CC)) for q_ in (star_(RX+x, RY, .36, .72, 8, CG, .030), star_(RX+x, RY, .29, .70, 8, m, .034), star_(RX+x, RY, .13, .6, 8, CG, .038))]
     c += [bx((0, 0, H+.04), (2*W+.3, 2*D+.3, .08), CREAM)]+[bx((x, 0, H-.10), (.18, 2*D, .20), OAK) for x in (-2.9, -1.0, 1.0, 2.9)]+hanging(0, .1, 2.68, BLUE)
     LIGHTS = ((0, .1, 2.4), (2.2, 2.4, .8)); CAMS = (('desk', (.8, -1.2, 2.0), (-2.2, 3.2, 1.3)), ('door', (-.6, 1.2, 2.3), (.5, -3.4, .9)))
+
+# ================================================ Howard, who guides everybody and would rather be travelling himself: gray boards, maps, and a trunk that is almost packed
+if WHO == 'howard':
+    SLATE = mat('HowardBoards', (.27, .28, .30), 0, .8); SLATE2 = mat('HowardBoardsDark', (.15, .155, .17), 0, .8); PALE = mat('HowardPlaster', (.56, .565, .57), 0, .9); TEAL = mat('HowardTeal', (.03, .24, .25), 0, .5); LENS = mat('HowardLens', (.05, .42, .40), 0, .25, .5, 1)
+    SEA = mat('MapSea', (.20, .42, .47), 0, .9); LAND = mat('MapLand', (.36, .44, .20), 0, .9); CGY = mat('QuiltGray', (.33, .34, .37), 0, .95); CTL = mat('QuiltTeal', (.05, .25, .26), 0, .95)
+    def panels(name, w, gap=0):
+        g = [bx((0, .08, H/2), (w+.32, .16, H), PALE)]
+        for a, b in ((-w/2, -gap), (gap, w/2)):
+            n = max(1, round((b-a)/.42)); q = (b-a)/n; m = (a+b)/2; g += [bx((a+q*(k+.5), -.015, .60), (q-.016, .05, 1.14), SLATE, .006) for k in range(n)]+[bx((m, -.035, .08), (b-a, .08, .16), SLATE2), bx((m, -.04, 1.19), (b-a, .09, .07), SLATE2), bx((m, -.045, 1.235), (b-a, .10, .022), BRASS)]
+        on(name, 0, 0, g+[bx((0, -.05, H-.07), (w, .10, .14), SLATE2)])
+    panels('Back', 2*W); panels('Front', 2*W, .80); panels('Right', 2*D); panels('Left', 2*D); WAYS = [front_door(TEAL, CREAM)]
+    def curtain(w, h, m): return [cyl((0, -.13, h+.10), .018, w+.55, BRASS, 'X', 6)]+[sphere((s*(w/2+.29), -.13, h+.10), .035, BRASS, 1, 6) for s in (1, -1)]+[bx((s*(w/2+.10-.05*k), -.12-.02*(k % 2), h*.5+.02), (.055, .04, h+.12), m, .01) for s in (1, -1) for k in range(4)]
+    for w_, x in (('Front', 2.45), ('Front', -2.45), ('Left', -.65), ('Right', .2)): on(w_, x, 1.36, window_(1.0, 1.35)+curtain(1.0, 1.35, CTL))
+    # the big map: everywhere he has been, and a dotted line to the one place he has not
+    spot = lambda x, z, m, r=.028: cyl((x, -.088, z), r, .012, m, 'Y', 12); blob = lambda x, z, a, b, m, y, s=0: flat([(x+a*(1+.16*sin(3*t+s))*cos(t), z+b*(1+.14*cos(2*t+s))*sin(t)) for t in [2*pi*k/22 for k in range(22)]], m, y)
+    road_ = [(-.78, -.18), (-.30, -.12), (-.22, -.36), (.10, -.30), (.34, -.02)]; m_ = [bx((0, -.03, 0), (2.10, .06, 1.34), WALNUT, .012), bx((0, -.058, 0), (1.98, .016, 1.22), PAPER), blob(-.05, -.03, .82, .42, LAND, -.070, 1), blob(-.52, .22, .12, .07, SEA, -.076)]
+    m_ += [bar((a[0], -.082, a[1]), (b[0], -.082, b[1]), .014, .010, RED) for a, b in zip(road_, road_[1:])]+[spot(x, z, m) for (x, z), m in zip(road_, (RED, YEL, YEL, BLUE, GREEN))]+[q_ for x, h in ((.42, .28), (.54, .36), (.66, .26)) for q_ in (flat([(x-.10, .0), (x+.10, .0), (x, h)], SLATE, -.080), flat([(x-.036, h*.64), (x+.036, h*.64), (x, h)], CREAM, -.086))]
+    m_ += [spot(.44+.085*k, -.06+.012*k*k-.02*k, RED, .012) for k in range(5)]+[xform(text(q_, s_, INK, .006), T3((x, -.080, z))) for q_, s_, x, z in (('The World So Far', .125, 0, .47), ('Home', .075, -.74, -.33), ('Minute City', .070, .10, -.44), ('?', .20, .86, -.05))]
+    on('Back', -1.60, 2.12, m_+[sphere((s*.96, -.07, .58), .024, BRASS, 1, 6) for s in (1, -1)])
+    # the desk below it: more maps, his second-best goggles and a jar of feathers
+    def feather(x, y, z, h, m, a=0): return put([prism([(0, 0), (.030, h*.30), (.038, h*.62), (.012, h), (-.020, h*.90), (-.038, h*.58), (-.030, h*.28)], -.004, .004, m, 0), cyl((0, 0, h*.38), .005, h*.9, CREAM, 'Z', 5)], T3((x, y, z)) @ R3(a, 4, 'Y'))
+    B_ = T3((-1.60, 3.0, 0)); F += bench_top(B_, 2.05, .64, .84, OAK, SLATE2)+stool(-1.90, 2.22, TEAL, .50)
+    F += put(paper(-.35, -.04, .844, .12, .46, .34, 3)+paper(.12, .08, .846, -.2, .34, .30, 4)+[q_ for k in range(3) for q_ in (cyl((.34+.02*k, .17-.085*k, .885), .036, .52-.05*k, (PAPER, CREAM, PAPER)[k], 'X', 10), cyl((.34+.02*k, .17-.085*k, .885), .038, .05, RED, 'X', 10))]
+        +[turned([(.05, 0), (.075, .05), (.065, .13), (.05, .16), (1e-4, .16)], TEAL, (-.84, .10, .84), 'Z', 14)]+feather(-.84, .10, .94, .36, CREAM, -.30)+feather(-.83, .10, .94, .40, PINE, .05)+feather(-.82, .10, .94, .34, SEA, .36)
+        +[q_ for s in (1, -1) for q_ in (cyl((-.52+s*.075, -.16, .872), .062, .055, BRASS, 'Z', 16), cyl((-.52+s*.075, -.16, .902), .047, .006, LENS, 'Z', 14))]+candle(.90, .12, .84), B_)
+    # a globe on its stand
+    F += put([turned([(1e-4, 0), (.24, 0), (.22, .04), (.06, .08), (.045, .40), (.07, .44), (1e-4, .44)], WALNUT, (0, 0, 0), 'Z', 18), sphere((0, 0, .76), .25, SEA, 1, 20), cyl((0, 0, 1.03), .018, .07, BRASS, 'Z', 8)]+put([turned([(.275, -.014), (.300, -.014), (.300, .014), (.275, .014), (.275, -.014)], BRASS, (0, 0, 0), 'Y', 28)], T3((0, 0, .76)) @ R3(.4, 4, 'Y'))
+        +[put([sphere((0, 0, 0), r, LAND, .35, 10)], T3((0, 0, .76)) @ RZ(a) @ R3(b, 4, 'X') @ T3((0, 0, .232)))[0] for a, b, r in ((.2, 1.2, .13), (1.9, .9, .11), (3.3, 1.5, .14), (4.6, 1.0, .12), (5.6, 1.8, .10))], T3((-.05, 2.85, 0)))
+    # the fire, with a small owl on the mantel, and a compass over it
+    Q = hearth(2.2); F += firewood(.88, 2.95)
+    def owl_(s): return put([turned([(1e-4, 0), (.085, 0), (.11, .08), (.10, .18), (.085, .23), (.105, .29), (.085, .37), (1e-4, .40)], SLATE, (0, 0, 0), 'Z', 16)]+[q_ for k in (1, -1) for q_ in (turned([(1e-4, 0), (.028, 0), (1e-4, .09)], SLATE, (k*.062, 0, .36), 'Z', 8), cyl((k*.045, -.092, .30), .042, .02, BRASS, 'Y', 14), cyl((k*.045, -.104, .30), .030, .008, LENS, 'Y', 12))]+[turned([(1e-4, -.045), (.016, 0), (1e-4, .012)], BRASS, (0, -.108, .262), 'Z', 8)], Matrix.Scale(s, 4))
+    G['Back'] += put(put(owl_(1.0), T3((0, -.58, 0)))+candle(-.74, -.56, 0)+candle(.74, -.56, 0)+mug(-.40, -.56, 0, TEAL), Q)+put([cyl((0, -.02, 0), .40, .06, WALNUT, 'Y', 28), cyl((0, -.055, 0), .35, .02, CREAM, 'Y', 28), prism([((.31 if k % 4 == 0 else .20 if k % 2 == 0 else .075)*sin(pi*k/8), (.31 if k % 4 == 0 else .20 if k % 2 == 0 else .075)*cos(pi*k/8)) for k in range(16)], -.085, -.064, TEAL, 0), cyl((0, -.09, 0), .045, .02, BRASS, 'Y', 12)], T3((2.2, D-.48, 2.42)))
+    # a bookcase of guides, one for each road
+    s_ = [bx((0, .0, 1.06), (1.66, .04, 2.12), SLATE2)]+[bx((s*.81, -.18, 1.06), (.05, .36, 2.12), SLATE, .008) for s in (1, -1)]+[bx((0, -.18, z), (1.66, .36, .05), SLATE, .008) for z in (.08, .60, 1.12, 1.64, 2.10)]
+    for j, z in enumerate((.105, .625, 1.145, 1.665)):
+        x = -.74
+        while x < (.60 if j != 1 else .10): w = rnd.uniform(.045, .085); h = rnd.uniform(.26, .36); s_.append(bx((x+w/2, -.20, z+h/2), (w-.006, .22, h), rnd.choice((RED, BLUE, GREEN, TEAL, WALNUT, YEL, CREAM)))); x += w
+    s_ += put(owl_(.72), T3((.38, -.20, .625)))
+    G['Left'] += put(s_, WALL['Left'] @ T3((1.30, -.02, 0)))
+    F += bed(T3((-3.62, -2.20, 0)) @ RZ(pi), CGY, [rect((i-2)*.205, -.24+(j-3.5)*.19, .185, .17, (CGY, CTL, CC)[(i+j) % 3], .5245) for i in range(5) for j in range(8)], SLATE, SLATE2)
+    F += settee(T3((3.80, .35, 0)) @ RZ(-pi/2), CTL, SLATE2)
+    # the trunk: packed and unpacked every time somebody needed his help first
+    t_ = [bx((0, 0, .25), (1.16, .62, .46), SLATE, .012), bx((0, 0, .485), (1.06, .52, .02), SLATE2), bx(None, (1.16, .07, .58), SLATE, .012, 0, T3((0, .38, .72)) @ R3(-.22, 4, 'X'))]+[bx((x, 0, .25), (.07, .65, .48), BRASS) for x in (-.40, .40)]+[bx((0, -.325, .40), (.15, .03, .13), BRASS)]
+    t_ += [bx((-.34, .02, .55), (.30, .40, .14), RED, .03), bx((-.34, .02, .66), (.28, .36, .10), CREAM, .03), bx((.02, .04, .55), (.30, .36, .13), CTL, .03), cyl((.36, .06, .56), .055, .40, PAPER, 'Y', 10), cyl((.25, .06, .56), .05, .36, CREAM, 'Y', 10), cyl((.02, .02, .68), .11, .12, BRASS, 'Z', 14)]+[bx((0, -.318, .17), (.62, .014, .17), PAPER), xform(text('To: Next Town', .088, INK, .006), T3((0, -.326, .17)))]
+    F += put(t_, T3((3.74, -2.20, 0)) @ RZ(-pi/2))
+    on('Right', 2.20, 2.02, sign_('Almost Packed', 1.35, .34, .19, TEAL))
+    on('Front', 1.32, 2.0, hooks(0, 0, 2, .42)+scarf(-.12, -.08, TEAL))
+    f += boards_floor((WALNUT, UMBER, WALNUT), 16)+mat_(CTL, -2.82)
+    RX, RY = .55, -.25; f += [bx((RX, RY, .007), (3.0, 2.2, .014), CGY), rect(RX, RY, 2.90, 2.10, CTL, .018), rect(RX, RY, 2.44, 1.64, CC, .022), rect(RX, RY, 2.36, 1.56, CGY, .026)]+[star_(RX, RY, .66, .36, 8, CC, .030), star_(RX, RY, .56, .36, 8, CTL, .034), star_(RX, RY, .20, .6, 8, CC, .038)]
+    c += [bx((0, 0, H+.04), (2*W+.3, 2*D+.3, .08), PALE)]+[bx((x, 0, H-.10), (.18, 2*D, .20), SLATE2) for x in (-2.9, -1.0, 1.0, 2.9)]+hanging(-.3, .1, 2.68, TEAL)
+    LIGHTS = ((-.3, .1, 2.4), (2.2, 2.4, .8)); CAMS = (('desk', (.6, -1.0, 2.0), (-2.0, 3.2, 1.4)), ('door', (-.8, 1.4, 2.3), (1.0, -3.4, .9)))
 
 # ================================================ the post office and the tower
 HIGH = WHO == 'clocktop' or WHO.startswith('nine')
