@@ -140,6 +140,19 @@ static func off_path(x: float, z: float) -> float:
 	return best
 
 
+## The paths where wild toys live, in the order of Game.PATHS.
+static func path_way(path: int) -> Array:
+	return [data.trail, data.trail2, data.trail3, data.trail4, data.trail5, data.hut_way, data.next_way, data.den_way][path]
+
+
+## How far a spot is from one of them.
+static func off_way(x: float, z: float, path: int) -> float:
+	var best := INF
+	for p: Array in path_way(path):
+		best = minf(best, Vector2(p[0] - x, p[1] - z).length())
+	return best
+
+
 ## Is this on the part of Ridge Line Road where wild toys live?
 static func on_ridge_road(p: Vector3) -> bool:
 	var w: Array = data.lanes.woods
@@ -172,7 +185,7 @@ static func for_toys(x: float, z: float) -> bool:
 
 ## A random free spot on or beside one of the paths where wild toys live, clear of the village and the station.
 static func path_spot(gap: float, path := 0) -> Vector3:
-	var way: Array = [data.trail, data.trail2, data.trail3, data.trail4, data.trail5, data.hut_way, data.next_way, data.den_way][path]
+	var way := path_way(path)
 	var wide := Vector2(2.6, 1.0) if path == 1 else Vector2(0.3, 0.3) if path == 3 else Vector2(1.0, 2.6)      # the second path runs south, the first and third along x
 	for i in 300:
 		var p: Array = way.pick_random()

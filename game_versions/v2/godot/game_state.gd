@@ -885,7 +885,7 @@ func toggle_party(i: int) -> void:
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
 ## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest, the Mountain Pass, and its last stretch, up to the rat soldiers' hideout; the road north from there, and the yetis' hollow beside it.
-const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["goose", "goose", "bear", "bear", "golem"], ["goose", "bear", "yeti", "yeti"], ["goose", "goose", "fairy", "fairy", "golem"], ["bear", "yeti", "yeti", "yeti", "yeti"]]      # named twice = twice the tickets: one toy in thirteen on the pass is a Block Golem
+const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["goose", "goose", "bear", "bear", "golem"], ["goose", "bear", "yeti", "yeti"], ["goose", "goose", "bear", "bear", "golem"], ["bear", "yeti", "yeti", "yeti", "yeti"]]      # named twice = twice the tickets: one toy in thirteen on the pass is a Block Golem
 
 func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []

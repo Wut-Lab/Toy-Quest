@@ -2034,7 +2034,7 @@ r("const show = arenas.filter(a => x >= a.from).at(-1),", "const show = arenas.f
 r("function findSeat(){", open(BS+r'\north_road.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
 r("placeShortcut(kit.scene); placePond(kit.scene);", "placeShortcut(kit.scene); placeNorth(kit.scene); placePond(kit.scene);"); r("watchShortcut(); watchPond(dt, clock.value);", "watchShortcut(); watchNorth(); watchPond(dt, clock.value);")
 r("...VIL.hut_way], offPath", "...VIL.hut_way, ...VIL.next_way, ...VIL.den_way], offPath")
-r("'yeti', 'yeti'], n: 5}]", "'yeti', 'yeti'], n: 5}, {way: VIL.next_way, who: ['goose', 'goose', 'fairy', 'fairy', 'golem'], n: 5}, {way: VIL.den_way, who: ['bear', 'yeti', 'yeti', 'yeti', 'yeti'], n: 6}]")
+r("'yeti', 'yeti'], n: 5}]", "'yeti', 'yeti'], n: 5}, {way: VIL.next_way, who: ['goose', 'goose', 'bear', 'bear', 'golem'], n: 5}, {way: VIL.den_way, who: ['bear', 'yeti', 'yeti', 'yeti', 'yeti'], n: 6}]")
 r("{ stockPath(4); stockPath(5); }", "for (const i of [4, 5, 6, 7]) stockPath(i);")
 r("gets a knocked-out toy up with 25% Health'}}, HOLD", "gets a knocked-out toy up with 25% Health'}, 'Snow Globe':{storm:3, note:'foes miss 70% for 3 rounds'}}, BLIZZARD = .7, HOLD")
 r("gets it up with this share\n", "gets it up with this share; storm = shaken in battle: for so many rounds their attacks miss as often as BLIZZARD says\n")
@@ -2048,3 +2048,9 @@ r("endRound(f); fillCard(f); }\n", "endRound(f); fillCard(f); }\n  if (flakes &&
 r("holds(k) > 0, CONSUMABLES[k].note", "holds(k) > 0 && !(CONSUMABLES[k].storm && snowing()), CONSUMABLES[k].note")
 r("await fade(1); player.root.rotation.set(0,0,0); setStageVisible(true);", "await fade(1); blizzard(false); player.root.rotation.set(0,0,0); setStageVisible(true);")
 r("function battleStep(dt){                                      // the nutcracker's own motions while the battle moves him\n", "function battleStep(dt){                                      // the nutcracker's own motions while the battle moves him\n  blow(dt);\n")
+# by the hideout and in the yetis' hollow the toys stay where they live (same as wild_toy.gd)
+r("  const most = Math.max(2.6, offPath(p.x, p.z));", "  const own = (this.path === 5 || this.path === 7) && PATHS[this.path].way, off = (x, z) => own ? Math.min(...own.map(q => Math.hypot(q[0] - x, q[1] - z))) : offPath(x, z);      // by the hideout and in the yetis' hollow they stay where they live: no yetis anywhere else\n  const most = Math.max(2.6, off(p.x, p.z));")
+r("forToys(x, z) && offPath(x, z) < most", "forToys(x, z) && off(x, z) < most"); r("w.path = path; w.root.position.y = roadY(x, z); wilds.push(w);", "w.path = path; w.root.position.y = roadY(x, z); w.pick(); wilds.push(w);")
+# how much there is to load is known from the start (patch_web.py fills in the sizes): the sizes a server sends along can be those of the compressed files
+r("function start(saved){\n", "const BYTES = {/*SIZES*/};      // the size of each model, by file name and by the id of its upload\nfunction start(saved){\n")
+r("SHROOMS, PASS].map(() => ({l:0, t:0}));", "SHROOMS, PASS].map(d => ({l:0, t:BYTES[d.url.split('/').pop()] || 0}));"); r("prog[i].l = e.loaded; prog[i].t = e.total || 0; show();", "prog[i].l = Math.min(e.loaded, prog[i].t || e.loaded); show();")

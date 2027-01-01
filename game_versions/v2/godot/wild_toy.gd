@@ -156,11 +156,13 @@ func _pick_target() -> void:
 		super()
 		return
 	var here := global_position
-	var most := maxf(2.6, Map.off_path(here.x, here.z))
+	var at_home := path == 5 or path == 7      # by the hideout and in the yetis' hollow they stay where they live: no yetis anywhere else
+	var off := func(x: float, z: float) -> float: return Map.off_way(x, z, path) if at_home else Map.off_path(x, z)
+	var most := maxf(2.6, off.call(here.x, here.z))
 	for i in 40:
 		var a := randf_range(-PI, PI)
 		var d := randf_range(1.0, 5.0)
 		target = here + Vector3(sin(a) * d, 0.0, cos(a) * d)
-		if Map.for_toys(target.x, target.z) and Map.off_path(target.x, target.z) < most and _clear(here, target):
+		if Map.for_toys(target.x, target.z) and off.call(target.x, target.z) < most and _clear(here, target):
 			return
 	target = here
