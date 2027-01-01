@@ -56,7 +56,12 @@
 - [ ] What the rat soldiers' cause is (Captain Rind only hints at it)
 - [ ] Inside the airship's cabin (?)
 - [x] Toys on the pass: Teddy Drummer, Glass Goose and, rarely, a wild Block Golem (Paper Dove moved out)
-- [ ] Plush Yeti, the surprise beyond the roadblock: designed, saved for later (see `Design - Plush Yeti.md`)
+- [x] Plush Yeti, the surprise beyond the roadblock: wild close to the hideout only (see `Design - Plush Yeti.md`)
+- [x] The pass forks just after the roadblock: snow and boulders lie across the way north until Captain Rind is beaten; the roadblock's sign changes then
+- [x] The second fork, to the right: an optional hollow with only yetis and bears (levels 7 to 9), a light wood, and a hidden chest with two Snow Globes
+- [x] Snow Globe, a new consumable for battles: for three rounds each attack from the other side has a 70% chance to miss. Also in the great clock's chest
+- [x] The second fork, to the left: a road through the mountains to the clearing for the next village, closed by a gate ("Opening soon")
+- [ ] The town over the mountain: the user is working out the idea; its clearing in a taiga of fir, birch, poplar and dead trees stands; the cottage is made (`forest_village.py`), not placed yet
 - [ ] Inside Brass's cabin (?)
 - [x] Lift it together: he takes the top, you take the bottom; the clock ends up beside his counter and the back door is free
 - [ ] The clock is mended a bit more after each milestone (?):

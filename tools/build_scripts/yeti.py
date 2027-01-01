@@ -1,10 +1,12 @@
-# The Plush Yeti: a design saved for later (the big surprise beyond the roadblock on the Mountain Pass). Not in the games yet; see "Design - Plush Yeti.md".
-# blender -b --factory-startup --python yeti.py     -> pictures of it in the folder NC_OUT. It has the parts a toy needs (body, head, two arms, two legs), turning about its joints.
+# The Plush Yeti, a rare find close to the rat soldiers' hideout; see "Design - Plush Yeti.md".
+# blender -b --factory-startup --python yeti.py              -> pictures of it in the folder NC_OUT. It has the parts a toy needs (body, head, two arms, two legs), turning about its joints.
+# blender -b --factory-startup --python yeti.py -- game      -> the same with fewer, bigger tufts for the games, four test pictures (NC_OUT); add "final" to also write assets\models\plush_yeti.glb
 # Cloth, fluff and stitches come from bear.py.
-import os
+import os, sys
+GAME = 'game' in sys.argv
 src_ = open(r'C:\BlenderAndAI\tools\build_scripts\bear.py').read(); src_ = src_[:src_.index("RUBBER = mat(")].replace("Vector((0, 0, -.35))", "Vector((0, 0, -FALL))"); FALL = .35; exec(src_)
 SNOWY = cloth('SnowPlush', (.96, .98, 1.0), PILE, N_PILE, .30, .40); SKIN = cloth('IceFelt', (.36, .53, .66), FELT, N_FELT, .24, .3); PATCH = cloth('PatchFelt', (.16, .27, .50), FELT, N_FELT, .25, .3); HORN = cloth('HornFelt', (.80, .68, .50), FELT, N_FELT, .25, .3); KNIT = cloth('RedKnit', (.74, .09, .09), FELT, N_FELT, .40, .3); KNITW = cloth('WhiteKnit', (.95, .93, .87), FELT, N_FELT, .30, .3); KNITB = cloth('BlueKnit', (.10, .25, .62), FELT, N_FELT, .35, .3)
-SHAG = dict(dens=15000, L=.021, w=.0046)                   # long, soft and hanging down
+SHAG = dict(dens=3000, L=.031, w=.0108) if GAME else dict(dens=15000, L=.021, w=.0046)                   # long, soft and hanging down
 
 PROF = [(1e-3, .070), (.090, .076), (.145, .108), (.170, .170), (.166, .235), (.148, .295), (.124, .345), (.095, .385), (.055, .412), (1e-3, .420)]
 def round_(z):                                             # how wide the body is at this height
@@ -75,13 +77,15 @@ def make_yeti(hug):
     f = [face]
     for s in (1, -1):
         p = on(s*.036, .014, .001); nr = Vector((1, s*.35, .12)).normalized(); f += [xform(lathe('eye', ball(.0165, 0, 12, .62), BUTTON, 28), T3(p) @ along(nr)), sphere(p+nr*.0095+Vector((0, .005, .006)), .0040, GLINT, 1, 8)]
-        f.append(egg(on(s*.036, .049, .004), (.015, .028, .012), SNOWY, R3(-s*.22, 4, 'X'), 12, 22)); f.append(fur(f[-1], 42000, L=.012, w=.003))      # bushy brows
+        f.append(egg(on(s*.036, .049, .004), (.015, .028, .012), SNOWY, R3(-s*.22, 4, 'X'), 12, 22)); f.append(fur(f[-1], 9000 if GAME else 42000, L=.012, w=.0045 if GAME else .003))      # bushy brows
         f += [thread([on(s*x, y_, .003) for x, y_ in ((0, -.022), (.018, -.030), (.036, -.027), (.047, -.013))], .0026, 18), egg(on(s*.020, -.036, .001), (.005, .0062, .0095), WEB, n=8, seg=14)]      # a shy smile and two teeth
         H = curve([HC+Vector((-.006, s*.085, .072)), HC+Vector((-.004, s*.122, .098)), HC+Vector((.004, s*.134, .140))], 20); f.append(uv(tube(H, lambda t: .021*(1-t)**.8+.004, HORN, 18), 'X', False, CS)); f += [tube([p_+Vector((r_*1.02*cos(a), r_*1.02*sin(a)*.8, r_*.6*sin(a)*-s)) for a in [2*pi*k/18 for k in range(19)]], lambda t: .0017, THREAD, 6) for p_, r_ in ((H[7], .0165), (H[12], .0125))]
     f.append(egg(on(0, -.004, .003), (.012, .019, .0125), PATCH, n=12, seg=22)); FALL = -.6
-    tuft = [limb([HC+Vector((.012*k, .016*k, .095)), HC+Vector((.004+.020*k, .024*k, .130)), HC+Vector((.030+.02*k, .040*k, .150))], lambda t: .011*(1-.8*t), SNOWY, 12) for k in (-1, 0, 1)]; hh += fluffy(tuft, dens=30000, L=.014, w=.0035)
+    tuft = [limb([HC+Vector((.012*k, .016*k, .095)), HC+Vector((.004+.020*k, .024*k, .130)), HC+Vector((.030+.02*k, .040*k, .150))], lambda t: .011*(1-.8*t), SNOWY, 12) for k in (-1, 0, 1)]; hh += fluffy(tuft, dens=7000 if GAME else 30000, L=.016, w=.005 if GAME else .0035)
     part('YetiHead', hh+f, root, (0, 0, .400)); face_front(root); return root
-if True:                                                   # pictures
+if GAME:
+    final = 'final' in sys.argv; HERE = os.environ.get('NC_OUT', '.'); toy, NAME = make_yeti(False), 'plush_yeti'; exec(open(r'C:\BlenderAndAI\tools\build_scripts\toy_views.py').read())
+else:                                                      # pictures
     v = s_[s_.index('# ---- test views'):s_.index("for s_, n_ in ((1, 'L')")]; made = {}
     for hug in (True, False):
         y_ = make_yeti(hug); made[hug] = y_; bpy.context.view_layer.update(); ch = y_.children_recursive; P = [o.matrix_world @ p.co for o in ch for p in o.data.vertices]

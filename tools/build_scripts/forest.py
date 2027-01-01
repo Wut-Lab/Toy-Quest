@@ -4,7 +4,7 @@ import sys, os
 BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'
 sys.argv.append('kit'); exec(open(BS+'station.py', encoding='utf8').read().split('\n# ------------------------------------------------ the train.')[0])
 exec(open(BS+'forest_shape.py', encoding='utf8').read()); exec(open(BS+'forest_gate.py', encoding='utf8').read())
-_m = open(BS+'mountains.py', encoding='utf8').read(); exec(_m[_m.index('def boulder('):_m.index('def mountain(')]); ROCK = tex_mat('Rock', 'rock.jpg', .95)
+_m = open(BS+'mountains.py', encoding='utf8').read(); exec(_m[_m.index('def boulder('):_m.index('def capped(')]); ROCK = tex_mat('Rock', 'rock.jpg', .95)
 root = empty('forest_inside'); G = lambda x, z, y=0: T3((x, -z, y))                       # the game's x and z -> here
 def join(name, obs):
     bpy.ops.object.select_all(action='DESELECT')
@@ -132,6 +132,9 @@ prize(3, [cyl((0, 0, 0), .105, .030, SCRAP['tin'], 'Y', 24), cyl((0, 0, 0), .045
 prize(4, [bx((0, 0, -.045), (.26, .11, .075), PINE, .012), bx(None, (.22, .10, .070), OAK, .012, 0, T3((.01, 0, .032)) @ RZ(.35))])
 prize(5, [pr([(-.09, -.11), (.09, -.11), (.09, .07), (.05, .12), (-.09, .12)], -.006, .006, SCRAP['paper']), bx(None, (.012, .16, .22), SCRAP['paper'], 0, 0, T3((-.03, .02, .01)) @ RZ(.35)), pr([(.05, .12), (.05, .07), (.09, .07)], -.012, .012, SCRAP['paper'])])
 for i, k in ((6, 'ClearingLoot1'), (7, 'ClearingLoot0')): d = bpy.data.objects[k].copy(); S.collection.objects.link(d); d.name = 'GreatClockLoot%d' % i; d.parent = CH2; d.matrix_local = T3((0, 0, .42))
+old = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=OUT+'\\assets\\models\\snow_globe.glb'); new = [q for q in bpy.data.objects if q not in old]; bpy.context.view_layer.update(); ms = [q for q in new if q.type == 'MESH']
+for q in ms: M = q.matrix_world.copy(); q.parent = None; q.matrix_basis = Matrix(); q.data.transform(T3((0, 0, -.19)) @ M)
+prize(9, ms)
 PRINT = mat('BlueprintBlue', (.020, .085, .34), 0, .8); LINE = mat('BlueprintLine', (.80, .90, 1.0), 0, .8); k_ = []      # a blueprint: blue paper that curls at both ends, with a cog drawn on it
 sheet_ = [(-.15-.024*sin(a), -.024+.024*cos(a)) for a in [1.6*pi*(1-i/12) for i in range(13)]]+[(.15+.024*sin(a), -.024+.024*cos(a)) for a in [1.6*pi*i/12 for i in range(13)]]
 bm = bmesh.new(); V = [[bm.verts.new((u, w-.01, y)) for y in (-.125, .125)] for u, w in sheet_]

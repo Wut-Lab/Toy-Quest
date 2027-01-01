@@ -102,6 +102,11 @@ const SPECIES := {
 	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "charm": 4, "rarity": "Rare", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
 		"scene": "res://block_golem.glb", "scale": 1.25, "center_z": 0.0, "walk": 0.35, "hit_t": 0.33, "top": 1.0, "shout": "A-B-C!",
 		"special": "collapse", "up": {"hp": 4.2, "atk": 1.4, "def": 1.0, "spd": 0.4, "luck": 0.3, "charm": 0.15}},
+	# looks frightening and only wants a hug. A rare find close to the rat soldiers' hideout. Its long arms close in a hug, and it hides its eyes when it is hit
+	"yeti": {"name": "Plush Yeti", "type": "plush", "role": "Gentle giant", "hp": 34, "atk": 7, "def": 4, "spd": 2, "luck": 3, "charm": 6, "rarity": "Rare", "cost": {"plush": 4, "paper": 1}, "chases": false, "xp": 6,
+		"scene": "res://plush_yeti.glb", "scale": 1.35, "center_z": 0.0, "walk": 0.35, "hit_t": 0.3, "legs": ["YetiLeg_L", "YetiLeg_R"], "hugs": ["YetiArm_L", "YetiArm_R"],
+		"top": 1.1, "shout": "Brrr-hug!",
+		"special": "big_hug", "up": {"hp": 5.4, "atk": 1.4, "def": 0.8, "spd": 0.4, "luck": 0.3, "charm": 0.25}},
 }
 
 ## Everyone can do these two. Each species adds one special attack ("special" in SPECIES).
@@ -116,7 +121,7 @@ const COMMON: Array[String] = ["bonk", "brace"]
 ##   shot = fired from where it stands, without walking up,
 ##   heal = everyone still standing on its own side gets back this share of full health,
 ##   falls = it falls apart on its target, and sits out the whole next round to put itself back together; the others carry on ("rebuild" = nobody else is left to),
-##   dizzy = whoever it hits has this chance to miss with their next attack.
+##   dizzy = whoever it hits has this chance to miss with their next attack (1 = always; hug = because they are still being hugged).
 ## Brace has "guard" instead: half damage this round and a stronger next hit.
 ## rest = rounds the move needs to wind back up after use. "note" is what the button says.
 const MOVES := {
@@ -129,6 +134,7 @@ const MOVES := {
 	"high_note": {"name": "High Note", "note": "Hits all of them", "power": 0.6, "all": true, "sure": true, "rest": 3},
 	"rally": {"name": "Rally Beat", "note": "Hits and heals your side", "power": 0.8, "heal": 0.15, "rest": 3},
 	"goose_chase": {"name": "Wild Goose Chase", "note": "Hard peck, makes dizzy", "power": 1.1, "dizzy": 0.5, "rest": 3},
+	"big_hug": {"name": "Big Hug", "note": "Their next attack will miss", "power": 1.1, "dizzy": 1.0, "hug": true, "rest": 3},
 	"delivery": {"name": "Special Delivery", "note": "Lands first, never misses", "power": 1.0, "first": true, "sure": true, "rest": 3},
 	"cork": {"name": "Cork Shot", "note": "A big shot from afar", "power": 1.5, "shot": true, "rest": 3},
 	"broad_slash": {"name": "Broad Slash", "note": "Hits two at once", "power": 0.8, "two": true, "rest": 3},
@@ -175,11 +181,14 @@ const UPGRADES := {
 ##   price = what the market stall asks for it; without one it can't be bought
 ##   mend = share of full health it gives back to one of your side (no help for a toy that is out of action)
 ##   wake = only for a toy that is out of action: gets it up again, with this share of its full health
+##   storm = shaken in battle: for so many rounds a blizzard makes the other side miss (see BLIZZARD)
 ##   from = where to find it, if not at the stall (for the Game Guide)
 const CONSUMABLES := {
 	"Patch Kit": {"price": 8, "mend": 0.25, "note": "restores 25% of one fighter's Health"},
 	"Spare Spring": {"wake": 0.25, "note": "gets a knocked-out toy up with 25% Health", "from": "Treasure chests: two in the dark forest, one on the Mountain Pass"},
+	"Snow Globe": {"storm": 3, "note": "foes miss 70% for 3 rounds", "from": "A chest hidden where the yetis live, and now and then the great clock's chest"},
 }
+const BLIZZARD := 0.7                 ## the chance that an attack misses in the blizzard of a Snow Globe
 const HOLD := 9                       ## the most you can carry of each
 
 ## The five toy materials. Toys are built from scrap of these at the workbench.
@@ -469,6 +478,8 @@ func buy_consumable(n: String) -> bool:
 
 ## Would this do somebody any good? For most things: hurt, but not out of action.
 func can_use(n: String, health: float, most: float, toy: bool) -> bool:
+	if CONSUMABLES[n].has("storm"):
+		return false                         # not for anybody: for the battle
 	if CONSUMABLES[n].has("wake"):
 		return toy and health < 1.0
 	return health >= 1.0 and ceilf(health) < most
@@ -480,6 +491,13 @@ func use_up(n: String, health: float, most: float) -> float:
 	if CONSUMABLES[n].has("wake"):
 		return ceilf(most * CONSUMABLES[n].wake)
 	return minf(health + ceilf(most * CONSUMABLES[n].mend), most)
+
+
+## Shakes a Snow Globe in the faces of these.
+func shake(n: String, them: Array) -> void:
+	consumables[n] -= 1
+	for f in them:
+		f.snow = CONSUMABLES[n].storm
 
 
 ## Empties a treasure chest into the bag. Returns the thing there is no room for, if any: then it stays shut.
@@ -642,7 +660,7 @@ func moves_of(species: String) -> Array:
 
 ## What a fighter carries through one battle, on top of its stats and hp.
 func battle_state() -> Dictionary:
-	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "went": false, "aimed": false}      # down = rounds until it is back in one piece; late, open = slowed: rounds left in which its next attack is easy to dodge, and the next hit on it likely a big one; went, aimed = see plan_round
+	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "snow": 0, "went": false, "aimed": false}      # down = rounds until it is back in one piece; late, open = slowed: rounds left in which its next attack is easy to dodge, and the next hit on it likely a big one; went, aimed = see plan_round
 
 
 func ready_in(f: Dictionary, id: String) -> int:
@@ -662,10 +680,10 @@ func goes_first(a: Dictionary, a_move: String, b: Dictionary, b_move: String) ->
 	return qa if qa != qb else a.stats.spd >= b.stats.spd
 
 
-## One hit of a damaging move: {dmg, big, strong}. dmg 0 = dodged, or missed because the attacker was dizzy.
+## One hit of a damaging move: {dmg, big, strong}. dmg 0 = dodged, or missed because the attacker was dizzy or couldn't see for snow.
 func roll_hit(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> Dictionary:
 	var m: Dictionary = MOVES[id]
-	if randf() < who.dizzy:
+	if randf() < maxf(who.dizzy, BLIZZARD if who.snow > 0 else 0.0):
 		return {"dmg": 0, "big": false, "missed": true}
 	if can_dodge and not m.get("sure", false) and randf() < dodge_chance(who.stats, at.stats) + (SLOW if who.late > 0 else 0.0):
 		return {"dmg": 0, "big": false}
@@ -695,7 +713,7 @@ func end_round(f: Dictionary) -> void:
 	f.guard = false
 	for id in f.rest:
 		f.rest[id] = maxi(0, f.rest[id] - 1)
-	for k in ["down", "late", "open"]:
+	for k in ["down", "late", "open", "snow"]:
 		f[k] = maxi(0, f[k] - 1)
 
 
@@ -866,8 +884,8 @@ func toggle_party(i: int) -> void:
 
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
-## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest.
-const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["goose", "goose", "bear", "bear", "golem"]]      # named twice = twice the tickets: one toy in thirteen on the pass is a Block Golem
+## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest, the Mountain Pass, and its last stretch, up to the rat soldiers' hideout; the road north from there, and the yetis' hollow beside it.
+const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["goose", "goose", "bear", "bear", "golem"], ["goose", "bear", "yeti", "yeti"], ["goose", "goose", "fairy", "fairy", "golem"], ["bear", "yeti", "yeti", "yeti", "yeti"]]      # named twice = twice the tickets: one toy in thirteen on the pass is a Block Golem
 
 func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []

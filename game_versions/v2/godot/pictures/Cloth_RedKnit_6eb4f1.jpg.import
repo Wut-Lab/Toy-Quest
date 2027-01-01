@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cf0fkepsybl1v"
-path.bptc="res://.godot/imported/bark_apple_71011d.jpg-2355ead435859ffb0ef5c4d66da1a7d3.bptc.ctex"
+uid="uid://c36xx4cjwmj25"
+path.bptc="res://.godot/imported/Cloth_RedKnit_6eb4f1.jpg-03c605a62d377aefd150d10a0ad75265.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/bark_apple_71011d.jpg"
-dest_files=["res://.godot/imported/bark_apple_71011d.jpg-2355ead435859ffb0ef5c4d66da1a7d3.bptc.ctex"]
+source_file="res://pictures/Cloth_RedKnit_6eb4f1.jpg"
+dest_files=["res://.godot/imported/Cloth_RedKnit_6eb4f1.jpg-03c605a62d377aefd150d10a0ad75265.bptc.ctex"]
 
 [params]
 

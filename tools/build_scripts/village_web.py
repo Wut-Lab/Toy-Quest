@@ -18,7 +18,7 @@ for c in ("[-3,0,-2.5]", "[3,0,-3]", "[3.6,0,1]"): r(" line:'Hi!', pos:%s}" % c,
 # ---- light and sky
 r("scene.background = srgb(0.8,0.83,0.86);\n", ""); r("scene.environmentIntensity = 0.55;", "scene.environmentIntensity = 0.28;"); r("new THREE.PerspectiveCamera(55, 1, 0.05, 60)", "new THREE.PerspectiveCamera(55, 1, 0.08, 170)")
 r("new THREE.HemisphereLight(srgb(.92,.96,1), srgb(.7,.74,.8), 1.1)", "new THREE.HemisphereLight(srgb(.72,.78,.98), srgb(.52,.48,.42), 1.0)"); r("new THREE.DirectionalLight(srgb(.96,.98,1), 2.0)", "new THREE.DirectionalLight(srgb(1,.82,.62), 2.7)")
-r("{left:-4, right:4, top:4, bottom:-4, near:0.5, far:25}", "{left:-15, right:15, top:15, bottom:-15, near:1, far:80}"); r("sun.shadow.normalBias = 0.02;", "sun.shadow.normalBias = 0.04;")
+r("{left:-4, right:4, top:4, bottom:-4, near:0.5, far:25}", "{left:-15, right:15, top:15, bottom:-15, near:1, far:80}"); r("sun.shadow.normalBias = 0.02;", "sun.shadow.normalBias = coarse ? 0.09 : 0.04;")
 cut("const glowLight = ", "\n", ""); cut("// ---- glowing grid material", "// ---- XP orbs:", open(BS+r'\village.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+open(BS+r'\doors.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+'\n'+open(BS+r'\benches.js', encoding='utf-8-sig').read()+'\n')
 # ---- orbs, bumps, standing
 cut("function spawnOrbs(){\n", "\nfunction updateOrbs", """function spawnOrbs(){                                    // the market stall's stock: what was taken stays gone, until you start over
@@ -1937,7 +1937,7 @@ r("for (const m of minis) m.step(h);", "for (const m of minis) if (!m.away) m.st
 # shadows: redrawn for every picture while he moves, or the shade on him trails behind and catches up in turns (that was the jitter on Medium and Low). A smaller shadow picture there makes up for it.
 # And the light follows in whole steps of that picture's own dots, so the edges of the shadows stay put
 r("!(turn++ % (Q.level ? 2 : coarse && !(player.moving && player.stride > 1.2) ? 3 : 1));", "!(turn++ % (player.moving || player.guided ? 1 : Q.level ? 2 : coarse ? 3 : 1)); mirrorPond();")
-r("full*[1,.8,.64,.5][l])); }", "full*[1,.8,.64,.5][l])); const s = coarse || l > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== s){ sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } }")
+r("full*[1,.8,.64,.5][l])); }", "full*[1,.8,.64,.5][l])); const s = coarse || l > 1 ? 1024 : 2048; if (sun.shadow.mapSize.x !== s){ sun.shadow.mapSize.set(s, s); sun.shadow.map?.dispose(); sun.shadow.map = null; } sun.shadow.normalBias = s < 2048 ? 0.09 : 0.04; }")      # a coarser shadow map draws stripes on open snow without the extra distance
 r("const x = Math.round(p.x), z = Math.round(p.z), y = onPass(p) ? Math.round(p.y) : 0; sun.target.position.set(x, y, z); sun.position.set(x-30, y+18, z+19.4); farther(p); }", "const s = 30/1024*32, y = onPass(p) ? p.y : 0, a = Math.round((p.x*SUNX.x + p.z*SUNX.z)/s)*s, b = Math.round((p.x*SUNY.x + y*SUNY.y + p.z*SUNY.z)/s)*s, c = Math.round(p.x*SUNZ.x + y*SUNZ.y + p.z*SUNZ.z), t = sun.target.position; t.set(0, 0, 0).addScaledVector(SUNX, a).addScaledVector(SUNY, b).addScaledVector(SUNZ, c); sun.position.copy(t).addScaledVector(SUNZ, 40.03); farther(p); }\nconst SUNZ = new THREE.Vector3(-30, 18, 19.4).normalize(), SUNX = new THREE.Vector3(0, 1, 0).cross(SUNZ).normalize(), SUNY = SUNZ.clone().cross(SUNX);      // the sun's own right, up and back")
 # how much detail the water has, in Options (Godot: pond.gd, title.gd)
 t = t.replace('#tLooks', ':is(#tLooks,#tWater)')
@@ -2005,3 +2005,46 @@ r("q = post && minis.find(m => m.def.name === (!story && G_.mail || o.from)).roo
 r("function showGoal(){", """const mailGoesTo = (p, self) => { const d = !self && p.x < INDOORS && person(G_.mail)[4], door = d && DOORS.find(q => q.in === d); return door ? doorSpot(door, 0, door.stand) : minis.find(m => m.def.name === G_.mail).root.position; };
 function showGoal(){""")
 r("if (!talkTo) return false; if (hutTells(", "if (!talkTo) return false; if (!(G_.mail && talkTo.def.name === G_.mail) && talkTo !== speaker) if (hutTells(")
+# ---- the Plush Yeti (yeti.py), a rare find on the last stretch of the pass, close to the rat soldiers' hideout. Its Big Hug makes the next attack of whoever it holds miss (the same as in game_state.gd, toy_body.gd and battle.gd)
+_s.copy(r'C:\BlenderAndAI\assets\models\slim\plush_yeti.glb', V2+r'\plush_yeti.glb')
+r("  swan: {name:'Clockwork Swan',", """  yeti: {name:'Plush Yeti', type:'plush', role:'Gentle giant', special:'big_hug', hp:34, atk:7, def:4, spd:2, luck:3, charm:6, up:{hp:5.4, atk:1.4, def:.8, spd:.4, luck:.3, charm:.25},      // looks frightening and only wants a hug
+    rarity:'Rare', cost:{plush:4, paper:1}, xp:6, scale:1.35, cz:0, walk:.35, hitT:.3, top:1.1, legs:['YetiLeg_L','YetiLeg_R'], hugs:['YetiArm_L','YetiArm_R'], shout:'Brrr-hug!'},
+  swan: {name:'Clockwork Swan',""")
+r("  swan_song: {name:'Swan Song',", "  big_hug: {name:'Big Hug', note:'Their next attack will miss', power:1.1, dizzy:1, hug:true, rest:3},\n  swan_song: {name:'Swan Song',")
+r("{key:'swan', url: LOCAL", "{key:'yeti', url: LOCAL ? 'plush_yeti.glb' : '/_blob/0'}, {key:'swan', url: LOCAL")
+r("'Dizzy!', '#c0b3ff')", "m.hug ? 'Hugged!' : 'Dizzy!', '#c0b3ff')"); r("f.dizzy && 'Dizzy, may miss'", "f.dizzy && (f.dizzy < 1 ? 'Dizzy, may miss' : 'Hugged, will miss')")
+r("...VIL.trail5], offPath", "...VIL.trail5, ...VIL.hut_way], offPath"); r("'golem'], n: 7}]", "'golem'], n: 7}, {way: VIL.hut_way, who: ['goose', 'bear', 'yeti', 'yeti'], n: 5}]")
+r("(path !== 4 || forToys(x, z))", "(path < 4 || forToys(x, z))"); r("(x < 130 || x > INDOORS)) stockPath(4);", "(x < 130 || x > INDOORS)){ stockPath(4); stockPath(5); }")
+r("    this.legs = (info.legs || []).map(get);", """    this.hugs = (info.hugs || []).map((n, i) => { const s = 1 - 2*i, down = v([s*.43, -.9, .29]), q = a => new THREE.Quaternion().setFromUnitVectors(down, v(a)); return [get(n), q([-s*.3, .1, 1]), q([-s*.38, .6, .75])]; });      // left, right: [arm, its pose in a hug, its pose over the eyes]
+    this.legs = (info.legs || []).map(get);""")
+r("const MOVES = {Attack:", "const HUG = [[0,0],[.28,1],[.58,1],[.93,0]], SHY = [[0,0],[.12,1],[.57,1],[.87,0]];      // how far its arms close in a hug, and how far they hide its eyes when it is hit\nconst MOVES = {Attack:")
+r("    this.at += dt; p.rotation.set(0,0,0);\n", "    this.at += dt; p.rotation.set(0,0,0); if (this.hugs.length){ this.cuddle(dt, walk, down); return; }\n")
+r("  bend(){ this.knees", """  cuddle(dt, walk, down){                                  // the yeti: its arms swing against its legs, close in a hug or cover its eyes; out of action it sits down with a thump
+    const p = this.pivot, ease = Math.min(1, this.at/.38);
+    if (down){ for (const l of this.legs) l.rotation.x = -Math.PI/2*ease; p.position.y = -.1*this.info.scale*ease*ease; p.rotation.x = .1*ease; return; }
+    const hug = this.act === 'Attack' ? kf(HUG, this.at) : 0, shy = this.act === 'Hit' ? kf(SHY, this.at) : 0; if (this.act && this.at > .95) this.act = null;
+    this.t += dt*(walk ? 11 : 3); const s = Math.sin(this.t*.8); p.scale.y = 1 + Math.sin(this.t)*(walk ? .035 : .015); p.position.y = 0; p.rotation.set(.2*hug - .16*shy, 0, walk ? .06*s : 0);
+    this.legs.forEach((l, i) => { l.rotation.x += ((walk ? (1-2*i)*.5*s : 0) - l.rotation.x)*Math.min(1, dt*14); });
+    this.hugs.forEach(([a, q1, q2], i) => { a.rotation.set(walk ? (2*i-1)*.35*s : .05*Math.sin(this.t*.5), 0, 0); a.quaternion.slerp(q1, hug).slerp(q2, shy); });
+  }
+  bend(){ this.knees""")
+# the battle screen of the place furthest along that you have reached, whatever order the places stand in (the pass had got the one of the cabin)
+r("const show = arenas.filter(a => x >= a.from).at(-1),", "const show = arenas.filter(a => x >= a.from).reduce((a, b) => b.from > a.from ? b : a),")
+# ---- the road north from the roadblock, which opens once the rat soldiers' captain is beaten (north_road.js), the toys who live there, and the Snow Globe from the chest in the yetis' hollow
+r("function findSeat(){", open(BS+r'\north_road.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
+r("placeShortcut(kit.scene); placePond(kit.scene);", "placeShortcut(kit.scene); placeNorth(kit.scene); placePond(kit.scene);"); r("watchShortcut(); watchPond(dt, clock.value);", "watchShortcut(); watchNorth(); watchPond(dt, clock.value);")
+r("...VIL.hut_way], offPath", "...VIL.hut_way, ...VIL.next_way, ...VIL.den_way], offPath")
+r("'yeti', 'yeti'], n: 5}]", "'yeti', 'yeti'], n: 5}, {way: VIL.next_way, who: ['goose', 'goose', 'fairy', 'fairy', 'golem'], n: 5}, {way: VIL.den_way, who: ['bear', 'yeti', 'yeti', 'yeti', 'yeti'], n: 6}]")
+r("{ stockPath(4); stockPath(5); }", "for (const i of [4, 5, 6, 7]) stockPath(i);")
+r("gets a knocked-out toy up with 25% Health'}}, HOLD", "gets a knocked-out toy up with 25% Health'}, 'Snow Globe':{storm:3, note:'foes miss 70% for 3 rounds'}}, BLIZZARD = .7, HOLD")
+r("gets it up with this share\n", "gets it up with this share; storm = shaken in battle: for so many rounds their attacks miss as often as BLIZZARD says\n")
+r("canUse = (n, health, most, toy) => ", "canUse = (n, health, most, toy) => CONSUMABLES[n].storm ? false : ")
+r("const li = row(n, CONSUMABLES[n].note, false, ['Use'],", "const li = CONSUMABLES[n].storm ? strip(n, CONSUMABLES[n].note + ', in battle', 'snow_globe') : row(n, CONSUMABLES[n].note, false, ['Use'],")
+r("({late:0, open:0,", "({late:0, open:0, snow:0,"); r("['down', 'late', 'open']", "['down', 'late', 'open', 'snow']"); r("if (Math.random() < a.dizzy)", "if (Math.random() < Math.max(a.dizzy, a.snow ? BLIZZARD : 0))")
+r("(f.late || f.open) && 'Slowed'", "f.snow && 'Blizzard, may miss', (f.late || f.open) && 'Slowed'")
+r("else if (which === 'bag'){ move = act;", "else if (which === 'bag' && CONSUMABLES[act].storm) return [act, B.me];\n    else if (which === 'bag'){ move = act;")
+r("{ await mend(act, mine); await useMove(", "{ await (CONSUMABLES[act].storm ? shakeGlobe(act) : mend(act, mine)); await useMove(")
+r("endRound(f); fillCard(f); }\n", "endRound(f); fillCard(f); }\n  if (flakes && !snowing()) blizzard(false);\n")
+r("holds(k) > 0, CONSUMABLES[k].note", "holds(k) > 0 && !(CONSUMABLES[k].storm && snowing()), CONSUMABLES[k].note")
+r("await fade(1); player.root.rotation.set(0,0,0); setStageVisible(true);", "await fade(1); blizzard(false); player.root.rotation.set(0,0,0); setStageVisible(true);")
+r("function battleStep(dt){                                      // the nutcracker's own motions while the battle moves him\n", "function battleStep(dt){                                      // the nutcracker's own motions while the battle moves him\n  blow(dt);\n")

@@ -20,6 +20,9 @@ var _roll := 0.0                      # seconds of fast drumming left
 var _beat := 0.0
 var _pace := 1.0                      # how fast they swing when not attacking
 var _legs: Array[Node3D] = []         # left, right: they stride when it walks
+var _hugs: Array = []                 # left, right: [arm, its pose in a hug, its pose over the eyes]
+var _embrace := 0.0                   # how far the arms are closed, and how far they hide its eyes
+var _shy := 0.0
 var _blade: Node3D                    # the arm with the weapon, held upright until it strikes
 const SmoothLoop := preload("res://smooth_loop.gd")
 var _jam := INF                       # seconds until its works get stuck for a moment; below zero = stuck
@@ -51,6 +54,10 @@ func setup(s: String) -> void:
 		_gears[m.find_child(g, true, false) as Node3D] = info.gears[g]
 	for l in info.get("legs", []):
 		_legs.append(m.find_child(l, true, false))
+	for a in info.get("hugs", []):
+		var side := 1.0 if a.ends_with("L") else -1.0
+		var hangs := Vector3(side * 0.43, -0.9, 0.29).normalized()
+		_hugs.append([m.find_child(a, true, false), Quaternion(hangs, Vector3(side * -0.3, 0.1, 1.0).normalized()), Quaternion(hangs, Vector3(side * -0.38, 0.6, 0.75).normalized())])
 	if info.has("blade"):
 		_blade = m.find_child(info.blade, true, false)
 	if info.has("jams"):
@@ -96,6 +103,23 @@ func play(what: String) -> void:
 			_tween.tween_property(pivot, "rotation:y", 1.15, 0.2)
 			_tween.tween_property(pivot, "rotation:y", 0.0, 0.3).set_delay(0.12)
 			_tween.parallel().tween_property(_blade, "rotation:x", 0.0, 0.3).set_delay(0.12)
+		"Attack" when _hugs:              # opens up, leans in, and holds on tight
+			_shy = 0.0
+			_tween.tween_property(self, "_embrace", 1.0, 0.28)
+			_tween.parallel().tween_property(pivot, "rotation:x", 0.2, 0.28)
+			_tween.tween_property(self, "_embrace", 0.0, 0.35).set_delay(0.3)
+			_tween.parallel().tween_property(pivot, "rotation:x", 0.0, 0.35).set_delay(0.3)
+		"Hit" when _hugs:                 # covers its eyes
+			_embrace = 0.0
+			_tween.tween_property(self, "_shy", 1.0, 0.12)
+			_tween.parallel().tween_property(pivot, "rotation:x", -0.16, 0.12)
+			_tween.tween_property(self, "_shy", 0.0, 0.3).set_delay(0.45)
+			_tween.parallel().tween_property(pivot, "rotation:x", 0.0, 0.3).set_delay(0.45)
+		"Defeat" when _hugs:              # sits down with a thump
+			for l in _legs:
+				_tween.parallel().tween_property(l, "rotation:x", -PI / 2, 0.35)
+			_tween.parallel().tween_property(pivot, "position:y", -0.1 * float(Game.SPECIES[species].scale), 0.4).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			_tween.parallel().tween_property(pivot, "rotation:x", 0.1, 0.4)
 		"Attack":                         # rear up, then slam down
 			_tween.tween_property(pivot, "rotation:x", -0.35, 0.12)
 			_tween.tween_property(pivot, "rotation:x", 0.12, 0.09)
@@ -131,6 +155,11 @@ func _process(delta: float) -> void:
 	_t += delta * (11.0 if move == "Walk" else 3.0)
 	for i in _legs.size():
 		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, (1 - 2 * i) * 0.5 * sin(_t * 0.8) if move == "Walk" else 0.0, minf(1.0, delta * 14.0))
+	for i in _hugs.size():                # the arms swing against the legs
+		var q := Quaternion(Vector3.RIGHT, (2 * i - 1) * 0.35 * sin(_t * 0.8) if move == "Walk" else 0.05 * sin(_t * 0.5))
+		_hugs[i][0].quaternion = q.slerp(_hugs[i][1], _embrace).slerp(_hugs[i][2], _shy)
+	if move == "Walk" and _hugs and not (_tween and _tween.is_running()):
+		pivot.rotation.z = 0.06 * sin(_t * 0.8)      # it sways
 	if _key:
 		_key.rotate_object_local(_key_axis, delta * (7.0 if move == "Walk" else 2.0))
 	for g in _gears:

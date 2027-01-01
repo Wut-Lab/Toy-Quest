@@ -333,7 +333,9 @@ func _consumables() -> void:
 		using = ""
 	if using == "":
 		for n: String in Game.CONSUMABLES:
-			if Game.consumables.get(n, 0) > 0:
+			if Game.consumables.get(n, 0) > 0 and Game.CONSUMABLES[n].has("storm"):
+				_strip(n + "   x%d" % Game.consumables[n], Game.CONSUMABLES[n].note, Kit.item(n)).add_child(_label("In battle", 15))
+			elif Game.consumables.get(n, 0) > 0:
 				_row(n, Game.CONSUMABLES[n].note, "Use", _pick.bind(n), "   x%d" % Game.consumables[n])
 		return
 	var head := HBoxContainer.new()

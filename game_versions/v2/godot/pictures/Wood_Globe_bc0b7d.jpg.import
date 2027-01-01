@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cqwpd58pnlvfr"
-path.bptc="res://.godot/imported/Wood_Oak_e9c0b9.jpg-4c38e7413b0284ac5d69bc6e539ec81b.bptc.ctex"
+uid="uid://et6u31ekkrqb"
+path.bptc="res://.godot/imported/Wood_Globe_bc0b7d.jpg-f0aa3d81e35d56db6ba7b7dc13e9a786.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/Wood_Oak_e9c0b9.jpg"
-dest_files=["res://.godot/imported/Wood_Oak_e9c0b9.jpg-4c38e7413b0284ac5d69bc6e539ec81b.bptc.ctex"]
+source_file="res://pictures/Wood_Globe_bc0b7d.jpg"
+dest_files=["res://.godot/imported/Wood_Globe_bc0b7d.jpg-f0aa3d81e35d56db6ba7b7dc13e9a786.bptc.ctex"]
 
 [params]
 

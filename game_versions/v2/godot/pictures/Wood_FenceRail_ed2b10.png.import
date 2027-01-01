@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drd65qj5fi0ii"
-path.bptc="res://.godot/imported/pass_ground_ed4975.jpg-fd0ee731ca5024700c6b0e6f8cca7546.bptc.ctex"
+uid="uid://du5sb5tgupish"
+path.bptc="res://.godot/imported/Wood_FenceRail_ed2b10.png-7d5a9dc759f4430fe4940be10b6ab03e.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/pass_ground_ed4975.jpg"
-dest_files=["res://.godot/imported/pass_ground_ed4975.jpg-fd0ee731ca5024700c6b0e6f8cca7546.bptc.ctex"]
+source_file="res://pictures/Wood_FenceRail_ed2b10.png"
+dest_files=["res://.godot/imported/Wood_FenceRail_ed2b10.png-7d5a9dc759f4430fe4940be10b6ab03e.bptc.ctex"]
 
 [params]
 

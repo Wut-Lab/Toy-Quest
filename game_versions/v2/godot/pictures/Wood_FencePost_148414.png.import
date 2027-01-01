@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dpafwgrgup68h"
-path.bptc="res://.godot/imported/bark_apple_n_217ec0.jpg-17ef640b2f6b0d69b2a86577e36ddef1.bptc.ctex"
+uid="uid://crjb0q6pebwms"
+path.bptc="res://.godot/imported/Wood_FencePost_148414.png-19c34e059b21f9b2be30cffb57fcbab6.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/bark_apple_n_217ec0.jpg"
-dest_files=["res://.godot/imported/bark_apple_n_217ec0.jpg-17ef640b2f6b0d69b2a86577e36ddef1.bptc.ctex"]
+source_file="res://pictures/Wood_FencePost_148414.png"
+dest_files=["res://.godot/imported/Wood_FencePost_148414.png-19c34e059b21f9b2be30cffb57fcbab6.bptc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=1
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

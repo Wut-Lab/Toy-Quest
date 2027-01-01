@@ -526,7 +526,7 @@ for i in range(6):                                                              
     x = XB-BF-BL+7*i
     for s in (-1, 1): y = round(rise(x-XB)+LS, 3); add('bridge_lamp', x, ZB+s*2.07, 0, .8, y=y); lamps.append([round(x, 2), round(y+(3.64-LC)*.8, 2), round(ZB+s*2.07, 2)])
 add('house_bridge', XB, ZB)
-exec(open(r'C:\BlenderAndAI\tools\build_scripts\mountain_shape.py', encoding='utf8').read()); PY = TOP; pass_z = lambda x: float(way(x)); BRIDGE['pass'][1] = FOOT+1; BRIDGE['yard'] = [FOOT-.6, 248.0, 38.0, 95.0]; BRIDGE['foot'] = FOOT      # the road up the pass: behind the towers you can walk as far as WALLS lets you, on the ground in GROUND
+exec(open(r'C:\BlenderAndAI\tools\build_scripts\mountain_shape.py', encoding='utf8').read()); PY = TOP; pass_z = lambda x: float(way(x)); BRIDGE['pass'][1] = FOOT+1; BRIDGE['yard'] = [FOOT-.6, 257.0, -3.0, 95.0]; BRIDGE['foot'] = FOOT      # the road up the pass: behind the towers you can walk as far as WALLS lets you, on the ground in GROUND
 WALLS = walls_(); GROUND = {'x': GRID[0], 'z': GRID[1], 'nx': GRID[2], 'nz': GRID[3], 'h': ground_table()}; on_deck = lambda x, z, gap: float(near_way(x, z, STREAM)) < gap+1.2 or hypot(x-POND[0], z-POND[1]) < POND[2]+gap
 HX = 145.0                # (X0 = the foot of the mountains); the two houses in front of the towers
 for s in (-1, 1): edge(XB+BF+BL, ZB+s*(RW+o_), XE-2.6, ZB+s*(RW+o_), (HX-GAP, HX+GAP)); edge(TX+SQ+.2, ZB+s*(RW+o_), XB-BF-BL-.2, ZB+s*(RW+o_))
@@ -661,6 +661,7 @@ for x in (x0_, x1_): [add('rail_fence', x, zf_-2*i, 90, y=PY) for i in range(6)]
 for s, x in ((-1, x0_), (1, x1_)): e_ = BGAP[0]+s*BGAP[1]/2; s < 0 and add('rail_post', e_, zf_, y=PY); box((x+e_)/2, zf_, abs(x-e_)/2+.1, .10, 1.1, PY)
 npcs.append({'name': 'Brass', 'color': 'brass', 'size': 1.0, 'face': 300, 'route': [[186.7, 48.55]], 'line': '...', 'home': 'station', 'y': PY, 'pin': 1})
 trail5 = [[round(float(x), 2), round(float(z), 2)] for x, z, _h in ROAD_ if x > 163 and not on_deck(x, z, 3.2) and not (z < 64 and x < 204)]                       # where wild toys live: up to the last bend, but not on the bridge
+hut_way = [[round(float(x), 2), round(float(z), 2)] for x, z, _h in STUB_ if x > 211]                       # the road on to the rat soldiers' hideout, where the Plush Yeti lives
 t = n = 0
 while n < 220 and t < 9000:
     t += 1; x, z = rp.uniform(127, 160), rp.uniform(ZB-9, ZB+9)
@@ -887,6 +888,7 @@ box(at_(FGREAT[0]), FGREAT[1], 1.12, 1.25, 4.4)                                 
 chests = [{'id': k, 'home': 'DarkForest', 'x': at_(x), 'z': z, 'rot': turn, 'holds': holds_, 'gold': gold_, **({'wind': [round(at_(FGREAT[0]), 2), FGREAT[1], FGREAT[2]]} if k == 'GreatClock' else {})} for k, (x, z, turn, holds_, gold_) in FCHESTS.items()]
 chests.append({'id': 'Cove', 'home': '', 'x': HARBOUR[0], 'z': HARBOUR[1], 'y': 0, 'rot': HARBOUR[2], 'holds': ['Spare Spring'], 'gold': 5}); box(HARBOUR[0], HARBOUR[1], .47, .30, .62)      # in the Secret Harbour at the pond: a piece of home_kit.glb
 chests.append({'id': 'Ledge', 'home': '', 'x': CHEST_AT[0], 'z': CHEST_AT[1], 'y': PY, 'rot': CHEST_AT[2], 'holds': ['Spare Spring', 'Patch Kit'], 'gold': 10})      # out on the mountain pass, in no room: a piece of pass_kit.glb
+chests.append({'id': 'Den', 'home': '', 'x': DEN_CHEST[0], 'z': DEN_CHEST[1], 'y': round(float(climb(*DEN_CHEST[:2])), 2), 'rot': DEN_CHEST[2], 'holds': ['Snow Globe', 'Snow Globe'], 'gold': 0}); box(*DEN_CHEST[:2], .42, .42, round(float(climb(*DEN_CHEST[:2]))+.62, 2), round(float(climb(*DEN_CHEST[:2])), 2))      # hidden in the yetis' hollow
 c_, s_ = abs(cos(radians(CHEST_AT[2]))), abs(sin(radians(CHEST_AT[2]))); box(*CHEST_AT[:2], .47*c_+.30*s_, .47*s_+.30*c_, .62, PY)
 hills = [[at_(FHILL[0]), *FHILL[1:], 2.3]]                                                        # round, low hills of turf: x, z, radius, height, metres per tile. You can walk over them
 x, z, turn, l, w = FLEAN; c_, s_ = cos(radians(turn)), sin(radians(turn))
@@ -1041,7 +1043,7 @@ doors += [{'house': 'house_repair', 'at': list(at), 'rot': 180, 'wall': 3.125, '
 doors += [{'house': 'house_pair%d' % k, 'at': [*beside(x, z, rot, s_)], 'rot': rot, 'wall': 2.625, 'front': 3.8, 'top': .2, 'hw': 1.0, 'stand': 3.65, 'leaf': 'Pair%d%sDoor' % (k, w_), 'side': s_} for k, x, z, rot, _n, xd in PAIRS for w_, s_ in zip(('Left', 'Right'), xd)]+[{'house': 'house_tall', 'at': [*beside(x, z, rot, 1.25)], 'rot': rot, 'wall': 2.225, 'front': 3.4, 'top': .2, 'hw': 1.05, 'stand': 3.3, 'leaf': 'TallDoor', 'side': 1.25, **({'in': 'Nine1'} if n_ == 9 else {})} for x, z, rot, n_ in TALLS]      # side = how far from the middle of the house; all locked but number 9
 
 # how strong wild toys are on each path (lowest and highest level; the same order as PATHS in game_state.gd). The rat soldiers have set levels, too ('levels' in ORDERS); Marbles goes by the player's
-LEVELS = [[1, 3], [3, 6], [3, 6], [4, 8], [4, 7]]
+LEVELS = [[1, 3], [3, 6], [3, 6], [4, 8], [4, 7], [6, 8], [7, 9], [7, 9]]
 # Tin's errand (errand.gd, errand.js; how far it is: Game.errand): 0 = not asked yet, 1 = off to Brass, up in the mountains, 2 = on the way back with his note, 3 = the clock stands again and the back door is free
 # the toy repair shop (menders.py, repairs.gd, repairs.js): who is behind the desk, who does the hammering, and what they say
 REPAIRS = {'none': "No toys yet? Come back when you have some. We'll keep the glue warm.", 'fine': "I've looked them all over. Not a scratch!",
@@ -1130,8 +1132,59 @@ howard(2960-.55, -1.35, 15, "Come in, come in! Mind the trunk. It's almost packe
   (67, 'Flying Rats', "A whole line of them, marching up the mountain with planks and rope and a very large cheese. One said \"up, up and away\", and the others shushed him. I don't like it. Do you think they can steer?")]); npcs[-1].update(part='home'); npcs[-1].pop('tips')
 HX0_CLOCK = 1040+120*5; VIEW_ = [-36, 252, -56, 136]; exec(open(r'C:\BlenderAndAI\tools\build_scripts\hideout_plan.py', encoding='utf8').read().split('\ndef hut_stage_')[1].split('\n', 1)[1])      # the quest in there
 npcs.append({'name': 'Howard', 'color': 'guide', 'size': 1.0, 'face': 180, 'route': [[234.4, 66.0]], 'home': 'path', 'up': .17, 'line': 'It flies! It really flies!', 'greet': '', 'y': round(HIDE, 2), 'part': 'hideout'})
+# ---- the way north, which opens once the hideout is done with (mountain_shape.py: UP_, INTO_, DOWN_): snow and boulders across its mouth (village/north_road.gd, north_road.js), a sign at the second fork,
+# the yetis' hollow with a chest at the back, and the road down to the clearing where the next village will stand, behind a gate
+rn = random.Random(41); nway = [tuple(p[:2]) for L_ in (UP_, DOWN_, INTO_) for p in L_[::2]]; n_off = lambda x, z: min(hypot(x-a, z-b) for a, b in nway); y_ = lambda x, z: max(0, float(climb(x, z))); tall_ = y_
+steep_ = lambda x, z: hypot(climb(x+.5, z)-climb(x, z), climb(x, z+.5)-climb(x, z))*2      # (POND means the other pond by now)
+sy = y_(*SLIDE); NORTHWAY = {'id': 77, 'slide': [*SLIDE, round(sy, 2)], 'solid': [SLIDE[0], SLIDE[1], 5.2, 1.5, round(sy+3.5, 1)], 'near': [*NFORK[:2], 9], 'sign': [*BLOCK[:3], round(BLOCK[3], 2)],
+    'rocks': [[round(SLIDE[0]+a, 2), round(SLIDE[1]+b, 2), t, s, round(sy+h, 2)] for a, b, t, s, h in ((-2.3, 1.15, 30, 1.25, .1), (.75, .9, 140, 1.0, .05), (2.9, 1.2, 250, 1.35, .1), (-.5, .1, 70, 1.1, .9), (1.6, .2, 200, .9, 1.15), (-3.4, .2, 10, 1.1, 1.3))],
+    'toast': 'Rook and Bastion have cleared the road north! They look very pleased with their shovels.'}
+def tree_(kind, x, z, s=None):
+    s = s or {'tree_birch': rn.uniform(.9, 1.25), 'tree_poplar': rn.uniform(.85, 1.1), 'tree_dead': rn.uniform(.9, 1.15)}.get(kind, rn.uniform(.95, 1.4)); y = tall_(x, z); t = rn.uniform(0, 360)
+    ring.append([round(x, 2), round(z, 2), round(t, 1), round(s, 2), 1]) if kind == 'tree_fir' and y < .02 else add(kind, x, z, t, s, 1, round(max(0, y-(.15 if y > .02 else 0)), 2))
+    if x > 158 and float(outside(x, z)) < 1.0: box(x, z, .2, .2, round(y+5, 1), round(y, 2))
+def stone_(x, z, s, kind='rock_snow'): y = tall_(x, z); add(kind, x, z, rn.uniform(0, 360), s, rn.uniform(.85, 1.2), round(max(0, y-.05*s), 2)); float(outside(x, z)) < 1.0 and box(x, z, .72*s, .64*s, round(y+1.0*s, 2), round(y, 2))
+taiga = lambda: rn.choices(('tree_fir', 'tree_birch', 'tree_poplar', 'tree_dead'), (50, 28, 17, 5))[0]
+placed = []
+def scatter(n, x0, x1, z0, z1, gap, ok, what):
+    k_ = 0
+    for _ in range(n*60):
+        if k_ == n: break
+        x, z = rn.uniform(x0, x1), rn.uniform(z0, z1)
+        if all(hypot(x-a, z-b) > gap for a, b in placed) and ok(x, z): k_ += 1; placed.append((x, z)); what(x, z)
+    return k_
+# the hollow: a light wood of snowy firs and a few dead trees; the chest stands at the back, behind boulders and firs
+den_ = lambda x, z: -99 if x < DEN[0]-1 else float(rim(x, z)); hole = DEN_CHEST[:2]; aisle = lambda x, z: min(hypot(x-a, z-b) for a, b in nway+[(238.0, 14.0), (239.5, 19.5), (240.0, 9.5), (243.5, 13.5)])
+for x, z, s in ((244.5, 6.7, 1.45), (242.9, 5.6, .8), (248.9, 8.3, 1.1)): placed.append((x, z)); stone_(x, z, s)
+for x, z, s in ((246.7, 8.5, 1.15), (243.4, 8.9, 1.0), (248.6, 11.0, 1.2)): placed.append((x, z)); tree_('tree_snow', x, z, s)
+placed += [hole, (245.5, 4.2), (248.0, 5.4)]
+inside_den = lambda x, z: -6.5 < float(ground_(x, z)) < -1.0 and aisle(x, z) > 2.0
+print('the hollow: firs', scatter(8, 233, 250, 4, 25, 3.3, inside_den, lambda x, z: tree_('tree_snow', x, z)), 'dead trees', scatter(3, 234, 250, 6, 24, 3.3, inside_den, lambda x, z: tree_('tree_dead', x, z)), 'boulders', scatter(5, 233, 250, 4, 25, 2.4, inside_den, lambda x, z: stone_(x, z, rn.uniform(.5, .95))),
+    'round it', scatter(22, 226, 256, -4, 32, 2.5, lambda x, z: .6 < float(rim(x, z)) < 4.5 and steep_(x, z) < 1.5 and n_off(x, z) > 3.6, lambda x, z: tree_('tree_snow', x, z)))
+# along the road: boulders at its edge, snowy firs further up, and the trees of the next valley as it comes down
+print('the road north: boulders', scatter(17, 178, 236, 5, 48, 3.2, lambda x, z: -.5 < float(rim(x, z)) < .7 and n_off(x, z) > 2.5 and hypot(x-SLIDE[0], z-SLIDE[1]) > 5 and hypot(x-FORK_SIGN[0], z-FORK_SIGN[1]) > 2.5, lambda x, z: stone_(x, z, rn.uniform(.45, 1.2))),
+    'firs', scatter(30, 186, 237, 3, 50, 3.0, lambda x, z: .7 < float(rim(x, z)) < 6 and steep_(x, z) < 1.4 and n_off(x, z) < 11 and hypot(x-FORK_SIGN[0], z-FORK_SIGN[1]) > 3, lambda x, z: tree_('tree_snow', x, z)),
+    'lower down', scatter(34, 163, 187, -9, 18, 2.9, lambda x, z: .8 < float(rim(x, z)) and n_off(x, z) < 13 and steep_(x, z) < 1.3 and tall_(x, z) < 6, lambda x, z: (lambda k: tree_('tree_snow' if k == 'tree_fir' and tall_(x, z) > .02 else k, x, z))(taiga())))
+add('fork_sign', *FORK_SIGN, y=round(tall_(*FORK_SIGN[:2]), 2)); box(*FORK_SIGN[:2], .15, .15, round(tall_(*FORK_SIGN[:2])+2, 1), round(tall_(*FORK_SIGN[:2]), 2))
+# the gate, a fence to either side of it, and the clearing in a wood of firs, birches, poplars and a dead tree here and there
+gx, gz, gt = VGATE; add('town_gate', gx, gz, gt); box(gx, gz, .3, 8.6, 3)
+for q in (8.05, 10.05, 12.05, 2.25, .25, -1.75): add('fence_rail', gx, round(q-4.15+gz, 2), 90)
+add('fence_rail_post', gx, round(-3.75-4.15+gz, 2), 90)
+for i in range(13): x = 168.5-2.0*i; patches.append(['dirt', round(x, 2), round(float(np.interp(x, [160, 166], [4.0, 4.2]))+.14*(-1)**i, 2), 2.1, 1.75+.15*(i % 3), round(.012+.003*(i % 5), 3), 0])
+for i in range(9): a = 2*pi*i/9; patches.append(['dirt', round(VILLAGE[0]+3.1*cos(a), 2), round(VILLAGE[1]+2.6*sin(a), 2), 2.7, 2.5, round(.013+.003*(i % 5), 3), 0])      # where the middle of the village will be
+patches.append(['turf', 146, -20, 36, 22, 0, 2.3])      # the grass reached only this far north
+v_ = lambda x, z: hypot(x-VILLAGE[0], z-VILLAGE[1])
+print('the clearing: trees', scatter(125, 110, 172, -28, 37, 2.9, lambda x, z: VILLAGE[2]+1.5*sin(x*.4+z*.3) < v_(x, z) < VILLAGE[2]+8.5 and not (x > 139 and abs(z-4.1) < (4.6 if x < 163 else 9)) and tall_(x, z) < .02 and all(hypot(x-p[0], z-p[1]) > 2.6 for p in ring), lambda x, z: tree_(taiga(), x, z)),
+    'grass', scatter(150, 120, 163, -16, 24, .7, lambda x, z: v_(x, z) < VILLAGE[2]+1 and v_(x, z) > 6 and abs(z-4) > 2.1, lambda x, z: add('grass_flowers' if rn.random() < .25 else 'grass_tuft', x, z, rn.uniform(0, 360), rn.uniform(.7, 1.3))))
+next_way = [[round(float(x), 2), round(float(z), 2)] for L_ in (UP_, DOWN_) for x, z, _h in L_ if z < 47 and x > 184]      # where the toys of the pass live too
+den_way = [[x, z] for x in np.arange(233.5, 250.1, 1.5).round(2).tolist() for z in np.arange(5, 25.1, 1.5).round(2).tolist() if float(ground_(x, z)) < -1.1 and hypot(x-hole[0], z-hole[1]) > 3.5 and not any(abs(x-b[0]) < b[2]+.5 and abs(z-b[1]) < b[3]+.5 for b in boxes)]      # the hollow: only yetis and bears
+# trees close beside the road, mostly firs and a poplar now and then, and a few more firs round the second fork
+rn = random.Random(12); by_road = lambda x, z: -1.8 < float(rim(x, z)) < 2.6 and 2.45 < n_off(x, z) < 6 and steep_(x, z) < 2.6 and hypot(x-SLIDE[0], z-SLIDE[1]) > 5.5 and hypot(x-FORK_SIGN[0], z-FORK_SIGN[1]) > 2.6; from_fork = lambda x, z: hypot(x-FORK_SIGN[0], z-FORK_SIGN[1]-1.5); kinds = iter(('tree_snow', 'tree_snow', 'tree_poplar', 'tree_snow')*9)
+at_ = []; print('beside the road: firs at the fork', scatter(7, 217, 237, 20, 40, 2.3, lambda x, z: by_road(x, z) and from_fork(x, z) < 9.5, lambda x, z: (at_.append((x, z)), tree_('tree_snow', x, z, rn.uniform(.8, 1.25)))),
+    'along it', scatter(20, 168, 237, 2, 49, 2.6, lambda x, z: by_road(x, z) and from_fork(x, z) > 9.5, lambda x, z: (at_.append((x, z)), tree_(next(kinds), x, z, rn.uniform(.8, 1.15)))), [(round(x), round(z)) for x, z in at_])
 bad3 = [p for p in PLAN['fly']['places'] if any(abs(p[1]-b_[0]) < b_[2]+.45 and abs(p[2]-b_[1]) < b_[3]+.45 for b_ in boxes)]; print('landing places that are blocked', bad3)
-json.dump({'hideout': PLAN, 'howard': HOWARD, 'perch': PERCH, 'short': SHORT, 'pond': POND, 'quests': QUESTS, 'repairs': REPAIRS, 'start': START, 'levels': LEVELS, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'trail4': trail4, 'trail5': trail5, 'errand': ERRAND, 'walls': WALLS, 'ground': GROUND, 'square': FX, 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
+NORTHWAY['need'] = PLAN['ids']['boss']
+json.dump({'north': NORTHWAY, 'next_way': next_way, 'den_way': den_way, 'hideout': PLAN, 'howard': HOWARD, 'perch': PERCH, 'short': SHORT, 'pond': POND, 'quests': QUESTS, 'repairs': REPAIRS, 'start': START, 'levels': LEVELS, 'rooms': ROOMS, 'ring': ring, 'raised': raised, 'hills': hills, 'chests': chests, 'stall2': STALL2, 'patches': patches, 'arenas': arenas, 'trail2': trail2, 'trail3': [[round(x, 2), round(z, 2)] for x, z in trail3 if x < 42], 'trail4': trail4, 'trail5': trail5, 'hut_way': hut_way, 'errand': ERRAND, 'walls': WALLS, 'ground': GROUND, 'square': FX, 'south': SOUTH, 'town': TOWN, 'lanes': LANES, 'bridge': BRIDGE, 'orders': ORDERS, 'east': EAST, 'benches': benches, 'trail': trail, 'pebbles': pebbles, 'doors': doors, 'road': ROAD, 'end': END, 'half': HALF, 'put': put, 'boxes': boxes, 'npcs': npcs, 'lamps': lamps, 'picks': picks, 'orbs': orbs, 'train': train, 'dirt': dirt, 'lawns': lawns, 'paths': paths}, open(OUT, 'w'), separators=(',', ':'))
 bad = [(n['name'], r) for n in npcs for r in n['route'] if any(abs(r[0]-b[0]) < b[2]+.3 and abs(r[1]-b[1]) < b[3]+.3 for b in boxes)]
 print({k: len(v) for k, v in put.items()}, 'boxes', len(boxes), 'dirt', len(dirt), 'npcs', len(npcs), 'blocked npcs', bad)
 hs = [b for b in boxes if b[4] == 6]; print('house overlaps', [(i, j) for i in range(len(hs)) for j in range(i) if abs(hs[i][0]-hs[j][0]) < hs[i][2]+hs[j][2] and abs(hs[i][1]-hs[j][1]) < hs[i][3]+hs[j][3]])

@@ -58,7 +58,7 @@ FSHROOMS += _h([(1.15, -1.45, 10, 1.3, 0), (1.25, .95, 80, 1.1, 0), (-2.05, 1.75
 FROCKS = [q for q in FROCKS if q[:2] != (13.4, 9.1)]       # (it stands where this little one was; the mushrooms above still keep away from it)
 FGREAT = (12.35, 8.5, 270)
 # treasure chests: x, z, which way it faces, what it holds (names in CONSUMABLES) and how much gold. One at the foot of the hill, beside the path; one at the foot of the great clock, which fills up again when you wind the clock
-PRIZES = ['gold', 'plush', 'glass', 'tin', 'wood', 'paper', 'Patch Kit', 'Spare Spring', 'sheet']      # what can be in the great clock's chest: a different thing every day (Game.draw_prize)
+PRIZES = ['gold', 'plush', 'glass', 'tin', 'wood', 'paper', 'Patch Kit', 'Spare Spring', 'sheet', 'Snow Globe']      # what can be in the great clock's chest: a different thing every day (Game.draw_prize)
 FCHESTS = {'Clearing': (*_h([(2.75, -1.35)])[0], 65, ['Spare Spring', 'Patch Kit'], 0), 'GreatClock': (10.30, 8.5, 270, PRIZES, 0)}
 FSHROOMS += [(10.75, 9.75, 20, 1.4, 1), (11.9, 6.3, 80, 1.7, 0)]                    # a violet one next to the gold, and one to light the great clock's other side
 # lost clocks: part of the wood, kind (forest_clocks.py), x, z, which way its face looks, size, leaning back, leaning sideways, how deep it is in the ground (above it: it hangs from a branch),

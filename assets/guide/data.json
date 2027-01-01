@@ -438,6 +438,34 @@
     "luck": 0.3,
     "charm": 0.15
    }
+  },
+  "yeti": {
+   "name": "Plush Yeti",
+   "type": "plush",
+   "role": "Gentle giant",
+   "hp": 34,
+   "atk": 7,
+   "def": 4,
+   "spd": 2,
+   "luck": 3,
+   "charm": 6,
+   "rarity": "Rare",
+   "cost": {
+    "plush": 4,
+    "paper": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Brrr-hug!",
+   "special": "big_hug",
+   "up": {
+    "hp": 5.4,
+    "atk": 1.4,
+    "def": 0.8,
+    "spd": 0.4,
+    "luck": 0.3,
+    "charm": 0.25
+   }
   }
  },
  "milestones": [
@@ -569,6 +597,14 @@
    "note": "Hard peck, makes dizzy",
    "power": 1.1,
    "dizzy": 0.5,
+   "rest": 3
+  },
+  "big_hug": {
+   "name": "Big Hug",
+   "note": "Their next attack will miss",
+   "power": 1.1,
+   "dizzy": 1.0,
+   "hug": true,
    "rest": 3
   },
   "delivery": {
@@ -721,6 +757,11 @@
    "wake": 0.25,
    "note": "gets a knocked-out toy up with 25% Health",
    "from": "Treasure chests: two in the dark forest, one on the Mountain Pass"
+  },
+  "Snow Globe": {
+   "storm": 3,
+   "note": "foes miss 70% for 3 rounds",
+   "from": "A chest hidden where the yetis live, and now and then the great clock's chest"
   }
  },
  "materials": {
@@ -825,6 +866,26 @@
    "bear",
    "bear",
    "golem"
+  ],
+  [
+   "goose",
+   "bear",
+   "yeti",
+   "yeti"
+  ],
+  [
+   "goose",
+   "goose",
+   "fairy",
+   "fairy",
+   "golem"
+  ],
+  [
+   "bear",
+   "yeti",
+   "yeti",
+   "yeti",
+   "yeti"
   ]
  ],
  "levels": [
@@ -847,6 +908,18 @@
   [
    4.0,
    7.0
+  ],
+  [
+   6.0,
+   8.0
+  ],
+  [
+   7.0,
+   9.0
+  ],
+  [
+   7.0,
+   9.0
   ]
  ],
  "tickets": {

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1umb25hv86cg"
-path.bptc="res://.godot/imported/mountain_fd8ff0.jpg-3ed0e97c9aab13c332ccf9f31db83364.bptc.ctex"
+uid="uid://bq7m3fwc66t0o"
+path.bptc="res://.godot/imported/bark_birch_n_9d42b9.jpg-32f6a64a14d0fe3f1ca6451861eeb37c.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/mountain_fd8ff0.jpg"
-dest_files=["res://.godot/imported/mountain_fd8ff0.jpg-3ed0e97c9aab13c332ccf9f31db83364.bptc.ctex"]
+source_file="res://pictures/bark_birch_n_9d42b9.jpg"
+dest_files=["res://.godot/imported/bark_birch_n_9d42b9.jpg-32f6a64a14d0fe3f1ca6451861eeb37c.bptc.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

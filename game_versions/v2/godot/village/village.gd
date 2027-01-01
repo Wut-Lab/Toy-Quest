@@ -11,6 +11,7 @@ const Pond := preload("res://village/pond.gd")
 const Perch := preload("res://village/perch.gd")
 const Tips := preload("res://village/tips.gd")
 const Howard := preload("res://village/howard.gd")
+const NorthRoad := preload("res://village/north_road.gd")
 const CutRoad := preload("res://village/shortcut.gd")
 const Hideout := preload("res://village/hideout.gd")
 const PassRat := preload("res://village/pass_rat.gd")
@@ -119,6 +120,10 @@ func _ready() -> void:
 	cut.name = "Shortcut"
 	cut.kit = kit
 	add_child(cut)
+	var north := NorthRoad.new()
+	north.name = "NorthRoad"
+	north.kit = kit
+	add_child(north)
 	orders.pond = Pond.new()
 	orders.pond.name = "Pond"
 	orders.pond.kit = kit

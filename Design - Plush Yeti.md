@@ -1,6 +1,6 @@
-# Plush Yeti (design, not in the game yet)
+# Plush Yeti (in the game since 2027-01-01)
 
-Saved for later: the big surprise beyond the roadblock on the Mountain Pass.
+Wild on the last stretch of the Mountain Pass only, between the roadblock and the rat soldiers' hideout (level 6 to 8). About one in four toys there is a yeti.
 Pictures: `assets/concepts/plush_yeti_hug.png`, `plush_yeti_rest.png`, `plush_yeti_back.png`, `plush_yeti_tie.png`. Model script: `tools/build_scripts/yeti.py`.
 
 ## Who it is
@@ -17,24 +17,19 @@ Pictures: `assets/concepts/plush_yeti_hug.png`, `plush_yeti_rest.png`, `plush_ye
 - Walks slowly, swaying from side to side, the long arms swinging. Stands still: scratches its patch, waves shyly.
 - Hit: covers its eyes with both hands. Out of action: sits down with a thump.
 
-## In battle (starting numbers, to be measured before it goes in)
+## In battle (measured: wins 60 to 64 out of 100)
 | | Health | Attack | Defense | Speed | Luck | Charm |
 |---|---|---|---|---|---|---|
 | At level 1 | 34 | 7 | 4 | 2 | 3 | 6 |
 | More per level | 5.4 | 1.4 | 0.8 | 0.4 | 0.3 | 0.25 |
 
-- **Special move, "Big Hug":** a hit of 1.1, and whoever is hugged can't let go: it misses its next turn. Rests 3 rounds.
-  - It never works twice in a row on the same one, so nobody can be locked out of a battle.
+- **Special move, "Big Hug":** a hit of 1.1, and whoever is hugged can't let go: its next attack misses. Rests 3 rounds, so nobody can be locked out of a battle.
 - Shout: "Brrr-hug!"
 - Weak spots: very slow, easy to hit, and Paper wraps it up.
 - Target: wins in the low 60s out of 100, like the other Rare toys.
 - Blueprint: 4 plush, 1 paper.
 
-## How you meet it (ideas, to be decided)
-- Big round footprints in the snow lead past the roadblock once Rook and Bastion have dug it free.
-- The rat soldiers up there whisper about a monster. It turns out to be this one.
+## Ideas not used (still open)
+- Big round footprints in the snow lead to it, or the rat soldiers whisper about a monster.
 - Somebody lost it: the patch is the same cloth as something of Brass's. He could be the one who sewed it on.
-- First meeting is a set battle. After that it is a rare find on that road.
-
-## Still to do when its time comes
-- Turn the model into a light game model with its clips, build "Big Hug" in both games (missing a turn is new), measure its strength.
+- A first meeting as a set battle.

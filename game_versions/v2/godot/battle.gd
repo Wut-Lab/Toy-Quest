@@ -16,7 +16,7 @@ const STAGE := preload("res://village/village.gd").STAGE      ## where battles a
 const LEADER_AT := Vector3(1.4, 0, 0)
 const TOYS_AT: Array[Vector3] = [Vector3(1.0, 0, 0.8), Vector3(1.0, 0, -0.85), Vector3(2.35, 0, 0.6)]  ## mirrored for your side
 const PARTY_ALL := 4                  ## the most fighters on one side: a leader and three toys
-const WILD_TOYS: Array[int] = [6, 5, 6, 6, 7]      ## how many toys roam each path at a time (see Game.PATHS)
+const WILD_TOYS: Array[int] = [6, 5, 6, 6, 7, 5, 5, 6]      ## how many toys roam each path at a time (see Game.PATHS)
 const BOX_KEEP := 0.7
 
 ## A fighter is a Dictionary: {mine, leader, species, name, level, stats, hp, node, body, toy, at, top, card}
@@ -42,7 +42,8 @@ var fade: ColorRect
 var arena: Node3D                     # the battle screen in use
 var _hidden: Array[Node] = []
 var _waiting := false
-var _been: Array[bool] = [false, false, false, false, false]      # someone has been out on that path since it was last filled
+var _blizzard: CPUParticles3D         # the snow from a Snow Globe, while it blows
+var _been: Array[bool] = [false, false, false, false, false, false, false, false]      # someone has been out on that path since it was last filled
 
 
 func _ready() -> void:
@@ -130,6 +131,8 @@ func _physics_process(_delta: float) -> void:
 		_been[4] = true
 	elif _been[4] and (x < 130.0 or x > Wild.Map.INDOORS):
 		_stock(4)                         # back over the bridge
+		for i in [5, 6, 7]:
+			_stock(i)
 	if Wild.Map.on_second(at):
 		_been[1] = true
 	elif _been[1] and (x < 62.0 or x > Wild.Map.INDOORS):
@@ -190,6 +193,8 @@ func start(wild: Node3D, first_hit: bool) -> void:
 
 
 func _set_stage() -> void:
+	_blizzard = null
+	get_tree().call_group(&"blizzard", "queue_free")
 	for box: VBoxContainer in [left, right]:
 		for c in box.get_children():
 			box.remove_child(c)
@@ -349,7 +354,10 @@ func _round() -> String:
 		await _pause(0.9)
 		await _use(them, their_target, reply)
 	elif pick[0] in Game.CONSUMABLES:           # always comes first
-		await _mend(pick[0], mine)
+		if Game.CONSUMABLES[pick[0]].has("storm"):
+			await _shake(pick[0])
+		else:
+			await _mend(pick[0], mine)
 		await _use(them, their_target, reply)
 	elif Game.goes_first(mine, pick[0], them, reply):
 		await _use(mine, target, pick[0])
@@ -366,6 +374,9 @@ func _round() -> String:
 	for f in _everyone():
 		Game.end_round(f)
 		_fill(f, false)
+	if _blizzard and not _snowing():
+		_blizzard.emitting = false
+		_blizzard = null
 	for f in my_toys + foes:                  # back on its feet at the end of the round it had to sit out
 		if f.has("heap") and f.down == 0 and f.hp > 0.0:
 			await _rebuild(f)
@@ -426,6 +437,8 @@ func _choose() -> Array:
 		elif act == "bag":
 			which = "bag"
 		elif which == "bag":
+			if Game.CONSUMABLES[act].has("storm"):      # for everybody over there
+				return [act, me, {}]
 			move = act
 			which = "patients"
 		elif which == "patients":
@@ -511,6 +524,70 @@ func _mend(n: String, f: Dictionary) -> void:
 	await _pause(1.0)
 
 
+## Is there a blizzard blowing in their faces?
+func _snowing() -> bool:
+	return foes.any(func(f): return f.snow > 0)
+
+
+## The Snow Globe: held up high and shaken, until what is inside comes out.
+func _shake(n: String) -> void:
+	message.text = "You shake the %s as hard as you can!" % n
+	var globe: Node3D = room.find_child("DenLoot0", true, false).duplicate()      # the one from the chest it lies in
+	room.add_child(globe)
+	globe.visible = true
+	globe.scale = Vector3.ONE * 1.7
+	var up: Vector3 = me.at + Vector3(0.62, 1.2, 0.25)
+	globe.global_position = up
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	for i in 8:
+		tw.tween_property(globe, "global_position", up + Vector3(0, 0.16 * (1 - 2 * (i % 2)), 0), 0.08)
+		tw.parallel().tween_property(globe, "rotation:z", 0.3 * (1 - 2 * (i % 2)), 0.08)
+	Sound.play("wind")
+	await tw.finished
+	Game.shake(n, foes)
+	var middle: Vector3 = foes.reduce(func(sum, f): return sum + f.at, Vector3.ZERO) / foes.size()
+	_blizzard = _flakes(middle)
+	message.text = "A blizzard! They can hardly see a thing."
+	for f in _standing(foes):
+		_pop("Brrr!", f.at + Vector3(0, f.top, 0), Color(0.75, 0.9, 1.0))
+		_fill(f, false)
+	await _pause(0.4)
+	var away := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	away.tween_property(globe, "scale", Vector3.ONE * 0.05, 0.25)
+	away.tween_callback(globe.queue_free)
+	await _pause(0.9)
+
+
+## Snow that blows across their half of the battle screen. It is gone with the stage, at the latest.
+func _flakes(at: Vector3) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	var flake := SphereMesh.new()
+	flake.radius = 0.028
+	flake.height = 0.056
+	flake.radial_segments = 6
+	flake.rings = 3
+	var white := StandardMaterial3D.new()
+	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	white.albedo_color = Color(0.95, 0.97, 1.0)
+	flake.material = white
+	p.mesh = flake
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.amount = 260
+	p.lifetime = 0.9
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(1.6, 1.3, 1.8)
+	p.direction = Vector3(1, -0.25, 0.1)
+	p.spread = 14.0
+	p.initial_velocity_min = 3.2
+	p.initial_velocity_max = 5.5
+	p.gravity = Vector3(0, -1.5, 0)
+	p.scale_amount_min = 0.5
+	room.add_child(p)
+	p.add_to_group(&"blizzard")
+	p.global_position = at + Vector3(-1.6, 1.4, 0)
+	return p
+
+
 ## Hunkers down for the round.
 func _brace(who: Dictionary) -> void:
 	var squash := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -568,7 +645,7 @@ func _strike(who: Dictionary, at: Dictionary, id: String, can_dodge := true) -> 
 	if not dazed.is_empty():
 		await _pause(0.4)                    # let the damage number clear first
 		Sound.play("dizzy")
-		_pop("Dizzy!", dazed.at + Vector3(0, dazed.top, 0), Color(0.75, 0.7, 1.0))
+		_pop("Hugged!" if m.has("hug") else "Dizzy!", dazed.at + Vector3(0, dazed.top, 0), Color(0.75, 0.7, 1.0))
 		_fill(dazed, false)
 	if m.has("slow"):
 		await _pause(0.4)
@@ -917,7 +994,9 @@ func _fill(f: Dictionary, instant: bool) -> void:
 	if f.guard or f.charged:
 		tags.append("Braced" if f.guard else "Next hit +50%")
 	if f.dizzy > 0.0:
-		tags.append("Dizzy, may miss")
+		tags.append("Dizzy, may miss" if f.dizzy < 1.0 else "Hugged, will miss")
+	if f.snow > 0:
+		tags.append("Blizzard, may miss")
 	if f.late > 0 or f.open > 0:
 		tags.append("Slowed")
 	if f.has("heap"):
@@ -976,7 +1055,7 @@ func _menu(which: String, who := {}, using := "") -> void:
 		var i := 0
 		for n: String in Game.CONSUMABLES:
 			var got: int = Game.consumables.get(n, 0)
-			_button(i, "%d  %s x%d\n%s" % [i + 1, n, got, Game.CONSUMABLES[n].note], n, got > 0, Kit.GREEN)
+			_button(i, "%d  %s x%d\n%s" % [i + 1, n, got, Game.CONSUMABLES[n].note], n, got > 0 and not (Game.CONSUMABLES[n].has("storm") and _snowing()), Kit.GREEN)
 			i += 1
 		_button(i, "%d  Back" % (i + 1), "back", true)
 		return

@@ -147,6 +147,24 @@ def oak():                                                 # the same twig with 
             rows.append(r); uvs.append(q)
         B.grid(rows, uvs, col)
     twig('twig_oak', 11, 13, .37, .62, 0, (.170, .175, .045), (.13, .10, .07)); leaf = plain
+def birch():                                               # pale bark with dark streaks running round the trunk, and twigs of small light leaves
+    h = .6+.10*noise(N, 40, 40)+.05*noise(N, 2, 30); streak = np.clip(noise(N, 2.2, 20)-1.25, 0, 1)*1.5; scar = np.clip(noise(N, 9, 26)-1.75, 0, 1)*2.2; dark = np.clip(streak+scar, 0, 1)[..., None]
+    c = ramp(h+.05*noise(N, 5, 60), [(.62, .55, .47), (.80, .77, .71), (.90, .88, .83), (.93, .92, .88)]); save('bark_birch', c*(1-dark)+np.array([.085, .070, .062])*dark, True); save('bark_birch_n', normal(h-.35*dark[..., 0], 4), True)
+    twig('twig_birch', 21, 19, .215, .74, .13, (.150, .270, .050), (.20, .11, .08))
+if 'birch' in sys.argv: birch(); os.remove(D+'\\_tmp.png'); os.remove(D+'\\_leaf.png'); print('ALLDONE'); os._exit(0)
+def poplar():                                              # gray-green bark with dark furrows along the trunk, and heart-shaped leaves, some turned over to show their silvery backs
+    global leaf; plain = leaf
+    h = .62+.10*noise(N, 60, 9)+.05*noise(N, 20, 2.5)+.03*noise(N, 2, 2); fur = np.clip(noise(N, 46, 5)-.85, 0, 1)*1.3; knot = np.clip(noise(N, 5, 11)-2.1, 0, 1)*1.2; dark = np.clip(fur+knot, 0, 1)[..., None]
+    c = ramp(h, [(.24, .245, .19), (.38, .39, .30), (.50, .505, .41), (.60, .60, .52)]); save('bark_poplar', c*(1-.78*dark)+np.array([.10, .088, .070])*.78*dark, True); save('bark_poplar_n', normal(h-.5*dark[..., 0], 5), True)
+    def leaf(B, p, ang, L, W, col, teeth, roll, bend, z):
+        M = Matrix.Translation(p) @ Matrix.Rotation(ang-pi/2, 4, 'Z') @ Matrix.Rotation(roll, 4, 'Y'); rows, uvs = [], []; N_ = 60; col = (.21, .29, .165) if random.random() < .16 else col
+        for i in range(N_+1):
+            t = i/N_; w = W/2*1.62*(t+.004)**.36*(1-t)**.92+.0006; e = 1+teeth*((t*15) % 1-.5); r = []; q = []      # broad and round near the stalk, then drawn out to a point
+            for s in (-1, -.66, -.33, 0, .33, .66, 1): k = w*s*(e if abs(s) == 1 else 1); r.append(M @ Vector((k+bend*L*t*t, L*(t-.09*abs(s)*(1-t)**5), z+.12*abs(k)+.03*L*sin(pi*t)))); q.append((.5+s*.5*min(1, w/(W/2)), t))
+            rows.append(r); uvs.append(q)
+        B.grid(rows, uvs, col)
+    twig('twig_poplar', 33, 15, .255, .80, .05, (.085, .205, .060), (.20, .17, .10)); leaf = plain
+if 'poplar' in sys.argv: poplar(); os.remove(D+'\\_tmp.png'); os.remove(D+'\\_leaf.png'); print('ALLDONE', flush=True); os._exit(0)
 if 'oak' in sys.argv: oak(); os.remove(D+'\\_tmp.png'); os.remove(D+'\\_leaf.png'); print('ALLDONE'); os._exit(0)
 twig('twig_apple', 2, 17, .30, .56, .07, (.115, .235, .050), (.16, .11, .07))
 twig('twig_berry', 5, 25, .205, .54, .0, (.055, .150, .042), (.20, .09, .06))

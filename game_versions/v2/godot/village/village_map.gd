@@ -135,7 +135,7 @@ static func in_town(p: Vector3) -> bool:
 ## How far is this from the middle of the nearest path?
 static func off_path(x: float, z: float) -> float:
 	var best := INF
-	for p in data.trail + data.trail2 + data.trail3 + data.trail4 + data.trail5:
+	for p in data.trail + data.trail2 + data.trail3 + data.trail4 + data.trail5 + data.hut_way + data.next_way + data.den_way:
 		best = minf(best, Vector2(p[0] - x, p[1] - z).length())
 	return best
 
@@ -172,12 +172,12 @@ static func for_toys(x: float, z: float) -> bool:
 
 ## A random free spot on or beside one of the paths where wild toys live, clear of the village and the station.
 static func path_spot(gap: float, path := 0) -> Vector3:
-	var way: Array = [data.trail, data.trail2, data.trail3, data.trail4, data.trail5][path]
+	var way: Array = [data.trail, data.trail2, data.trail3, data.trail4, data.trail5, data.hut_way, data.next_way, data.den_way][path]
 	var wide := Vector2(2.6, 1.0) if path == 1 else Vector2(0.3, 0.3) if path == 3 else Vector2(1.0, 2.6)      # the second path runs south, the first and third along x
 	for i in 300:
 		var p: Array = way.pick_random()
 		var x: float = p[0] + randf_range(-wide.x, wide.x)
 		var z: float = p[1] + randf_range(-wide.y, wide.y)
-		if (path >= 2 or x > 29.0) and (path != 4 or for_toys(x, z)) and (path != 1 or z > data.orders.clear + 1.0) and is_free(x, z, gap):
+		if (path >= 2 or x > 29.0) and (path < 4 or for_toys(x, z)) and (path != 1 or z > data.orders.clear + 1.0) and is_free(x, z, gap):
 			return Vector3(x, climb(x, z) + 0.02, z)
 	return Vector3(way[45][0], climb(way[45][0], way[45][1]) + 0.02, way[45][1]) if path else Vector3(40, 0.02, 0)
