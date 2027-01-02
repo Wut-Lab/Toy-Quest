@@ -10,6 +10,8 @@ const Bertram := preload("res://village/bertram.gd")
 const Toot := preload("res://village/toot.gd")
 const Repairs := preload("res://village/repairs.gd")
 const Stream := preload("res://village/stream.gd")
+const Farm := preload("res://village/farm.gd")
+const Yam := preload("res://village/yam.gd")
 const Sweethearts := preload("res://village/sweethearts.gd")
 const Pond := preload("res://village/pond.gd")
 const Perch := preload("res://village/perch.gd")
@@ -40,7 +42,7 @@ const MINIS := {
 	"gregg": preload("res://nutcracker_mini_gregg.tscn"), "thimble": preload("res://nutcracker_mini_thimble.tscn"), "bodkin": preload("res://nutcracker_mini_bodkin.tscn"), "bertram": preload("res://nutcracker_mini_bertram.tscn"),
 	"brass": preload("res://nutcracker_mini_brass.tscn"),
 	"scarf_purple": preload("res://nutcracker_mini_scarf_purple.tscn"), "scarf_red": preload("res://nutcracker_mini_scarf_red.tscn"), "scarf_yellow": preload("res://nutcracker_mini_scarf_yellow.tscn"),
-	"old_lady": preload("res://nutcracker_mini_old_lady.tscn"), "old_gentleman": preload("res://nutcracker_mini_old_gentleman.tscn"), "goddard": preload("res://nutcracker_mini_goddard.tscn"),
+	"old_lady": preload("res://nutcracker_mini_old_lady.tscn"), "old_gentleman": preload("res://nutcracker_mini_old_gentleman.tscn"), "goddard": preload("res://nutcracker_mini_goddard.tscn"), "dill": preload("res://nutcracker_mini_dill.tscn"),
 	"tin": preload("res://nutcracker_mini_tin.tscn"),
 }
 
@@ -155,7 +157,6 @@ func _ready() -> void:
 	hideout.toy_ship = kit.find_child("bench_ship", true, false).duplicate()
 	hideout.howard = howard.guide
 	orders.hideout = hideout
-	kit.free()
 	orders.name = "Orders"
 	add_child(orders)
 	errand.name = "Errand"
@@ -166,6 +167,11 @@ func _ready() -> void:
 	orders.repairs = Repairs.new()
 	orders.repairs.name = "Repairs"
 	add_child(orders.repairs)
+	orders.farm = Farm.new()
+	orders.farm.name = "Farm"
+	add_child(orders.farm)
+	orders.farm.put_sign(kit)
+	kit.free()
 	add_child(rat.rat)
 	add_child(rat)
 	howard.name = "HowardsWay"
@@ -501,10 +507,12 @@ func _solids() -> void:
 
 func _denizen(n: Dictionary, kit: Node) -> void:
 	var pet: bool = n.has("pet")
-	var m: CharacterBody3D = (Toot if n.has("worries") else Pet).new() if pet else MINIS[n.color].instantiate()
+	var m: CharacterBody3D = (Toot if n.has("worries") else Yam if n.has("follows") else Pet).new() if pet else MINIS[n.color].instantiate()
 	if pet:
 		m.setup(n.pet)
 	m.name = n.name
+	if n.has("follows"):
+		m.leader = n.follows
 	if n.name == Map.data.orders.from:      # his Paper Dove sits on his box
 		var dove := Perch.new()
 		dove.name = "Stamp"
@@ -534,7 +542,7 @@ func _denizen(n: Dictionary, kit: Node) -> void:
 		m.route.clear()
 	m.get_node("Model").scale = Vector3.ONE * n.size * (1.0 if pet else MINI_SCALE)
 	if n.has("hat"):                     # it is already in place, so it only has to hang on his head
-		m.find_child("Head", true, false).add_child(kit.find_child(n.hat, true, false).duplicate())
+		m.find_child(n.get("on", "Head"), true, false).add_child(kit.find_child(n.hat, true, false).duplicate())
 	var c := CapsuleShape3D.new()
 	c.radius = 0.34
 	c.height = 0.8 * k

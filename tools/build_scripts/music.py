@@ -140,6 +140,7 @@ FX = {
  'splash': [['w', 0, .55], ['s', .02, .40], ['tri', 320, 80, 0, .16, .45], ['tri', 420, 760, .20, .07, .16], ['tri', 520, 900, .31, .06, .12]],
  'coo': [['tri', 430+14*i, 380, round(i*.045, 3), .028, .34] for i in range(6)]+[['tri', 400, 640, .30, .20, .62], ['tri', 640, 500, .50, .34, .55], ['p12', 800, 1280, .30, .20, .025], ['p12', 1280, 1000, .50, .34, .022]],      # Stamp the dove, being proud
  'toot': [['p25', 415, 466, 0, .16, .035], ['tri', 415, 466, 0, .16, .10], ['p25', 466, 622, .24, .42, .04], ['tri', 466, 622, .24, .42, .12]],      # Toot the trumpet fairy, faint and worried: it goes up at the end, like a question
+ 'crow': [e for w, k, v in (('p25', 1, .10), ('tri', .5, .30), ('p12', 1.005, .035)) for e in ([w, 500*k, 640*k, 0, .09, v], [w, 620*k, 790*k, .12, .09, v], [w, 760*k, 660*k, .24, .09, v*.9], [w, 740*k, 1040*k, .36, .13, v*1.1], [w, 1040*k, 980*k, .49, .26, v*1.15], [w, 980*k, 560*k, .75, .36, v])],      # the Patchwork Rooster: cock-a-doodle-doo
  'flee': [['tri', 380+40*(i % 2), 250, i*.07, .04, .35] for i in range(9)],
  'whistle': [['p50', h*.97, h, t0, l, .045] for t0, l in ((0, .22), (.34, .95)) for h in (311.1, 370, 415.3, 493.9)]+[['w', 0, .1], ['w', .34, .12]]}
 json.dump({'songs': SONG, 'fx': FX}, open(OUT+r'\assets\music.json', 'w'), separators=(',', ':')); print('NOTES', os.path.getsize(OUT+r'\assets\music.json')//1024, 'KB')

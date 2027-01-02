@@ -27,13 +27,19 @@ function counterGoods(c, row, offer, supply){                 // what this keepe
     offer('Mystery Crate', `${CRATE.pieces[0]} to ${CRATE.pieces[1]} pieces of mixed scrap, or ${CRATE.jackpot} if you are lucky`, CRATE.price, buyCrate, 1),
     bundleSold() ? row(m + ' Bundle', note, 'Sold out', false) : offer(m + ' Bundle', note, b.price, buyBundle, 2)];
 }
-// Birdseed: scattered from the Bag, and for a while rare toys are more likely. New toys come to every road at once, but not to the one you are on, where you would see them change
-const SEED_TICKETS = 4, seedMinutes = () => Math.ceil(G_.seed/60);
+// Birdseed: scattered from the Bag, and for a while Uncommon and Rare toys are more likely. New toys come to every road at once, but not to the one you are on, where you would see them change: there, one more comes along, out of your sight
+const SEED_TICKETS = {Common:6, Uncommon:6, Rare:4}, SEED_GAP = 14, seedMinutes = () => Math.ceil(G_.seed/60);      // tickets in the draw meanwhile; metres from you at which that one turns up
+let seedExtra = false;                                   // it has been added to that road since the road was last filled
+const roadAt = (x, z) => { let best = -1, near = 6; PATHS.forEach((p, i) => { for (const q of p.way){ const d = Math.hypot(q[0] - x, q[1] - z); if (d < near){ near = d; best = i; } } }); return best; };      // the road you are on, -1 = none
+const seedGuest = path => { const on = G_.seed > 0 && G_.seedRoad === path; if (G_.seedRoad === path) seedExtra = on; return +on; };
 function scatter(n){
-  G_.consumables[n]--; G_.seed += CONSUMABLES[n].seed; saveGame(); Snd.play('item'); PATHS.forEach((_, i) => { if (!been[i > 4 ? 4 : i]) stockPath(i); });
-  showItems(); toast(`You scatter the birdseed. For ${seedMinutes()} minutes, rare toys are more likely on every road!`, 5);
+  G_.consumables[n]--; G_.seed += CONSUMABLES[n].seed; Snd.play('item');
+  const at = player.root.position, road = roadAt(at.x, at.z), more = road >= 0 && !(G_.seedRoad === road && seedExtra); if (road >= 0) G_.seedRoad = road;
+  PATHS.forEach((_, i) => { if (!been[i > 4 ? 4 : i]) stockPath(i); });
+  if (more && been[road > 4 && road < 8 ? 4 : road]){ spawnWild(rollWild(road), undefined, undefined, road, SEED_GAP); seedExtra = true; } saveGame();
+  showItems(); toast(`You scatter the birdseed. For ${seedMinutes()} minutes, Uncommon and Rare toys are more likely on every road${road >= 0 ? ', and one more toy comes to this one' : ''}!`, 5);
 }
-function watchSeed(dt){ if (G_.seed > 0 && !G_.inBattle && !(G_.seed = Math.max(0, G_.seed - dt))) toast('The birdseed is all gone.', 3); }
+function watchSeed(dt){ if (G_.seed > 0 && !G_.inBattle && !(G_.seed = Math.max(0, G_.seed - dt))){ G_.seedRoad = -1; toast('The birdseed is all gone.', 3); } }
 // Pepper Spray: for a while wild toys walk away from you, and bumping into one starts nothing. Toy owners don't mind the smell (same as wild_toy.gd)
 const FLEE = 4.5, FLEE_SPEED = 1.3, sprayMinutes = () => Math.ceil(G_.spray/60), forTheRoad = n => !!(CONSUMABLES[n].seed || CONSUMABLES[n].spray);
 function spray(n){ G_.consumables[n]--; G_.spray += CONSUMABLES[n].spray; saveGame(); Snd.play('item'); showItems(); toast(`Achoo! For ${sprayMinutes()} minutes, wild toys walk away from you.`, 5); }

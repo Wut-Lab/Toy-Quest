@@ -1,5 +1,5 @@
 // ---- The couples on the benches of Lantern Village, Violet and Forest and the old couple, Heather and Sage (same as sweethearts.gd): they talk to each other as soon as you come near, once per visit,
-// and whenever you talk to one of them. Little hearts rise between them now and then. Who they are and what they say: "sweets" in the map (layout.py).
+// and whenever you talk to one of them. Dill the farmer and Wheat the yeti ("plain") do the same, without the hearts. Little hearts rise between them now and then. Who they are and what they say: "sweets" in the map (layout.py).
 const COUPLES = VIL.sweets.map(w => ({w, chat: null, turn: 0, rest: 0, next: 1, met: false, near: false, heartIn: 1, hearts: [], pair: null}));
 let heartLook = null;
 const pairOf = c => c.pair ??= c.w.who.map(n => somebody(n)), coupleOf = who => COUPLES.find(c => c.w.who.includes(who?.def?.name));
@@ -9,7 +9,8 @@ function sweetTells(who){                                 // false when it is so
   return true;
 }
 function sweetBegin(c, hello){
-  if (hello) c.chat = c.w.chats[0]; else { c.chat = c.w.chats[c.next]; c.next = 1 + c.next % (c.w.chats.length - 1); }
+  const all = c.w.more && G_.heard.includes(c.w.more_at) ? c.w.more : c.w.chats;      // somebody else has moved in
+  if (hello || c.all !== all){ c.all = all; c.next = 1; c.chat = all[0]; } else { c.chat = all[c.next]; c.next = 1 + c.next % (all.length - 1); }
   c.turn = -1; sweetGoOn(c);
 }
 function sweetGoOn(c){
@@ -22,7 +23,7 @@ function watchCouple(c, dt){
   const two = pairOf(c); if (!two[0] || !two[1]){ c.pair = null; return; } const a = two[0].root.position, b = two[1].root.position, x = (a.x + b.x)/2, z = (a.z + b.z)/2, p = player.root.position, d = Math.hypot(p.x - x, p.z - z);
   if (d > c.w.far){ c.near = false; if (c.chat){ c.turn = c.chat.length - 1; sweetGoOn(c); } } else if (d < c.w.near && !c.near){ c.near = true; if (!c.chat) sweetBegin(c); }
   if (c.chat && two[c.chat[c.turn][0]].talkLeft <= 0 && (c.rest -= dt) <= 0) sweetGoOn(c);
-  if ((c.heartIn -= dt) <= 0 && d < 22){ c.heartIn = c.chat ? rnd(1.2, 2) : rnd(3.5, 6); floatHeart(c, x, a.y, z); }
+  if (!c.w.plain && (c.heartIn -= dt) <= 0 && d < 22){ c.heartIn = c.chat ? rnd(1.2, 2) : rnd(3.5, 6); floatHeart(c, x, a.y, z); }
   c.hearts = c.hearts.filter(h => {
     const t = h.age += dt, u = Math.sin(Math.min(1, t/2.6)*Math.PI/2); h.s.position.set(h.x + h.side*u, h.y + .75*u, h.z + h.side*u); h.s.material.opacity = .95*Math.min(1, t/.35, Math.max(0, (2.6 - t)/.9));
     if (t < 2.6) return true; scene.remove(h.s); h.s.material.dispose(); return false;

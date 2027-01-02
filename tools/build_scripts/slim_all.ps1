@@ -6,9 +6,9 @@ $jobs=@(
  @('nutcracker_goldfinch_game','.15 merge'), @('nutcracker_red_game','.15 merge'), @('nutcracker_blue_game','.15 merge'),
  @('web_full\green','.26 merge'), @('web_full\red','.26 merge'), @('web_full\blue','.26 merge'),
  @('nutcracker_mini_green','.38'), @('nutcracker_mini_red','.38'), @('nutcracker_mini_blue','.38'), @('nutcracker_mini_guide','.42'), @('scarf_purple','.4'), @('scarf_red','.4'), @('scarf_yellow','.4'),
- @('rat_soldier','.45'), @('teddy_drummer_game','.42'), @('toy_train','.4'), @('plush_yeti','.4'), @('glass_goose','.5'), @('windup_fairy','.5'),
+ @('rat_soldier','.45'), @('teddy_drummer_game','.42'), @('toy_train','.4'), @('plush_yeti','.4'), @('patchwork_rooster','.32'), @('glass_goose','.5'), @('windup_fairy','.5'),
  @('village_kit','.42 only=RealBerry,Bark_Fir,Bark_Apple,Kerb_A,Kerb_B,Kerb_C,Apple_Skin,Wood_Charcoal'),
- @('home_kit','.35 skip=HowardBrass,HowardLens,HowardTeal,PondWater,ReedLeaf,ReedPale,ReedTail,LilyPad,LilyPadOld,LilyPetal,SailCloth,PondStone,PondMoss,Bark_Stump,Bark_Birch,Leaves_Birch,Bark_Poplar,Leaves_Poplar,Wood_FencePost,Wood_FenceRail'), @('pass_kit','.5 skip=PassGround,Mountain,Snow,Trodden,StreamWater,BannerPurple,BannerGreen,BannerGold small=pass_ground:2048'), @('station_kit','.5 small=ridge:2048'), @('forest_kit','.5 only=ShroomDot,Bark_Dead,Bark_Apple,CapTeal,CapViolet'),
+ @('home_kit','.35 skip=HowardBrass,HowardLens,HowardTeal,PondWater,ReedLeaf,ReedPale,ReedTail,LilyPad,LilyPadOld,LilyPetal,SailCloth,PondStone,PondMoss,Bark_Stump,Bark_Birch,Leaves_Birch,Bark_Poplar,Leaves_Poplar,Wood_FencePost,Wood_FenceRail,Crop_Wheat,Crop_Leaf,Crop_Tops,FarmSoil,CabbageHeart,CarrotRoot,StrawLight,StrawDark,Wood_FarmSignPurple,Wood_FarmSignCream,Wood_FarmSignGreen,FarmSignGrain,WheatHatStraw,YamHatWool,YamHatRim,YamHatLeaf,WheatHatBand,PaintOrange'), @('pass_kit','.5 skip=PassGround,Mountain,Snow,Trodden,StreamWater,BannerPurple,BannerGreen,BannerGold small=pass_ground:2048'), @('station_kit','.5 small=ridge:2048'), @('forest_kit','.5 only=ShroomDot,Bark_Dead,Bark_Apple,CapTeal,CapViolet'),
  @('forest_inside','.4 only=ShroomDot,CapTeal,CapViolet,GillTeal,GillViolet,Rock,StatueStone,OldBrass'))
 if($only){ $jobs=@($jobs | ?{ $only -contains (Split-Path $_[0] -Leaf) }) }
 New-Item -ItemType Directory -Force $s | Out-Null

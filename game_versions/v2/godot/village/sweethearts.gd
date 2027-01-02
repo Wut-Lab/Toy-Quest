@@ -1,6 +1,7 @@
 extends Node3D
 ## A couple on a bench in Lantern Village: Violet and Forest, or the old couple, Heather and Sage. They talk to each other as soon as
 ## you come near, once per visit, and whenever you talk to one of them. Little hearts rise between them now and then.
+## Dill the farmer and Wheat the yeti chat in the same way, without the hearts.
 ## Who they are and what they say: "sweets" in the map, one of these nodes for each couple (layout.py). The web version: sweethearts.js.
 
 const Map := preload("res://village/village_map.gd")
@@ -11,6 +12,7 @@ var pair: Array[Node3D] = []
 var chat: Array = []                  # what they are saying to each other, [who, words] in turn; empty = nothing
 var _turn := 0                        # who is speaking: a line of it
 var _rest := 0.0
+var _all := 0                         # how many chats there were to pick from
 var _next := 1                        # the first chat is for somebody who says hello
 var _met := false
 var _near := false
@@ -47,11 +49,14 @@ func speaking() -> bool:
 
 
 func _begin(hello := false) -> void:
-	if hello:
-		chat = w.chats[0]
+	var all: Array = w.more if w.has("more") and int(w.more_at) in Game.heard else w.chats      # somebody else has moved in
+	if hello or _all != all.size():
+		_all = all.size()
+		_next = 1
+		chat = all[0]
 	else:
-		chat = w.chats[_next]
-		_next = 1 + _next % (w.chats.size() - 1)
+		chat = all[_next]
+		_next = 1 + _next % (all.size() - 1)
 	_turn = -1
 	_go_on()
 
@@ -87,6 +92,8 @@ func _process(delta: float) -> void:
 		_rest -= delta
 		if _rest <= 0.0:
 			_go_on()
+	if w.has("plain"):                 # good friends: no hearts
+		return
 	_heart_in -= delta
 	if _heart_in <= 0.0 and d < 22.0:
 		_heart_in = randf_range(1.2, 2.0) if chat else randf_range(3.5, 6.0)

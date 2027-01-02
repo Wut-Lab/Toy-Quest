@@ -7,6 +7,7 @@ signal changed                        ## level, XP, health or toys changed
 signal used_up(text: String)          ## the birdseed or the pepper spray has worked for as long as it does
 signal levelled_up(level: int)
 
+const Map := preload("res://village/village_map.gd")
 const FILES := 3                       ## save files: save.json, save_2.json and save_3.json
 
 ## Base stats at level 1, then what each level adds ("up"). All three nutcrackers are the same.
@@ -55,13 +56,13 @@ const SPECIES := {
 		"special": "high_note", "up": {"hp": 3.5, "atk": 1.9, "def": 0.8, "spd": 1, "luck": 0.5, "charm": 0.2}},
 	# soft and slow; soaks up hits and keeps its side going.
 	# "drum" = parts that swing to a beat: [part, from, to, sharpness, how much of the swing it keeps when not attacking]
-	"bear": {"name": "Teddy Drummer", "type": "plush", "role": "Healer", "hp": 34, "atk": 5, "def": 4, "spd": 3, "luck": 3, "charm": 6, "rarity": "Uncommon", "cost": {"plush": 2, "wood": 1}, "chases": false, "xp": 6,
+	"bear": {"name": "Teddy Drummer", "type": "plush", "role": "Healer", "hp": 34, "atk": 5, "def": 4, "spd": 3, "luck": 3, "charm": 6, "rarity": "Common", "cost": {"plush": 2, "wood": 1}, "chases": false, "xp": 6,
 		"scene": "res://teddy_drummer.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.38, "hit_t": 0.2,
 		"drum": [["BearArm_L", Vector3(0.034, 0.16, 0.15), Vector3(-0.044, -0.05, 0.203), 1.6, 1.0], ["BearArm_R", Vector3(0.06, -0.04, 0.187), Vector3(-0.05, 0.11, 0.15), 0.7, 1.0]],
 		"top": 0.85, "shout": "Boom!",
 		"special": "rally", "up": {"hp": 5.5, "atk": 1.2, "def": 0.9, "spd": 0.5, "luck": 0.3, "charm": 0.25}},
 	# bad-tempered: comes after you like the rat soldiers do, and leaves its target too dizzy to hit straight
-	"goose": {"name": "Glass Goose", "type": "glass", "role": "Trickster", "hp": 19, "atk": 6, "def": 3, "spd": 9, "luck": 6, "charm": 2, "rarity": "Uncommon", "cost": {"glass": 3, "tin": 1}, "chases": true, "xp": 6,
+	"goose": {"name": "Glass Goose", "type": "glass", "role": "Trickster", "hp": 19, "atk": 6, "def": 3, "spd": 9, "luck": 6, "charm": 2, "rarity": "Common", "cost": {"glass": 3, "tin": 1}, "chases": true, "xp": 6,
 		"scene": "res://glass_goose.glb", "scale": 1.0, "center_z": 0.0, "walk": 0.5, "hit_t": 0.3,
 		"drum": [["GooseNeck", Vector3(0, 1, 0.12), Vector3(0, 0.8, 0.62), 1.0, 0.2], ["GooseWing_L", Vector3(0.39, 0.56, -0.82), Vector3(1, 0.75, -0.45), 1.0, 0.12],
 			["GooseWing_R", Vector3(-0.39, 0.56, -0.82), Vector3(-1, 0.75, -0.45), 1.0, 0.12]],
@@ -99,8 +100,8 @@ const SPECIES := {
 		"drum": [["WatchChain", Vector3(-0.2, -1, 0.1), Vector3(0.35, -1, -0.15), 1.0, 0.6]],
 		"top": 1.05, "shout": "Time's up!",
 		"special": "slow_time", "up": {"hp": 3.2, "atk": 1.4, "def": 0.7, "spd": 1.7, "luck": 0.7, "charm": 0.2}},
-	# a stack of letter blocks, sturdy and slow. A rare find on the Mountain Pass; Marbles has one, too. Its model has clips of its own for falling apart
-	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "charm": 4, "rarity": "Rare", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
+	# a stack of letter blocks, sturdy and slow. Uncommon, on the Mountain Pass; Marbles has one, too. Its model has clips of its own for falling apart
+	"golem": {"name": "Block Golem", "type": "wood", "role": "Sturdy bruiser", "hp": 25, "atk": 7, "def": 5, "spd": 2, "luck": 3, "charm": 4, "rarity": "Uncommon", "cost": {"wood": 4, "paper": 1}, "chases": false, "xp": 6,
 		"scene": "res://block_golem.glb", "scale": 1.25, "center_z": 0.0, "walk": 0.35, "hit_t": 0.33, "top": 1.0, "shout": "A-B-C!",
 		"special": "collapse", "up": {"hp": 4.2, "atk": 1.4, "def": 1.0, "spd": 0.4, "luck": 0.3, "charm": 0.15}},
 	# hangs in the air and has no face. Lives in the wood around Lantern Village. Its embers hamper a whole side and go on hurting. Its tassel swings;
@@ -117,11 +118,19 @@ const SPECIES := {
 		"drum": [["ReindeerNeck", Vector3(0, 1, 0.1), Vector3(0, 0.95, 0.42), 1.0, 0.25]],
 		"top": 1.15, "shout": "Jingle!",
 		"special": "mending_bells", "up": {"hp": 4.6, "atk": 1.3, "def": 1.2, "spd": 0.6, "luck": 0.3, "charm": 0.25}},
-	# looks frightening and only wants a hug. A rare find close to the rat soldiers' hideout. Its long arms close in a hug, and it hides its eyes when it is hit
-	"yeti": {"name": "Plush Yeti", "type": "plush", "role": "Gentle giant", "hp": 34, "atk": 7, "def": 4, "spd": 2, "luck": 3, "charm": 6, "rarity": "Rare", "cost": {"plush": 4, "paper": 1}, "chases": false, "xp": 6,
+	# sewn from patches, with real feathers for a tail and sticks for legs. Only Dill has its blueprint. Hits softly, but its crow makes its whole side hit harder.
+	# "crows" = the neck and the beak's lower half, for when it throws its head back
+	"rooster": {"name": "Patchwork Rooster", "type": "plush", "role": "Rouses the team", "hp": 30, "atk": 5, "def": 6, "spd": 5, "luck": 4, "charm": 7, "rarity": "Rare", "cost": {"plush": 4, "wood": 1}, "chases": false, "xp": 6,
+		"scene": "res://patchwork_rooster.glb", "scale": 1.05, "center_z": 0.0, "walk": 0.45, "hit_t": 0.25, "legs": ["RoosterLeg_L", "RoosterLeg_R"], "pace": 0.5, "crows": ["RoosterNeck", "RoosterJaw"],
+		"drum": [["RoosterNeck", Vector3(0, 1, 0.25), Vector3(0, 0.72, 0.8), 1.0, 0.1], ["RoosterWing_L", Vector3(0, -0.1, -1), Vector3(0.85, 0.35, -0.5), 1.0, 0.06],
+			["RoosterWing_R", Vector3(0, -0.1, -1), Vector3(-0.85, 0.35, -0.5), 1.0, 0.06]],
+		"top": 1.0, "shout": "Doodle-doo!",
+		"special": "crow", "up": {"hp": 5.0, "atk": 1.1, "def": 1.2, "spd": 0.7, "luck": 0.35, "charm": 0.3}},
+	# looks frightening and only wants a hug. Uncommon, found close to the rat soldiers' hideout. Its long arms close in a hug, and it hides its eyes when it is hit
+	"yeti": {"name": "Plush Yeti", "type": "plush", "role": "Gentle giant", "hp": 34, "atk": 6, "def": 4, "spd": 2, "luck": 3, "charm": 6, "rarity": "Uncommon", "cost": {"plush": 4, "paper": 1}, "chases": false, "xp": 6,
 		"scene": "res://plush_yeti.glb", "scale": 1.35, "center_z": 0.0, "walk": 0.35, "hit_t": 0.3, "legs": ["YetiLeg_L", "YetiLeg_R"], "hugs": ["YetiArm_L", "YetiArm_R"],
 		"top": 1.1, "shout": "Brrr-hug!",
-		"special": "big_hug", "up": {"hp": 5.4, "atk": 1.4, "def": 0.8, "spd": 0.4, "luck": 0.3, "charm": 0.25}},
+		"special": "big_hug", "up": {"hp": 5.4, "atk": 1.3, "def": 0.8, "spd": 0.4, "luck": 0.3, "charm": 0.25}},
 }
 
 ## Everyone can do these two. Each species adds one special attack ("special" in SPECIES).
@@ -140,6 +149,7 @@ const COMMON: Array[String] = ["bonk", "brace"]
 ##   burn = whoever it hits smolders for this many rounds (see SMOLDER).
 ## Brace has "guard" instead: half damage this round and a stronger next hit.
 ## "mend" instead = one of its own side gets back this share of full health, and takes half damage for the rest of the round.
+## "rouse" instead = everyone on its own side hits harder for this many rounds, this one included (see ROUSED), and the other side less hard for "rattle" rounds (see RATTLED).
 ## rest = rounds the move needs to wind back up after use. "note" is what the button says.
 const MOVES := {
 	"bonk": {"name": "Bonk", "note": "A solid hit", "power": 1.0},
@@ -152,6 +162,7 @@ const MOVES := {
 	"rally": {"name": "Rally Beat", "note": "Hits and heals your side", "power": 0.8, "heal": 0.15, "rest": 3},
 	"goose_chase": {"name": "Wild Goose Chase", "note": "Hard peck, makes dizzy", "power": 1.1, "dizzy": 0.5, "rest": 3},
 	"big_hug": {"name": "Big Hug", "note": "Their next attack will miss", "power": 1.1, "dizzy": 1.0, "hug": true, "rest": 3},
+	"crow": {"name": "Rallying Crow", "note": "Your side +50%, foes hit half", "rouse": 3, "rattle": 2, "first": true, "rest": 2},
 	"mending_bells": {"name": "Mending Bells", "note": "Heals one, who takes half", "mend": 0.4, "first": true, "rest": 3},
 	"embers": {"name": "Drifting Embers", "note": "All smolder and get dizzy", "power": 0.3, "all": true, "sure": true, "burn": 3, "dizzy": 0.25, "rest": 4},
 	"delivery": {"name": "Special Delivery", "note": "Lands first, never misses", "power": 1.0, "first": true, "sure": true, "rest": 3},
@@ -169,6 +180,8 @@ const GUARD := 0.5                    ## damage taken while braced
 const SLOW := 0.35                    ## added to your chance to dodge the next attack of someone slowed, and to the chance that the next hit on them is a big one
 const SMOLDER := 0.04                 ## share of full health that someone smoldering loses at the end of each round
 const HURT := 0.7                     ## whoever can mend does so once somebody has less than this share of health left
+const ROUSED := 1.5                   ## every hit while a Rallying Crow rings in your ears
+const RATTLED := 0.5                  ## and every hit of those it was crowed at
 const CHARGED := 1.5                  ## the hit after a brace
 
 const PARTY_MAX := 3                  ## toy slots on each side of a battle
@@ -212,7 +225,7 @@ const CONSUMABLES := {
 	"Spare Spring": {"wake": 0.25, "note": "gets a knocked-out toy up with 25% Health", "from": "Treasure chests: two in the dark forest, one on the Mountain Pass"},
 	"Snow Globe": {"storm": 3, "note": "foes miss 70% for 3 rounds", "from": "A chest hidden where the yetis live, and now and then the great clock's chest"},
 	"Pepper Spray": {"price": 10, "shop": "market", "spray": 120, "note": "wild toys walk away from you for 2 minutes", "from": "The Market in Minute City, The Night Light in Lantern Village"},
-	"Birdseed": {"price": 12, "shop": "market", "seed": 600, "note": "rare toys show up more often for 10 minutes", "from": "The Market in Minute City, The Night Light in Lantern Village"},
+	"Birdseed": {"price": 12, "shop": "market", "seed": 600, "note": "10 min: rarer toys, and one more on your road", "from": "The Market in Minute City, The Night Light in Lantern Village"},
 }
 ## The other two things Barley sells. They go straight to your scrap: a crate full of who knows what, and a bundle of one material, another one every day.
 const CRATE := {"price": 10, "pieces": [4, 7], "lucky": 0.1, "jackpot": 12}      # lucky = the chance that it holds as much as jackpot says
@@ -274,6 +287,7 @@ var pass_rat := 0                     ## how often the rat soldier on the mounta
 var bundle_day := 0                   ## the day you last bought the market's bundle
 var spray_left := 0.0                 ## the same for the pepper spray
 var seed_left := 0.0                  ## for how many more seconds the birdseed works
+var seed_road := -1                   ## the road it was scattered on, where one toy more roams meanwhile; -1 = none
 var wound_day := 0                    ## the day you last wound up the great clock, which fills its chest again (see chests.gd)
 var mail_day := 0                     ## the day you got the last one (see today)
 var worn := ""                         # the one the nutcrackers wear
@@ -345,6 +359,7 @@ func _process(passed: float) -> void:
 	if seed_left > 0.0:
 		seed_left = maxf(0.0, seed_left - delta)
 		if seed_left == 0.0:
+			seed_road = -1
 			used_up.emit("The birdseed is all gone.")
 	if spray_left > 0.0:
 		spray_left = maxf(0.0, spray_left - delta)
@@ -760,7 +775,7 @@ func moves_of(species: String) -> Array:
 
 ## What a fighter carries through one battle, on top of its stats and hp.
 func battle_state() -> Dictionary:
-	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "snow": 0, "burn": 0, "went": false, "aimed": false}      # down = rounds until it is back in one piece; late, open = slowed: rounds left in which its next attack is easy to dodge, and the next hit on it likely a big one; went, aimed = see plan_round
+	return {"rest": {}, "charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "snow": 0, "burn": 0, "rouse": 0, "rattle": 0, "went": false, "aimed": false}      # down = rounds until it is back in one piece; late, open = slowed: rounds left in which its next attack is easy to dodge, and the next hit on it likely a big one; went, aimed = see plan_round
 
 
 func ready_in(f: Dictionary, id: String) -> int:
@@ -791,7 +806,7 @@ func roll_hit(who: Dictionary, at: Dictionary, id: String, can_dodge := true) ->
 	var atk: float = who.stats.atk + who.stats.def * m.get("def_too", 0.0)
 	var dmg: float = damage(atk, at.stats.def * (1.0 - m.get("pierce", 0.0))) * (m.power + m.get("hurt", 0.0) * (1.0 - who.hp / who.stats.hp))
 	var strong := beats(who.species, at.species)
-	for x in [[big, 1.5], [strong, STRONG], [who.charged, CHARGED], [at.guard, GUARD]]:
+	for x in [[big, 1.5], [strong, STRONG], [who.charged, CHARGED], [who.rouse > 0, ROUSED], [who.rattle > 0, RATTLED], [at.guard, GUARD]]:
 		if x[0]:
 			dmg *= x[1]
 	return {"dmg": maxi(1, roundi(dmg)), "big": big, "strong": strong}
@@ -818,7 +833,7 @@ func end_round(f: Dictionary) -> void:
 	f.guard = false
 	for id in f.rest:
 		f.rest[id] = maxi(0, f.rest[id] - 1)
-	for k in ["down", "late", "open", "snow", "burn"]:
+	for k in ["down", "late", "open", "snow", "burn", "rouse", "rattle"]:
 		f[k] = maxi(0, f[k] - 1)
 
 
@@ -828,6 +843,8 @@ func pick_move(f: Dictionary, side: Array = []) -> String:
 		return "rebuild"
 	var special: String = SPECIES[f.species].special
 	var idle: bool = MOVES[special].has("mend") and side and most_hurt(side).hp > HURT * most_hurt(side).stats.hp      # nobody needs it yet
+	if MOVES[special].has("rouse") and side.filter(func(s): return s.hp > 0.0).size() == 1:
+		idle = true                          # nobody left to rouse
 	if ready_in(f, special) == 0 and not idle and randf() < 0.5:
 		return special
 	return "brace" if randf() < 0.15 and not f.charged else "bonk"
@@ -842,6 +859,16 @@ func most_hurt(side: Array) -> Dictionary:
 func nurse(f: Dictionary, id: String) -> float:
 	f.guard = true
 	return minf(ceilf(f.stats.hp * MOVES[id].mend), f.stats.hp - f.hp)
+
+
+## A crow: everyone standing on its side hits harder from now on, and everyone on the other side less hard.
+func rouse(side: Array, others: Array, id: String) -> void:
+	for f in side:
+		if f.hp > 0.0:
+			f.rouse = MOVES[id].rouse
+	for f in others:
+		if f.hp > 0.0:
+			f.rattle = MOVES[id].rattle
 
 
 ## What the other side will do this round: {who, move, at}. Settled before you choose, so you can see it coming.
@@ -859,7 +886,7 @@ func plan_round(theirs: Array, yours: Array) -> Dictionary:
 	var helps: bool = MOVES[move].has("mend")
 	for f in yours:
 		f.aimed = is_same(f, at) and not helps
-	return {"who": who, "move": move, "at": most_hurt(theirs) if helps else at}
+	return {"who": who, "move": move, "at": who if MOVES[move].has("rouse") else most_hurt(theirs) if helps else at}
 
 
 ## How much one of theirs wants to step up.
@@ -884,6 +911,13 @@ func _likely(pool: Array, weight: Callable) -> Dictionary:
 	return pool[-1]
 
 
+## While you look for a yeti for Dill's farm (village/farm.gd), and have no blueprint of one, they leave theirs more often.
+func sheet_chance(species: String) -> float:
+	var f: Dictionary = Map.data.farm
+	var looking: bool = int(f.ids.went) in heard and not int(f.ids.given) in heard
+	return f.chance if looking and species == f.species and sheets_of(species) == 0 else SHEET_CHANCE
+
+
 ## What beaten wild toys leave behind, added to what you have. levels = theirs. Returns {scrap: {material: n}, sheets: [[species, level]]}.
 ## A blueprint is one level below the toy that left it.
 func take_loot(species: Array, levels: Array) -> Dictionary:
@@ -894,7 +928,7 @@ func take_loot(species: Array, levels: Array) -> Dictionary:
 		for i in kinds.size():
 			if i == 0 or randf() < SECOND_SCRAP:
 				got.scrap[kinds[i]] = got.scrap.get(kinds[i], 0) + 1
-		if not s in beaten or randf() < SHEET_CHANCE:
+		if not s in beaten or randf() < sheet_chance(s):
 			got.sheets.append([s, maxi(1, int(levels[n]) - 1)])
 			add_sheet(s, got.sheets[-1][1])
 		if not s in beaten:
@@ -1017,6 +1051,11 @@ func parts_of(species: String) -> Dictionary:
 
 func take_apart(i: int) -> void:
 	_add_scrap(parts_of(toys[i].species))
+	part_with(i)
+
+
+## A toy leaves you for good.
+func part_with(i: int) -> void:
 	toys.remove_at(i)
 	party.assign(party.filter(func(k): return k != i).map(func(k): return k - 1 if k > i else k))
 	save_game()
@@ -1039,7 +1078,7 @@ func toggle_party(i: int) -> void:
 
 ## A random toy for the path: each kind has this many tickets in the draw, by its rarity.
 const TICKETS := {"Common": 6, "Uncommon": 3, "Rare": 1}
-const SEED_TICKETS := 4               ## a rare toy has this many instead while birdseed lies about
+const SEED_TICKETS := {"Common": 6, "Uncommon": 6, "Rare": 4}      ## the same while birdseed lies about
 ## Who lives on each path: Station Lane East, Station Lane South, Ridge Line Road, the dark forest, the Mountain Pass, and its last stretch, up to the rat soldiers' hideout; the road north from there, the yetis' hollow beside it, and the wood around Lantern Village.
 const PATHS: Array[Array] = [["windup_rat", "train", "bear", "fairy"], ["dove", "goose", "fairy"], ["dove", "goose", "fairy"], ["windup_rat", "cannon", "swan"], ["goose", "goose", "bear", "bear", "golem"], ["goose", "bear", "yeti", "yeti"], ["goose", "goose", "bear", "bear", "golem"], ["bear", "yeti", "yeti", "yeti", "yeti"], ["windup_rat", "dove", "lantern", "yeti", "yeti", "reindeer"]]      # named twice = twice the tickets: one toy in thirteen on the pass is a Block Golem
 
@@ -1047,7 +1086,7 @@ func roll_wild(path := 0) -> String:
 	var draw: Array[String] = []
 	for s: String in PATHS[path]:
 		var kind: String = SPECIES[s].get("rarity", "")
-		for i in SEED_TICKETS if kind == "Rare" and seed_left > 0.0 else TICKETS.get(kind, 0):
+		for i in (SEED_TICKETS if seed_left > 0.0 else TICKETS).get(kind, 0):
 			draw.append(s)
 	return draw.pick_random()
 
@@ -1091,7 +1130,7 @@ func add_toy(species: String, lv: int) -> void:
 func save_game() -> void:
 	var own := toys.map(func(t: Dictionary) -> Dictionary: return {"species": t.species, "level": t.level, "xp": t.xp, "quirk": t.quirk, "marks": t.get("marks", []), "hp": t.hp})
 	var text := JSON.stringify({"level": level, "xp": xp, "toys": own, "party": party, "bag": bag, "weapon": weapon,
-			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "bundle_day": bundle_day, "seed": seed_left, "spray": spray_left, "errand": errand, "pass_rat": pass_rat, "mail": mail, "mail_day": mail_day, "follow": follow, "orders": orders, "soldiers": soldiers, "pals": pals, "haven": haven, "where": where})
+			"scrap": scrap, "sheets": sheets, "beaten": beaten, "orbs_taken": orbs_taken, "gold": gold, "heard": heard, "keepsakes": keepsakes, "worn": worn, "upgrades": upgrades, "parcel": parcel, "consumables": consumables, "chests": chests, "wound_day": wound_day, "bundle_day": bundle_day, "seed": seed_left, "seed_road": seed_road, "spray": spray_left, "errand": errand, "pass_rat": pass_rat, "mail": mail, "mail_day": mail_day, "follow": follow, "orders": orders, "soldiers": soldiers, "pals": pals, "haven": haven, "where": where})
 	if text == _written:
 		return
 	var f := FileAccess.open(save_path(file), FileAccess.WRITE)
@@ -1117,6 +1156,7 @@ func load_game() -> void:
 	wound_day = 0
 	bundle_day = 0
 	seed_left = 0.0
+	seed_road = -1
 	spray_left = 0.0
 	errand = 0
 	pass_rat = 0
@@ -1163,6 +1203,7 @@ func load_game() -> void:
 			wound_day = int(d.get("wound_day", 0))
 			bundle_day = int(d.get("bundle_day", 0))
 			seed_left = clampf(float(d.get("seed", 0.0)), 0.0, 5400.0)
+			seed_road = clampi(int(d.get("seed_road", -1)), -1, PATHS.size() - 1)
 			spray_left = clampf(float(d.get("spray", 0.0)), 0.0, 5400.0)
 			errand = int(d.get("errand", 0))
 			pass_rat = clampi(int(d.get("pass_rat", maxi(0, errand - 1))), 0, 2)      # (older saves: he was not there yet)

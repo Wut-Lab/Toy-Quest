@@ -44,6 +44,8 @@ static func _stage(id: String) -> int:
 			return Game.errand - 1
 		"rats":
 			return -1 if not int(Map.data.howard.id) in Game.heard else maxi(1 if Game.errand else 0, _in_the_hideout())
+		"yam":
+			return preload("res://village/farm.gd").stage()
 		"boat":
 			return _heard_so_far(Map.data.pond.ids, ["asked", "free", "done"])
 	return -1

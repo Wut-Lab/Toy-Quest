@@ -361,8 +361,8 @@ func _scatter(n: String) -> void:
 	if Game.CONSUMABLES[n].has("spray"):
 		show_toast("Achoo! For %d minutes, wild toys walk away from you." % ceili(Game.spray_left / 60.0), 5.0)
 		return
-	get_node("../Battle").refill()
-	show_toast("You scatter the birdseed. For %d minutes, rare toys are more likely on every road!" % ceili(Game.seed_left / 60.0), 5.0)
+	var here: bool = get_node("../Battle").refill()
+	show_toast(("You scatter the birdseed. For %d minutes, Uncommon and Rare toys are more likely on every road" + (", and one more toy comes to this one!" if here else "!")) % ceili(Game.seed_left / 60.0), 5.0)
 
 
 func _pick(n: String) -> void:

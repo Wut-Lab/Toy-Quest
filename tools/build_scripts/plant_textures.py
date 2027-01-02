@@ -135,6 +135,22 @@ def cobble(n=1024, g=9):                                  # periodic Voronoi sto
 def dirt(n=512):                                          # worn earth, ragged soft edge in the alpha
     a = np.clip(noise(n, 12, 12)*.09+noise(n, 2, 2)*.07+noise(n, 45, 45)*.05, -.3, .3); col = np.array([.365, .275, .18])*(1+a)[..., None]; peb = np.clip(noise(n, 3.5, 3.5)-2.1, 0, .6)[..., None]*1.4; col = col*(1-peb)+np.array([.52, .48, .42])*peb
     y, x = np.mgrid[-1:1:n*1j, -1:1:n*1j]; rr = np.hypot(x, y); al = np.clip((.80-rr+.10*noise(n, 40, 40)+.055*noise(n, 7, 7))/.20, 0, 1)*np.clip((.985-np.maximum(abs(x), abs(y)))/.05, 0, 1); save('dirt_patch', np.dstack([col, al])); print('TEX dirt')
+def farm():                                                # the farm by Lantern Village: a bunch of ripe wheat, and one broad crinkled leaf for cabbages and pumpkins
+    random.seed(8); B, T = Buf(), Buf()
+    for i in range(30):
+        x = random.gauss(0, .15); lean = x*.55+random.gauss(0, .05); h = random.uniform(.60, .82)*(1-.35*abs(x)); z = random.random()*.06; c = random.uniform(.80, 1.2); gold = (.50*c, .345*c, .105*c)
+        P = [Vector((x+lean*(j/8)**2, -.01+h*j/8, z)) for j in range(9)]; stem(T, P, .0046, .0032, gold)
+        if i % 2: blade(B, P[random.randint(1, 4)], pi/2+random.choice((-1, 1))*random.uniform(.25, .6), random.uniform(.20, .34), .0065, tuple(v*random.uniform(.85, 1.1) for v in gold), .02, random.uniform(-.5, .5))
+        d = (P[-1]-P[-2]).normalized(); o = Vector((-d.y, d.x, 0)); ear = tuple(v*random.uniform(1.05, 1.35) for v in gold); n = 9
+        for j in range(n):                                 # the ear: fat grains in two rows, each with a long fine beard
+            q = P[-1]+d*.0155*j
+            for s in (-1, 1): a = math.atan2(d.y, d.x); blade(B, q+Vector((0, 0, .02+.002*j)), a+s*.48, .034, .0082*(1-.35*j/n), ear, .1, -s*.3); blade(B, q+d*.02, a+s*.20, .085, .0013, tuple(v*1.1 for v in ear), 0, 0)
+    B.make(MPLAIN); T.make(MPLAIN); shoot('wheat_bunch')
+    random.seed(4); B, T = Buf(), Buf(); leaf(B, Vector((0, .05, .02)), pi/2, .92, .96, (.155, .270, .085), .03, 0, 0, 0); stem(T, [Vector((0, -.01, .2)), Vector((0, .4, .2)), Vector((0, .93, .2))], .017, .003, (.36, .43, .22))
+    for k in range(1, 8):
+        for s in (-1, 1): y = .06+.095*k; l = .40*sin(pi*min(1, .18+.10*k))**.8; stem(T, [Vector((0, y, .2)), Vector((s*l*.55, y+.09, .2)), Vector((s*l, y+.20, .2))], .0065, .0015, (.30, .40, .18))
+    B.make(MLEAF); T.make(MPLAIN); shoot('leaf_broad')
+if 'farm' in sys.argv: farm(); os.remove(D+'\\_tmp.png'); os.remove(D+'\\_leaf.png'); print('ALLDONE', flush=True); os._exit(0)
 if 'ground' in sys.argv:
     ground(); tuft('grass_tuft', 3, 0); tuft('grass_flowers', 6, 5); cobble(); dirt(); os.remove(D+'\\_tmp.png'); os.remove(D+'\\_leaf.png'); print('ALLDONE'); os._exit(0)
 def oak():                                                 # the same twig with lobed leaves, going brown

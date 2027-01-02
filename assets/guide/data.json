@@ -226,7 +226,7 @@
    "spd": 3,
    "luck": 3,
    "charm": 6,
-   "rarity": "Uncommon",
+   "rarity": "Common",
    "cost": {
     "plush": 2,
     "wood": 1
@@ -254,7 +254,7 @@
    "spd": 9,
    "luck": 6,
    "charm": 2,
-   "rarity": "Uncommon",
+   "rarity": "Common",
    "cost": {
     "glass": 3,
     "tin": 1
@@ -421,7 +421,7 @@
    "spd": 2,
    "luck": 3,
    "charm": 4,
-   "rarity": "Rare",
+   "rarity": "Uncommon",
    "cost": {
     "wood": 4,
     "paper": 1
@@ -495,17 +495,45 @@
     "charm": 0.25
    }
   },
+  "rooster": {
+   "name": "Patchwork Rooster",
+   "type": "plush",
+   "role": "Rouses the team",
+   "hp": 30,
+   "atk": 5,
+   "def": 6,
+   "spd": 5,
+   "luck": 4,
+   "charm": 7,
+   "rarity": "Rare",
+   "cost": {
+    "plush": 4,
+    "wood": 1
+   },
+   "chases": false,
+   "xp": 6,
+   "shout": "Doodle-doo!",
+   "special": "crow",
+   "up": {
+    "hp": 5.0,
+    "atk": 1.1,
+    "def": 1.2,
+    "spd": 0.7,
+    "luck": 0.35,
+    "charm": 0.3
+   }
+  },
   "yeti": {
    "name": "Plush Yeti",
    "type": "plush",
    "role": "Gentle giant",
    "hp": 34,
-   "atk": 7,
+   "atk": 6,
    "def": 4,
    "spd": 2,
    "luck": 3,
    "charm": 6,
-   "rarity": "Rare",
+   "rarity": "Uncommon",
    "cost": {
     "plush": 4,
     "paper": 1
@@ -516,7 +544,7 @@
    "special": "big_hug",
    "up": {
     "hp": 5.4,
-    "atk": 1.4,
+    "atk": 1.3,
     "def": 0.8,
     "spd": 0.4,
     "luck": 0.3,
@@ -662,6 +690,13 @@
    "dizzy": 1.0,
    "hug": true,
    "rest": 3
+  },
+  "crow": {
+   "name": "Rallying Crow",
+   "note": "Your side +50%, foes hit half",
+   "rouse": 2,
+   "first": true,
+   "rest": 2
   },
   "mending_bells": {
    "name": "Mending Bells",
@@ -847,7 +882,7 @@
    "price": 12,
    "shop": "market",
    "seed": 600,
-   "note": "rare toys show up more often for 10 minutes",
+   "note": "10 min: rarer toys, and one more on your road",
    "from": "The Market in Minute City, The Night Light in Lantern Village"
   }
  },
@@ -1936,6 +1971,38 @@
    "pin": 1.0
   },
   {
+   "name": "Purl",
+   "color": "thimble",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     3681.7,
+     -1.7
+    ]
+   ],
+   "line": "Welcome to Toy Repair!",
+   "home": "inside",
+   "y": 0.48,
+   "pin": 1.0
+  },
+  {
+   "name": "Dowel",
+   "color": "bodkin",
+   "size": 1.0,
+   "face": 0.0,
+   "route": [
+    [
+     3679.15,
+     -0.55
+    ]
+   ],
+   "line": "I wrapped my mallet in wool so it wouldn't wake anybody. Now it bounces.",
+   "home": "inside",
+   "y": 0.48,
+   "pin": 1.0
+  },
+  {
    "name": "Bertram",
    "color": "bertram",
    "size": 1.0,
@@ -2356,6 +2423,71 @@
     ]
    ],
    "line": "Shhh! You walk like a marching band. Heel, then toe. Heel, then toe. See? Much better.",
+   "home": "lanterns"
+  },
+  {
+   "name": "Dill",
+   "color": "dill",
+   "size": 1.0,
+   "face": 20.0,
+   "route": [
+    [
+     128.2,
+     -0.45
+    ],
+    [
+     129.4,
+     -0.42
+    ],
+    [
+     130.6,
+     -0.45
+    ]
+   ],
+   "line": "Mind the cabbages, they're shy! I'm Dill. This is my farm, and that is Wheat, my best friend.",
+   "home": "lanterns"
+  },
+  {
+   "name": "Wheat",
+   "pet": "yeti",
+   "color": "",
+   "size": 1.45,
+   "face": 10.0,
+   "up": -0.25,
+   "route": [
+    [
+     124.1,
+     -3.6
+    ]
+   ],
+   "roam": [
+    122.9,
+    -4.3,
+    124.5,
+    -2.6
+   ],
+   "hat": "wheat_hat",
+   "on": "YetiHead",
+   "line": "Hrrrm! (A big paw waves at you.)",
+   "home": "lanterns"
+  },
+  {
+   "name": "Yam",
+   "pet": "yeti",
+   "color": "",
+   "size": 1.36,
+   "face": 10.0,
+   "up": -0.25,
+   "route": [
+    [
+     122.9,
+     -4.1
+    ]
+   ],
+   "follows": "Wheat",
+   "hat": "yam_hat",
+   "on": "YetiHead",
+   "line": "Hrrrm!",
    "home": "lanterns"
   }
  ],

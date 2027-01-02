@@ -17,6 +17,8 @@ const LEADER_AT := Vector3(1.4, 0, 0)
 const TOYS_AT: Array[Vector3] = [Vector3(1.0, 0, 0.8), Vector3(1.0, 0, -0.85), Vector3(2.35, 0, 0.6)]  ## mirrored for your side
 const PARTY_ALL := 4                  ## the most fighters on one side: a leader and three toys
 const WILD_TOYS: Array[int] = [6, 5, 6, 6, 7, 5, 5, 6, 8]      ## how many toys roam each path at a time (see Game.PATHS)
+const SEED_GAP := 14.0                ## metres from you at which the one drawn by birdseed turns up
+var _extra := false                   # it has been added to that road since the road was last filled
 const BOX_KEEP := 0.7
 
 ## A fighter is a Dictionary: {mine, leader, species, name, level, stats, hp, node, body, toy, at, top, card}
@@ -75,11 +77,22 @@ func load_path() -> void:
 		_stock(i)
 
 
-## Birdseed: new toys on every road at once, but not on the one you are on, where you would see them change.
-func refill() -> void:
+## Birdseed: new toys on every road at once, but not on the one you are on, where you would see them change. There, one more
+## comes along instead, out of your sight. True if you are on a road.
+func refill() -> bool:
+	var at := current_player().global_position
+	var road := Wild.Map.road_at(at.x, at.z)
+	var more := road >= 0 and not (Game.seed_road == road and _extra)
+	if road >= 0:
+		Game.seed_road = road
 	for i in WILD_TOYS.size():
 		if not _been[4 if i in [5, 6, 7] else i]:
 			_stock(i)
+	if more and _been[4 if road in [5, 6, 7] else road]:
+		_spawn(Game.roll_wild(road), road, SEED_GAP)
+		_extra = true
+	Game.save_game()
+	return road >= 0
 
 
 func _stock(path: int) -> void:
@@ -88,7 +101,10 @@ func _stock(path: int) -> void:
 		if w.path == path:
 			w.remove_from_group(&"wild")
 			w.queue_free()
-	for i in WILD_TOYS[path]:
+	var extra := 1 if Game.seed_left > 0.0 and Game.seed_road == path else 0      # drawn by birdseed
+	if Game.seed_road == path:
+		_extra = extra > 0
+	for i in WILD_TOYS[path] + extra:
 		_spawn(Game.roll_wild(path), path)
 
 
@@ -103,7 +119,7 @@ func level_like_yours() -> int:
 	return maxi(1, Game.level - randi_range(0, 1))
 
 
-func _spawn(species: String, path := 0) -> void:
+func _spawn(species: String, path := 0, far := 6.0) -> void:
 	var span: Array = Wild.Map.data.levels[path]      # every path has its own levels, see LEVELS in layout.py
 	var w := _wild(species, randi_range(int(span[0]), int(span[1])))
 	w.path = path
@@ -112,7 +128,7 @@ func _spawn(species: String, path := 0) -> void:
 		p = Wild.Map.path_spot(BOX_KEEP, path)
 		var ok := true
 		for n in get_tree().get_nodes_in_group(&"nutcrackers") + get_tree().get_nodes_in_group(&"wild") + get_tree().get_nodes_in_group(&"minis"):
-			var gap := 6.0 if n == current_player() else 2.5
+			var gap := far if n == current_player() else 2.5
 			ok = ok and Vector2(n.global_position.x - p.x, n.global_position.z - p.z).length() > gap
 		if ok:
 			break
@@ -309,6 +325,8 @@ func _forecast() -> String:
 		return "%s is about to put itself back together." % who
 	if m.has("guard"):
 		return "%s is about to brace itself." % who
+	if m.has("rouse"):
+		return "%s is about to use %s to rouse its side and rattle yours!" % [who, m.name]
 	if m.has("mend"):
 		return "%s is about to use %s on %s." % [who, m.name, "itself" if is_same(plan.at, plan.who) else plan.at.name]
 	return "%s is about to use %s on %s!" % [who, m.name, "all of you" if m.has("all") else " and ".join(([me] + my_toys).filter(func(f): return f in _aimed_at()).map(func(f): return "you" if f == me else "your " + f.name))]
@@ -329,7 +347,7 @@ func _show_signs(list: Array = []) -> void:
 func _show_plan() -> void:
 	var m: Dictionary = Game.MOVES[plan.move]
 	var list := [[plan.who, ("★ " if m.has("rest") else "") + m.name + "\n▼", Color(1.0, 0.85, 0.4)]]
-	if m.has("power") and not m.has("all"):      # a move for everybody shows on the cards
+	if not _aimed_at().is_empty() and not m.has("all"):      # a move for everybody shows on the cards
 		for f in _aimed_at():
 			list.append([f, "Target", Color(1.0, 0.55, 0.45)])
 	_show_signs(list)
@@ -511,6 +529,8 @@ func _use(who: Dictionary, at: Dictionary, id: String) -> void:
 		await _strike(who, at, id)
 	elif Game.MOVES[id].has("mend"):
 		await _nurse(who, at if at.hp > 0.0 else who, id)
+	elif Game.MOVES[id].has("rouse"):
+		await _rouse(who, id)
 	else:
 		await _brace(who)
 
@@ -525,7 +545,7 @@ func _perform(who: Dictionary, id: String) -> void:
 		await _pause(0.22)
 		return
 	var m: Dictionary = Game.MOVES[id]
-	who.body.play("Collapse" if m.has("falls") else "Attack")
+	who.body.play("Collapse" if m.has("falls") else "Crow" if m.has("rouse") else "Attack")
 	if m.has("falls"):
 		get_tree().create_timer(0.36).timeout.connect(Sound.play.bind("flee"))
 	if Game.SPECIES[who.species].has("shout"):
@@ -561,7 +581,7 @@ func _mend(n: String, f: Dictionary) -> void:
 	_set_hp(f, Game.use_up(n, f.hp, f.stats.hp))
 	message.text = "You use a %s on %s." % [n, "yourself" if f == me else "your " + f.name]
 	if before <= 0.0:                         # wound up again: nothing is left of what was wrong with it
-		f.merge({"charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "burn": 0}, true)
+		f.merge({"charged": false, "guard": false, "dizzy": 0.0, "down": 0, "late": 0, "open": 0, "burn": 0, "rouse": 0, "rattle": 0}, true)
 		f.body.play("Rebuild" if f.erase("heap") else "Idle")
 		_fill(f, false)
 		message.text = "Your %s is wound up and back on its feet!" % f.name
@@ -654,6 +674,25 @@ func _nurse(who: Dictionary, friend: Dictionary, id: String) -> void:
 	_fill(who, false)
 	await _pause(0.8)
 	_face(who, PI / 2 if who.mine else -PI / 2)
+
+
+## A crow that makes its whole side hit harder for a while, and the other side less hard.
+func _rouse(who: Dictionary, id: String) -> void:
+	Sound.play("crow")
+	await _perform(who, id)
+	await _pause(0.5)
+	var side := _standing([me] + my_toys if who.mine else foes)
+	var others := _standing(foes if who.mine else [me] + my_toys)
+	Game.rouse(side, others, id)
+	who.dealt = true                          # counts for the XP
+	who.charged = false
+	for f in side:
+		_pop("Fired up!", f.at + Vector3(0, f.top, 0), Color(1.0, 0.8, 0.35))
+		_fill(f, false)
+	for f in others:
+		_pop("Rattled!", f.at + Vector3(0, f.top, 0), Color(0.72, 0.8, 1.0))
+		_fill(f, false)
+	await _pause(0.9)
 
 
 ## Little embers rise from someone for as long as they smolder. Like the snow, they are gone with the battle.
@@ -1110,6 +1149,10 @@ func _fill(f: Dictionary, instant: bool) -> void:
 		tags.append("Blizzard, may miss")
 	if f.late > 0 or f.open > 0:
 		tags.append("Slowed")
+	if f.rouse > 0:
+		tags.append("Fired up, +50%")
+	if f.rattle > 0:
+		tags.append("Rattled, -50%")
 	if f.burn > 0:
 		tags.append("Smoldering")
 	if f.has("heap"):

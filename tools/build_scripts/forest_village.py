@@ -1,5 +1,5 @@
 # Pieces for the forest village beyond the mountain: three small cottages in its colours, green and purple (boards under a steep mossy roof, whole logs, an old tree stump), two trees (birch and poplar), and a plain brown rail fence.
-# blender -b --factory-startup --python forest_village.py -- kit          -> assets\models\forest_village_kit.glb (house_forest, house_log, house_stump, house_nightshop, tree_birch, tree_poplar, fence_rail, fence_rail_post) and the pictures forest_village_*.png
+# blender -b --factory-startup --python forest_village.py -- kit          -> assets\models\forest_village_kit.glb (house_forest, house_log, house_stump, house_nightshop, house_mendshop, tree_birch, tree_poplar, fence_rail, fence_rail_post) and the pictures forest_village_*.png
 # Built at toy size with the helpers of world.py (fronts face -Y), then enlarged like everything there; the trees' textures come from plant_textures.py (birch, poplar).
 import sys, os
 if 'kit' not in sys.argv: sys.argv.append('kit')
@@ -177,6 +177,45 @@ def night_shop():                                          # The Night Light: bo
     for x, y, h in ((.64, -.42, .055), (.67, -.46, .038)): g += toadstool(x, y, 0, h, .08)
     part('NightBody', g, root); part('NightIvy', [ivy([(-W-.03, .10, .02), (-W-.03, .18, .26), (-W-.03, .26, .50)], .090, 34, .085, (-1, 0, 0))], root); return root
 
+def mend_shop():                                           # the village's toy repair shop: whitewashed boards and dark timbers under a mossy roof, the shop's sign big in the gable and again on a bracket, and the red glass door all repair shops have. The house has been mended, too: a bandaged chimney, a board across a crack, a crutch under the porch
+    space = dict(globals()); exec(open(r'C:\BlenderAndAI\tools\build_scripts\repair_kit.py', encoding='utf8').read(), space); symbol_on, glass_leaf = space['symbol_on'], space['glass_leaf']
+    W, D, Z0, H, A = .56, .43, .10, .48, radians(46); ridge = Z0+H+W*math.tan(A); root = empty('house_mendshop'); random.seed(61); q = random.Random(23); coarse(False); DF = -D-.018
+    LIME, LIME2, INKY, PLAST, PLAST2 = wood('LimeBoard', (.80, .77, .68), .30, .6, .1), wood('LimeBoardDark', (.70, .66, .56), .30, .6, .1), mat('LampBlack', (.02, .022, .028), 0, .4), mat('Plaster', (.86, .62, .42), 0, .8), mat('PlasterPad', (.92, .84, .70), 0, .9)
+    g = stones((0, 0, Z0/2), (2*W+.09, 2*D+.09, Z0), (10, 8, 2), 5)+[box((0, 0, Z0+H/2), (2*W-.02, 2*D-.02, H), LIME2, .004)]; n = 11
+    for k in range(n):
+        u = (k-(n-1)/2)*2*W/n; top = ridge-abs(u)*math.tan(A)-W/n*math.tan(A)-.006; g += [box((u, e*(D-.004), (Z0+top)/2), (2*W/n-.004, .028, top-Z0), LIME if (k+(e > 0)) % 3 else LIME2, .006, 'Z') for e in (1, -1)]
+    for k in range(9): g += [box((e*(W-.004), (k-4)*2*D/9, Z0+H/2), (.028, 2*D/9-.004, H), LIME if (k+(e > 0)) % 3 else LIME2, .006, 'Z') for e in (1, -1)]
+    g.append(prism([(-W+.005, Z0+H), (W-.005, Z0+H), (0, ridge-.005)], -D+.006, D-.006, LIME2, 0))
+    for x in (1, -1): g += [rod((x*W, y*D, Z0+(H+.02)/2), .036, H+.02, UMBER, seg=18) for y in (1, -1)]+[rod((x*W, 0, Z0+H-.005), .030, 2*D+.20, UMBER, 'Y', .005, 16)]
+    for e in (1, -1): g.append(rod((0, e*(D+.006), Z0+H-.005), .026, 2*W, UMBER, 'X', .005, 16))
+    g += mossy_roof(q, W, D+.14, ridge, A, .15)
+    open_ = lambda o: (lambda b: (b.from_mesh(o.data), bmesh.ops.delete(b, geom=[f for f in b.faces if len(f.verts) > 4], context='FACES'), b.to_mesh(o.data), b.free()))(bmesh.new()) and o
+    def board(r): return [disc(r, -.016, .016, TOWNG, .005, 60), disc(r*.885, -.021, .021, CREAM, .002, 60), open_(ring(r*.885, .0045, -.021, GOLD, 60))]+symbol_on(r*.83, -.021, {'ink': INKY, 'white': CREAM, 'red': RED}, .003)
+    SZ = ridge-.318; g += put(board(.175), T3((0, DF-.016, SZ)))      # the sign in the gable
+    HX, HY, HZ = -.335, DF-.195, .600                       # and the one on the bracket, to be seen from the great lantern: the same on both sides
+    for a in (pi/2, -pi/2): g += put(board(.110), T3((HX, HY, HZ)) @ RZ(a))
+    g += [tube([(HX, DF, HZ+.150), (HX, DF-.16, HZ+.158), (HX, DF-.315, HZ+.150)], lambda t: .009, UMBER2, 8), tube([(HX, DF, HZ+.055), (HX, DF-.045, HZ+.120), (HX, DF-.11, HZ+.155)], lambda t: .007, UMBER2, 8)]+[rod((HX, HY+s*.055, HZ+.125), .0035, .055, GOLD, seg=6) for s in (1, -1)]
+    DW, DH = .27, .45; g += [box((s*(DW/2+.020), DF-.012, Z0+DH/2), (.040, .070, DH+.01), UMBER, .006, 'Z') for s in (1, -1)]+[box((0, DF-.014, Z0+DH+.020), (DW+.10, .078, .040), UMBER, .007, 'X'), box((0, DF-.016, Z0+DH/2), (DW, .033, DH), HOLE, 0)]
+    part('MendDoor', glass_leaf(DW, DH, Z0, DF, RED, GLOW), root, (-DW/2, DF-.045, Z0)); g += [box((0, -.57, .020), (.46, .27, .040), STONE[1], .012), box((0, DF-.10, .055), (.36, .16, .070), STONE[0], .012)]
+    # the porch: shingles on a slant, one straight post and one crutch
+    hood = T3((0, DF-.004, .665)) @ R3(.34, 4, 'X'); g += [xform(box((0, -.12, 0), (.50, .25, .018), UMBER, .005, 'X'), hood)]+[xform(box(((c-2.5)*.083, -.125, .015), (.079, .27, .014), (MOSS, WALNUT, MOSS2, WALNUT, MOSS, MOSS2)[c], .004, 'Y'), hood) for c in range(6)]
+    PY_, PT = DF-.215, .585; g += [rod((-.215, PY_, (.02+PT)/2), .017, PT-.02, UMBER, seg=14)]
+    CX = .215; g += [rod((CX, PY_, .17), .012, .30, OAK, seg=12), rod((CX, PY_, .028), .017, .035, INKY, seg=12)]+[tube([(CX+s*.004, PY_, .28), (CX+s*.030, PY_, .36), (CX+s*.034, PY_, PT-.03)], lambda t: .009, OAK, 8) for s in (1, -1)]+[rod((CX, PY_, .43), .010, .066, OAK, 'X', .002, 10), rod((CX, PY_, PT-.016), .021, .10, RED, 'X', .010, 14)]
+    g += house_lamp(.0, DF-.20, .600)
+    for s in (1, -1): g += put(window(.20, .21, (TOWNP, TOWNG)[s > 0]), T3((s*.375, DF, .345)) @ Matrix.Diagonal((.86, 1, 1, 1)))
+    for s in (1, -1): g += put(window(.19, .19, TOWNG), T3((s*(W+.014), .02, .34)) @ RZ(s*pi/2))
+    g += put(window(.19, .19, TOWNP), T3((-.16, -DF, .34)) @ RZ(pi))
+    for a in (.16, -.10): g.append(xform(box((0, 0, 0), (.30, .018, .050), PLANK, .005, 'X'), T3((.30, -DF+.012, .42+a*.4)) @ R3(a, 4, 'Y')))      # boards nailed over a crack at the back
+    g += [rod((.30+x, -DF+.023, .42+z), .006, .006, GOLD, 'Y', .001, 8) for x, z in ((-.12, .083), (.12, .045), (-.12, -.052), (.12, -.028))]
+    # the chimney has hurt itself: a bandage wound round it, and a plaster on each side that shows
+    X, Y, CT = .30, .14, ridge+.18; g += stones((X, Y, CT-.26), (.19, .19, .52), (2, 2, 7), 9)+[box((X, Y, CT+.012), (.225, .225, .030), STONE[0], .008), rod((X, Y, CT+.026), .055, .012, HOLE, seg=16)]
+    g += [xform(box((0, 0, 0), (.232, .232, .030), PLAST2 if k % 2 else CREAM, .008), T3((X, Y, CT-.105+.024*k)) @ R3(.07*(-1)**k, 4, 'Y') @ R3(.05*(-1)**k, 4, 'X')) for k in range(3)]
+    g += [xform(box((0, 0, 0), (.15, .010, .046), PLAST, .004), T3((X, Y-.123, CT-.185)) @ R3(s*.75, 4, 'Y')) for s in (1, -1)]+[box((X, Y-.129, CT-.185), (.046, .006, .046), PLAST2, .002)]
+    # what waits to be mended: a toy block with a plaster and a spare wheel leaning against the wall
+    g += [box((.47, -.55, .055), (.11, .11, .11), TOWNP, .010), xform(box((0, 0, 0), (.085, .006, .028), PLAST, .003), T3((.47, -.607, .060)) @ R3(.5, 4, 'Y'))]+put([disc(.075, -.012, .012, RED, .005, 30), disc(.050, -.015, .015, CREAM, .003, 30), disc(.014, -.021, .021, GOLD, .003, 16)], T3((.335, -.515, .075)) @ R3(-.28, 4, 'X'))
+    for x, y, h in ((-.63, -.42, .060), (-.66, -.37, .042)): g += toadstool(x, y, 0, h, .08)
+    part('MendBody', g, root); part('MendIvy', [ivy([(W+.022, D-.03, .02), (W+.022, D-.09, .26), (W+.022, D-.18, .46)], .085, 32, .085, (1, 0, 0))], root); return root
+
 def birch():                                               # slim white trunks that lean a little apart, airy light leaves, and twigs that hang
     root = empty('tree_birch'); random.seed(27); g, L = [], []; down = Vector((0, 0, -1))
     for (x, y), lean, H, r in (((0, 0), (.10, .05), 5.3, .105), ((.20, .10), (.62, .30), 4.3, .078)):
@@ -210,7 +249,7 @@ def fence_rail():                                          # 2 m section from x=
     part('RailMesh', g, root); return root
 def fence_rail_post(): root = empty('fence_rail_post'); part('RailPostMesh', rail_post(0), root); return root
 
-ROOTS = {'house_forest': cottage_forest(), 'house_log': cottage_log(), 'house_log2': cottage_log('Log2', TOWNG, TOWNP, 1), 'house_forest2': cottage_forest('Forest2', TOWNG, TOWNP, -1), 'house_stump': cottage_stump(), 'house_nightshop': night_shop(), 'tree_birch': birch(), 'tree_poplar': poplar(), 'fence_rail': fence_rail(), 'fence_rail_post': fence_rail_post()}
+ROOTS = {'house_forest': cottage_forest(), 'house_log': cottage_log(), 'house_log2': cottage_log('Log2', TOWNG, TOWNP, 1), 'house_forest2': cottage_forest('Forest2', TOWNG, TOWNP, -1), 'house_stump': cottage_stump(), 'house_nightshop': night_shop(), 'house_mendshop': mend_shop(), 'tree_birch': birch(), 'tree_poplar': poplar(), 'fence_rail': fence_rail(), 'fence_rail_post': fence_rail_post()}
 for n, r in ROOTS.items():
     k_ = K if n.startswith('fence') else K*UP
     for o in r.children_recursive:
@@ -228,7 +267,7 @@ f_ = OUT+r'\assets\models\forest_village_kit.glb'; bpy.ops.export_scene.gltf(fil
 def copy(n, x, y, a=0, s=1):
     for o in ROOTS[n].children_recursive: c = bpy.data.objects.new(o.name, o.data); c.matrix_world = T3((x, y, 0)) @ RZ(a) @ Matrix.Scale(s, 4) @ T3(o.location); S.collection.objects.link(c)
 ROOTS['tree_birch'].location = (5.6, -1.2, 0); copy('tree_birch', -5.3, 1.8, 2.1, 1.08); copy('tree_birch', 3.6, 5.5, 4, 1.15); copy('tree_birch', -2.0, 6.5, 1, 1.2); copy('tree_birch', 9.5, 3.5, 3, 1.1); copy('tree_birch', -9.5, 5, 5, 1)
-ROOTS['fence_rail'].location = (-7.5, -5.0, 0); ROOTS['fence_rail_post'].location = (-1.5, -5.0, 0); ROOTS['house_log'].location = (30, 0, 0); ROOTS['house_stump'].location = (40, 0, 0); ROOTS['house_nightshop'].location = (50, -30, 0); ROOTS['house_log2'].location = (30, -40, 0); ROOTS['house_forest2'].location = (40, -40, 0)
+ROOTS['fence_rail'].location = (-7.5, -5.0, 0); ROOTS['fence_rail_post'].location = (-1.5, -5.0, 0); ROOTS['house_log'].location = (30, 0, 0); ROOTS['house_stump'].location = (40, 0, 0); ROOTS['house_nightshop'].location = (50, -30, 0); ROOTS['house_mendshop'].location = (50, -60, 0); ROOTS['house_log2'].location = (30, -40, 0); ROOTS['house_forest2'].location = (40, -40, 0)
 # a row of the taiga's four trees, and a stretch of that forest; fir and dead tree come from the kits the games use already
 ROOTS['tree_poplar'].location = (62.4, 0, 0); copy('tree_birch', 57.4, 0)
 def borrow(f, n):
@@ -265,6 +304,7 @@ S.cycles.device = 'GPU'
 SHOTS = (('all', (-5, -19, 4.6), (.3, 0, 2.7), 40), ('cottage', (4.6, -10.5, 3.4), (0, -.5, 2.4), 36), ('birch', (10.5, -11, 2.6), (5.9, -1.0, 3.3), 36), ('fence', (-4.0, -9.6, 1.7), (-3.9, -5, .5), 38), ('trees', (59.9, -21, 3.2), (59.9, 0, 4.1), 40), ('poplar', (57.5, -11, 2.2), (62.3, 0, 4.4), 34), ('taiga', (-100.2, -12, 2.6), (-99.6, 6, 3.4), 30))
 if 'trees' in sys.argv: SHOTS = SHOTS[4:]
 if 'nightshop' in sys.argv: SHOTS = (('shop', (54.4, -41.5, 3.2), (50, -30.5, 2.7), 34), ('shop_front', (50, -42, 2.2), (50, -30, 3.0), 34), ('shop_side', (43.5, -37.5, 5.4), (50, -30, 2.9), 34))
+if 'mendshop' in sys.argv: SHOTS = (('mend', (54.6, -72.5, 3.0), (50, -60.5, 2.8), 34), ('mend_front', (50, -73, 2.2), (50, -60, 3.0), 34), ('mend_side', (42.5, -68.5, 3.0), (50, -60.8, 2.8), 34), ('mend_back', (56.5, -50, 4.4), (50, -60, 2.9), 34))
 if 'homes2' in sys.argv: SHOTS = (('second', (35, -55, 4.2), (35, -40, 2.4), 32),)
 elif 'homes' in sys.argv: SHOTS = (('log', (34.6, -10.5, 3.4), (30, -.5, 2.4), 36), ('log_side', (24, -8.5, 4.4), (30, 0, 2.6), 34), ('stump', (44.0, -10.5, 3.2), (40, -.2, 3.0), 34), ('stump_side', (33.8, -7.5, 4.6), (40, 0, 3.0), 34), ('cottage', (4.6, -10.5, 3.4), (0, -.5, 2.4), 36))
 for n, loc, tgt, lens in SHOTS:

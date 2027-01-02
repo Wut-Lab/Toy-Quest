@@ -6,6 +6,7 @@ const questStage = {                                     // which of its steps i
   rounds: () => G_.mail ? 0 : -1,                         // a new one every day, so it is never done for good
   clock: () => G_.errand - 1,
   rats: () => !G_.heard.includes(VIL.howard.id) ? -1 : Math.max(G_.errand ? 1 : 0, hutDid('lesson') ? 7 : hutBuilt() ? 6 : hutDid('parts') ? 5 : hutDid('boss') ? 4 : !hutDid('door') ? 0 : hutDid('clocks') && hutDid('rocks') ? 3 : 2),
+  yam: () => favStage(),
   boat: () => ['asked', 'free', 'done'].findLastIndex(pondHeard),
 };
 function allQuests(){                                     // {id, name, from, step (what to do now), done (what came of it)}; one of the two is ''

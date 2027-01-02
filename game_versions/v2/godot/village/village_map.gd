@@ -153,6 +153,18 @@ static func off_way(x: float, z: float, path: int) -> float:
 	return best
 
 
+## Which of them you are on, -1 = none.
+static func road_at(x: float, z: float) -> int:
+	var best := -1
+	var near := 6.0
+	for i in 9:
+		var d := off_way(x, z, i)
+		if d < near:
+			near = d
+			best = i
+	return best
+
+
 ## Is this on the part of Ridge Line Road where wild toys live?
 static func on_ridge_road(p: Vector3) -> bool:
 	var w: Array = data.lanes.woods

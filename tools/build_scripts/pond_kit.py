@@ -1,12 +1,12 @@
 # The pond north of Pine Block Village: its water, a small dock, a rowing boat, a toy sailing boat, stepping stones, reeds and water lilies, the sign in the hidden harbour and its treasure chest.
 # The plants look real, made things look like toys. Everything is built in metres, fronts face -Y. The shore's shape: pond_shape.py.
 # blender -b --factory-startup --python pond_kit.py          -> assets\models\pond_kit.glb and the picture pond_kit.png. Then town_kit.py, which puts the pieces into home_kit.glb
-import sys, os
+import sys, os, textwrap
 BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'
 if 'kit' not in sys.argv: sys.argv.append('kit')
 exec(open(BS+'station.py', encoding='utf8').read().split('\n# ------------------------------------------------ the train.')[0])
 exec(open(BS+'pond_shape.py', encoding='utf8').read())
-_p = open(BS+'mountain_pass.py', encoding='utf8').read(); exec(_p[_p.index('LOG, LOGD, ENDS = '):_p.index('def snowy(')]); exec(_p[_p.index('def chest():'):_p.index('def stage():')].replace('Ledge', 'Cove'))
+_p = open(BS+'mountain_pass.py', encoding='utf8').read(); exec(_p[_p.index('LOG, LOGD, ENDS = '):_p.index('def snowy(')]); exec(_p[_p.index('def chest('):_p.index('def stage():')].replace('Ledge', 'Cove'))
 REED, REED2, TAIL, PAD, PAD2, PETAL, HEART = mat('ReedLeaf', (.10, .22, .045), 0, .62), mat('ReedPale', (.26, .33, .09), 0, .66), mat('ReedTail', (.13, .055, .022), 0, .9), mat('LilyPad', (.045, .20, .05), 0, .42), mat('LilyPadOld', (.13, .25, .06), 0, .45), mat('LilyPetal', (.92, .74, .78), 0, .5), mat('LilyHeart', (.90, .58, .07), 0, .6)
 WET, MOSS, SAIL = mat('PondStone', (.115, .118, .112), 0, .5), mat('PondMoss', (.09, .16, .035), 0, .9), mat('SailCloth', (.88, .82, .68), 0, .8)
 def ripples(n=512):                                        # one tile of small waves from all sides, as a normal map; it repeats without a seam
@@ -78,11 +78,23 @@ def garden_chest():                                        # the one in the gard
     own['CoveLoot2'].name = 'CoveLoot0'; own['CoveLoot2'].location.x = 0
     for o in (root, *root.children_recursive): o.name = o.name.replace('Cove', 'Garden')
     return root
+def mend_chest():                                          # behind the repair shop in Lantern Village: a Pepper Spray, the same bottle as on Barley's counter (city_rooms.py)
+    import ast
+    root = chest(); own = {o.name: o for o in root.children_recursive}; c_ = open(BS+'city_rooms.py', encoding='utf8').read(); space = dict(globals())
+    for k in ('CoveLoot0', 'CoveLoot1', 'CoveLoot2'):
+        for o in (*own[k].children_recursive, own[k]): bpy.data.objects.remove(o)
+    for q in ast.walk(ast.parse(c_)):
+        if isinstance(q, ast.FunctionDef) and q.name == 'sprayer' or isinstance(q, ast.Assign) and isinstance(q.targets[0], ast.Tuple) and getattr(q.targets[0].elts[0], 'id', '') == 'APPLE': exec(textwrap.dedent(ast.get_source_segment(c_, q, padded=True)), space)
+    q = space['sprayer'](); [o.data.transform(o.matrix_basis) for o in q]
+    for o in q: o.matrix_basis = Matrix()
+    o = join('MendLoot0', q); o.data.transform(Matrix.Scale(1.7, 4) @ T3((-.04, 0, -.095))); o.parent = root; o.matrix_local = T3((0, 0, .42))
+    for o in (root, *root.children_recursive): o.name = o.name.replace('Cove', 'Mend')
+    return root
 def cove_chest():                                          # only a Spare Spring and gold in this one: the Patch Kit goes, and the gold moves up to its number
     root = chest(); own = {o.name: o for o in root.children_recursive}; q = own['CoveLoot1']
     for o in (*q.children_recursive, q): bpy.data.objects.remove(o)
     own['CoveLoot2'].name = 'CoveLoot1'; return root
-GC = garden_chest(); ROOTS = [water(), dock(), rowboat(), sailer(), stone(), reeds(), lily(), harbour_sign(), cove_chest(), GC]
+GC = garden_chest(); MC = mend_chest(); ROOTS = [water(), dock(), rowboat(), sailer(), stone(), reeds(), lily(), harbour_sign(), cove_chest(), GC, MC]
 bpy.context.view_layer.update(); ALL = [o for r in ROOTS for o in (r, *r.children_recursive)]
 for o in [o for o in S.objects if o not in ALL]: bpy.data.objects.remove(o)
 for i in {n.image for q in ALL if q.data for m in q.data.materials if m for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image}:
@@ -92,7 +104,7 @@ for o in S.objects: o.select_set(True)
 f_ = OUT+r'\assets\models\pond_kit.glb'; bpy.ops.export_scene.gltf(filepath=f_, use_selection=True, export_format='GLB', export_animations=False, export_image_format='AUTO'); print('GLB', os.path.getsize(f_)//1024, 'KB')
 # ---- a picture of the pieces
 ROOTS[0].location = (0, -41, -.03)
-for r, at in zip(ROOTS[1:], ((-2.6, 1.2), (-2.4, -1.6), (-.4, -1.9), (.7, -1.8), (1.9, .6), (1.7, -1.6), (3.4, 1.0), (4.6, 0), (5.9, 0))): r.location = (*at, .02)
+for r, at in zip(ROOTS[1:], ((-2.6, 1.2), (-2.4, -1.6), (-.4, -1.9), (.7, -1.8), (1.9, .6), (1.7, -1.6), (3.4, 1.0), (4.6, 0), (5.9, 0), (5.2, -1.3))): r.location = (*at, .02)
 S.world = bpy.data.worlds.new('W'); S.world.use_nodes = True; b_ = S.world.node_tree.nodes['Background'].inputs; b_[0].default_value = (.74, .62, .62, 1); b_[1].default_value = .8
 def aim(o, loc, tgt): o.location = loc; o.rotation_euler = (Vector(tgt)-Vector(loc)).to_track_quat('-Z', 'Y').to_euler(); S.collection.objects.link(o); return o
 l = bpy.data.lights.new('Sun', 'SUN'); l.energy = 3; l.angle = .06; aim(bpy.data.objects.new('Sun', l), (-9, -9, 9), (0, 0, 0))

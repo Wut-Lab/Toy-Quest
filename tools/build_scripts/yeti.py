@@ -1,4 +1,4 @@
-# The Plush Yeti, a rare find close to the rat soldiers' hideout; see "Design - Plush Yeti.md".
+# The Plush Yeti, found close to the rat soldiers' hideout; see "Design - Plush Yeti.md".
 # blender -b --factory-startup --python yeti.py              -> pictures of it in the folder NC_OUT. It has the parts a toy needs (body, head, two arms, two legs), turning about its joints.
 # blender -b --factory-startup --python yeti.py -- game      -> the same with fewer, bigger tufts for the games, four test pictures (NC_OUT); add "final" to also write assets\models\plush_yeti.glb
 # Cloth, fluff and stitches come from bear.py.

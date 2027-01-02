@@ -23,6 +23,8 @@ var _legs: Array[Node3D] = []         # left, right: they stride when it walks
 var _hugs: Array = []                 # left, right: [arm, its pose in a hug, its pose over the eyes]
 var _embrace := 0.0                   # how far the arms are closed, and how far they hide its eyes
 var _shy := 0.0
+var _crows: Array[Node3D] = []        # neck, lower beak: the head goes back and the beak opens when it crows
+var _crow := 0.0
 var _blade: Node3D                    # the arm with the weapon, held upright until it strikes
 const SmoothLoop := preload("res://smooth_loop.gd")
 var _jam := INF                       # seconds until its works get stuck for a moment; below zero = stuck
@@ -59,6 +61,8 @@ func setup(s: String) -> void:
 		var side := 1.0 if a.ends_with("L") else -1.0
 		var hangs := Vector3(side * 0.43, -0.9, 0.29).normalized()
 		_hugs.append([m.find_child(a, true, false), Quaternion(hangs, Vector3(side * -0.3, 0.1, 1.0).normalized()), Quaternion(hangs, Vector3(side * -0.38, 0.6, 0.75).normalized())])
+	for c in info.get("crows", []):
+		_crows.append(m.find_child(c, true, false))
 	if info.has("blade"):
 		_blade = m.find_child(info.blade, true, false)
 	if info.has("glow"):
@@ -107,6 +111,13 @@ func play(what: String) -> void:
 		_tween.kill()
 	_tween = create_tween().set_trans(Tween.TRANS_SINE)
 	match what:
+		"Crow":                           # stretches up, throws its head back, and lets go, beating its wings
+			_roll = 1.35
+			_beat = 0.0
+			_tween.tween_property(self, "_crow", 1.0, 0.25)
+			_tween.parallel().tween_property(pivot, "rotation:x", -0.2, 0.25)
+			_tween.tween_property(self, "_crow", 0.0, 0.3).set_delay(0.85)
+			_tween.parallel().tween_property(pivot, "rotation:x", 0.0, 0.3).set_delay(0.85)
 		"Attack" when _blade:             # levels it, winds up, and sweeps right round
 			_jam = maxf(_jam, 2.0)
 			_tween.tween_property(_blade, "rotation:x", PI / 2, 0.22)
@@ -151,7 +162,7 @@ func play(what: String) -> void:
 			_tween.parallel().tween_property(pivot, "position", Vector3.ZERO, 0.15)
 			if _blade:
 				_tween.parallel().tween_property(_blade, "rotation:x", 0.0, 0.15)
-	if what in ["Attack", "Hit"]:
+	if what in ["Attack", "Hit", "Crow"]:
 		move = "Idle"
 
 
@@ -187,6 +198,9 @@ func _process(delta: float) -> void:
 		_beat += delta * TAU * (5.0 if _roll > 0.0 else _pace * (1.6 if move == "Walk" else 0.7))
 		for a in _arms:
 			a[0].quaternion = Quaternion.IDENTITY.slerp(a[1], pow(0.5 - 0.5 * cos(_beat), a[2]) * lerpf(a[3], 1.0, _wild))
+	if _crows:
+		_crows[0].quaternion = _crows[0].quaternion.slerp(Quaternion(Vector3.RIGHT, -0.5), _crow)
+		_crows[1].rotation.x = 0.55 * _crow
 	if _glow:                             # it flickers a little, and flares up when it attacks
 		_glow.light_energy = Game.SPECIES[species].glow[1] * (1.0 + 0.12 * sin(_t * 2.3) * sin(_t * 1.1) + 1.4 * _wild)
 	if _hover > 0.0:

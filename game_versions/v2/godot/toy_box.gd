@@ -9,6 +9,8 @@ var list: VBoxContainer
 var pick := 0                          # the toy shown on the left
 var _sure := -1                        # the milestone bonus that was clicked once
 var _later := false                    # the milestone can wait: show the usual buttons
+var giving := {}                       # somebody would like one of your toys: {species, title, list, note, offer, sure (the question after that, with sure_yes and sure_no), then (what happens with the one you pick)}
+var _give := -1                        # the toy that was offered once
 var _apart := -1                       # the toy whose "Take apart" was clicked once
 
 
@@ -29,7 +31,23 @@ func _ready() -> void:
 	Game.changed.connect(_refresh)
 
 
+## Show only the toys that somebody would like to have, and offer one of them. Those in your party are not for giving away.
+func offer(what: Dictionary) -> void:
+	if panel.visible:
+		toggle()
+	toggle()
+	giving = what
+	pick = _offered()[0]
+	_refresh()
+
+
+func _offered() -> Array:
+	return range(Game.toys.size()).filter(func(i: int) -> bool: return Game.toys[i].species == giving.species and not i in Game.party)
+
+
 func toggle() -> void:
+	giving = {}
+	_give = -1
 	panel.visible = not panel.visible
 	if panel.visible:
 		get_node("../Menu").close()
@@ -51,7 +69,7 @@ func _refresh() -> void:
 		list.remove_child(c)
 		c.queue_free()
 	var head := HBoxContainer.new()
-	var title := Kit.label("Toy Box", 26)
+	var title := Kit.label(giving.title if giving else "Toy Box", 26)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var close := Kit.block("Close", 16, Kit.RED)
@@ -71,6 +89,9 @@ func _refresh() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 8)
 	cols.add_child(right)
+	if giving:
+		_choices(right)
+		return
 	right.add_child(Kit.label("Your party   %d / %d" % [Game.party.size(), Game.PARTY_MAX], 18))
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
@@ -97,6 +118,25 @@ func _refresh() -> void:
 	panel.reset_size()
 
 
+func _choices(right: VBoxContainer) -> void:
+	right.add_child(Kit.label("%s   %d" % [giving.list, _offered().size()], 18))
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(456, 300)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(grid)
+	right.add_child(scroll)
+	for i: int in _offered():
+		grid.add_child(_tile(i))
+	var note := Kit.label(giving.note, 15)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	right.add_child(note)
+	panel.reset_size()
+
+
 const TILE := Vector2(108, 110)
 
 ## A toy to click: its picture, name and level, with edges in the colour of its material.
@@ -106,7 +146,7 @@ func _tile(i: int) -> Button:
 	if i == pick:
 		Kit.paint(b, Kit.RED, true)
 	b.custom_minimum_size = TILE
-	b.pressed.connect(func() -> void: pick = i; _apart = -1; _sure = -1; _later = false; _refresh())
+	b.pressed.connect(func() -> void: pick = i; _apart = -1; _give = -1; _sure = -1; _later = false; _refresh())
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -163,7 +203,7 @@ func _card(i: int) -> Control:
 			row.add_theme_font_override("font", Kit.bold())      # only a hint that this one is out of the ordinary, up or down
 		stats.add_child(row)
 	col.add_child(stats)
-	if Game.milestone_due(t) and not _later:
+	if Game.milestone_due(t) and not _later and not giving:
 		_milestone(col, t)
 		return col
 	var move: Dictionary = Game.MOVES[info.special]
@@ -176,6 +216,19 @@ func _card(i: int) -> Control:
 	var room := Control.new()
 	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(room)
+	if giving:
+		if i == _give:                    # asked once more, because it is for good
+			var ask := Kit.label(giving.sure, 15)
+			ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(ask)
+		var g := Kit.block(giving.sure_yes if i == _give else giving.offer, 16, Kit.GREEN)
+		g.pressed.connect(_give_away.bind(i))
+		col.add_child(g)
+		if i == _give:
+			var no := Kit.block(giving.sure_no, 16, Kit.RED)
+			no.pressed.connect(func() -> void: _give = -1; _refresh())
+			col.add_child(no)
+		return col
 	var inside := i in Game.party
 	var full := not inside and Game.party.size() >= Game.PARTY_MAX
 	var b := Kit.block("Take out of party" if inside else "Party is full" if full else "Add to party", 16, Kit.ORANGE if inside else Kit.GREEN)
@@ -213,6 +266,17 @@ func _pick_bonus(t: Dictionary, n: int) -> void:
 	else:
 		_sure = n
 		_refresh()
+
+
+## The first click asks if you are sure: you don't get it back.
+func _give_away(i: int) -> void:
+	if _give != i:
+		_give = i
+		_refresh()
+		return
+	var then: Callable = giving.then
+	toggle()
+	then.call(i)
 
 
 func _take_apart(i: int) -> void:

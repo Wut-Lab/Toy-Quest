@@ -29,6 +29,7 @@ var bertram: Node                     ## bertram.gd: the old mender, once he has
 var repairs: Node                     ## repairs.gd: the toy repair shop
 var pond: Node3D                      # the boat in the reeds, see pond.gd
 var howard: Node                      ## howard.gd: Howard on the clock bridge
+var farm: Node                        ## farm.gd: Dill and his yetis
 var hideout: Node                     ## hideout.gd: the rat soldiers' cabin
 var _on_board := ""                    # what the board in the post office shows
 var _at_office := false               # you were in the post office a moment ago

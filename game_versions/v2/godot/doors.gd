@@ -16,7 +16,8 @@ const Insides := {"station_inside": preload("res://station_inside.glb"), "house_
 		"clockshop_inside": preload("res://clockshop_inside.glb"), "forest_inside": preload("res://forest_inside.glb"),
 		"market_inside": preload("res://market_inside.glb"), "clocktower_inside": preload("res://clocktower_inside.glb"), "hickory_inside": preload("res://hickory_inside.glb"),
 		"clocktop_inside": preload("res://clocktop_inside.glb"), "nine1_inside": preload("res://nine1_inside.glb"), "nine2_inside": preload("res://nine2_inside.glb"), "nine3_inside": preload("res://nine3_inside.glb"),
-		"repair_inside": preload("res://repair_inside.glb"), "nightshop_inside": preload("res://nightshop_inside.glb")}
+		"repair_inside": preload("res://repair_inside.glb"), "nightshop_inside": preload("res://nightshop_inside.glb"),
+		"dill_inside": preload("res://dill_inside.glb")}
 const Switcher := preload("res://character_switcher.gd")
 
 const INDOORS := 260.0                ## from this x on you are in one of the rooms

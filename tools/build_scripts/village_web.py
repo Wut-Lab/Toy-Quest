@@ -762,7 +762,7 @@ r("toggleShop, toggleInv, meStats,", "toggleShop, toggleInv, onSecond, answer, s
 r("const EXIT = {", "const POST = {url: LOCAL ? 'post_kit.glb' : '/_blob/d838375431465c316672288465622e02'};\nconst EXIT = {")
 r("KIT, EXIT, STK, KEEPS]", "KIT, EXIT, STK, KEEPS, POST]"); r("+ 4 + CREATURES.length), loadSave()])", "+ 4 + CREATURES.length), load(POST, CHARS.length + PICKUPS.length + MINIS.length + 5 + CREATURES.length), loadSave()])"); r("exit, stk, keeps])", "exit, stk, keeps, post])")
 r("plainAll(keeps.scene);", "plainAll(keeps.scene); plainAll(post.scene);"); r("for (const c of [...stk.scene.children])", "for (const c of [...stk.scene.children, ...post.scene.children])")
-r("    chars = list; found", "    for (const m of minis) if (m.def.hat) m.model.getObjectByName('Head').add(kit.scene.getObjectByName(m.def.hat).clone());      // already in place, so it only has to hang on his head\n    chars = list; found")
+r("    chars = list; found", "    farmSign(kit.scene);\n    for (const m of minis) if (m.def.hat) m.model.getObjectByName(m.def.on ?? 'Head').add(kit.scene.getObjectByName(m.def.hat).clone());      // already in place, so it only has to hang on his head\n    chars = list; found")
 # ---- showing new players the way at the station (Godot: village/pointer.gd)
 r("#hud{z-index:3}", "#goal{display:none;align-items:center;gap:8px;padding:6px 14px 6px 10px;border:1px solid rgba(79,214,255,.7);border-radius:14px;background:var(--glass);font-size:15px;line-height:1.25;font-weight:600;pointer-events:none}#goal.show{display:flex}#goal svg{flex:none}\nbody:has(#bench.show,#box.show,#shop.show,#inv.show,#lessons.show) #goal{display:none}\n#hud{z-index:3}")
 r("function frame(now){\n", """// The letter floats over whoever comes next in the rat soldiers' story, and a small line says what to do, with an arrow
@@ -1123,7 +1123,7 @@ r("e => { use(); refocus(e, '#items button', i); }); li.append(s, b); return li;
 r('<h2>Toy Box<span id="boxT"></span></h2>', '<h2>Toy Box</h2>'); r('<div id="boxMe"></div>', ''); r('<ul id="toys"></ul></section>', '<div id="boxIn"><div id="toyCard"></div><div><h3 id="partyT"></h3><div id="party" class="tiles"></div><p id="teamT"></p><h3 id="restT"></h3><div id="toys" class="tiles"></div></div></div></section>')
 r("</style>", """#box:not(#_){width:min(680px,calc(100vw - 24px))}#boxIn{display:grid;grid-template-columns:200px 1fr;gap:18px}#boxIn[hidden]{display:none}#box h3{margin:0 0 7px;font-size:15px;font-weight:600}#teamT{margin:9px 0 0;font-size:13px}#teamT:empty{display:none}#restT:not(#_){margin-top:12px;padding-top:9px;border-top:3px solid var(--rule)}
 .tiles:not(#_){display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px}#toys.tiles{height:236px;overflow:hidden auto;align-content:start;padding-bottom:6px;touch-action:pan-y}#box .tiles button:not(#_#_#_){min-width:0;min-height:98px;padding:4px 1px;font-size:12px;line-height:1.25;font-weight:600}.tiles img{display:block;width:50px;height:50px;object-fit:contain;margin:0 auto}#box .tiles small{display:block;font-size:12px;font-weight:500}.tiles i{display:grid;place-items:center;min-height:98px;border:3px solid var(--rule);border-radius:9px;background:rgba(90,55,20,.07);font-style:normal;font-size:13px;opacity:.7}#box .tiles .on{--e:var(--red)!important}
-#toyCard{display:flex;flex-direction:column;gap:5px;font-size:14px}#toyCard>img{width:100%;height:132px;object-fit:contain;box-sizing:border-box;padding:6px;border:3px solid var(--rule);border-radius:12px;background:#9ec2d6}#toyCard b{font-size:19px;font-weight:600;line-height:1.2}#toyCard p{margin:0}#toyCard .hpb{height:9px;border-radius:5px;background:linear-gradient(#2f9a4c,#2f9a4c) 0/calc(var(--v)*100%) 100% no-repeat var(--rule)}#toyCard .six{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#toyCard .own{font-weight:700}#toyCard .acts2{display:grid;gap:9px;margin-top:auto;padding-top:6px}#toyCard .acts2 button:not(#_#_#_){min-height:44px;padding:4px 8px;font-size:15px}#toyCard .put{--e:var(--green)}#toyCard .out{--e:var(--orange)}#toyCard .apart{--e:var(--red)}
+#toyCard{display:flex;flex-direction:column;gap:5px;font-size:14px}#toyCard>img{width:100%;height:132px;object-fit:contain;box-sizing:border-box;padding:6px;border:3px solid var(--rule);border-radius:12px;background:#9ec2d6}#toyCard b{font-size:19px;font-weight:600;line-height:1.2}#toyCard p{margin:0}#toyCard .hpb{height:9px;border-radius:5px;background:linear-gradient(#2f9a4c,#2f9a4c) 0/calc(var(--v)*100%) 100% no-repeat var(--rule)}#toyCard .six{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#toyCard .own{font-weight:700}#toyCard .acts2{display:grid;gap:9px;margin-top:auto;padding-top:6px}#toyCard .acts2 button:not(#_#_#_){min-height:44px;padding:4px 8px;font-size:15px}#toyCard .put{--e:var(--green)}#toyCard .out{--e:var(--orange)}#toyCard .apart{--e:var(--red)}.giveAsk{display:grid;gap:9px;grid-column:1/-1}.acts2:has(.giveAsk):not(#_#_){grid-template-columns:1fr}.giveAsk p{font-weight:600}
 @media (max-width:600px){#boxIn{grid-template-columns:1fr;gap:12px}#toyCard:not(#_){display:grid;grid-template-columns:112px 1fr;gap:2px 12px;font-size:13px}#toyCard>img:not(#_){height:112px;grid-row:1/6}#toyCard .acts2:not(#_){grid-column:1/3;grid-template-columns:1fr 1fr;margin:0}#toyCard .acts2 button:not(#_#_#_){font-size:13.5px}#toys.tiles:not(#_){height:auto;overflow:visible}.tiles:not(#_){gap:9px 6px}#box .tiles button:not(#_#_#_){font-size:11px;min-height:92px}.tiles i{min-height:92px}}
 @media (max-height:460px){#boxIn:not(#_){grid-template-columns:216px 1fr;gap:14px}#box header{margin-bottom:4px}#toyCard:not(#_){display:grid;grid-template-columns:78px 1fr;gap:2px 9px;font-size:12.5px;align-content:start}#toyCard b{font-size:16px}#toyCard>img:not(#_){height:72px;grid-row:1/4;padding:3px}#toyCard .hpb{align-self:center}#toyCard :is(.six,.six~p,.acts2):not(#_){grid-column:1/3}#toyCard .acts2:not(#_){margin:0}#toys.tiles:not(#_){height:auto;overflow:visible}}
 </style>""")
@@ -1913,7 +1913,7 @@ r("color:'viola'},\n", "color:'viola'},\n                {url: LOCAL ? 'thimble.
 r("function findSeat(){", open(BS+r'\repairs.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
 r("if (errandTells(talkTo))", "if (errandTells(talkTo) || repairTells(talkTo))"); r("window.__game = {xpShare,", "window.__game = {hurtToys, mendToys, xpShare,")
 # ---- the short cut from Ridge Line Road to the village's south road, with a repair shop of its own (shortcut.js)
-r("RepairShop: {url: LOCAL ?", "RepairShop2: {url: LOCAL ? 'repair_inside.glb' : '/_blob/0'}, RepairShop: {url: LOCAL ?")
+r("RepairShop: {url: LOCAL ?", "RepairShop2: {url: LOCAL ? 'repair_inside.glb' : '/_blob/0'}, RepairShop3: {url: LOCAL ? 'repair_inside.glb' : '/_blob/0'}, RepairShop: {url: LOCAL ?")
 r("function findSeat(){", open(BS+r'\shortcut.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
 r("placeErrand(kit.scene);", "placeErrand(kit.scene); placeShortcut(kit.scene);"); r("watchErrand(clock.value);", "watchErrand(clock.value); watchShortcut();")
 r("VIL.bridge.yard, VIL.lanes.woods, VIL.lanes.yard]", "VIL.bridge.yard, VIL.lanes.woods, VIL.lanes.yard, VIL.short.reg]", 2)
@@ -2005,7 +2005,7 @@ r("q = post && minis.find(m => m.def.name === (!story && G_.mail || o.from)).roo
 r("function showGoal(){", """const mailGoesTo = (p, self) => { const d = !self && p.x < INDOORS && person(G_.mail)[4], door = d && DOORS.find(q => q.in === d); return door ? doorSpot(door, 0, door.stand) : minis.find(m => m.def.name === G_.mail).root.position; };
 function showGoal(){""")
 r("if (!talkTo) return false; if (hutTells(", "if (!talkTo) return false; if (!(G_.mail && talkTo.def.name === G_.mail) && talkTo !== speaker) if (hutTells(")
-# ---- the Plush Yeti (yeti.py), a rare find on the last stretch of the pass, close to the rat soldiers' hideout. Its Big Hug makes the next attack of whoever it holds miss (the same as in game_state.gd, toy_body.gd and battle.gd)
+# ---- the Plush Yeti (yeti.py), found on the last stretch of the pass, close to the rat soldiers' hideout. Its Big Hug makes the next attack of whoever it holds miss (the same as in game_state.gd, toy_body.gd and battle.gd)
 _s.copy(r'C:\BlenderAndAI\assets\models\slim\plush_yeti.glb', V2+r'\plush_yeti.glb')
 r("  swan: {name:'Clockwork Swan',", """  yeti: {name:'Plush Yeti', type:'plush', role:'Gentle giant', special:'big_hug', hp:34, atk:7, def:4, spd:2, luck:3, charm:6, up:{hp:5.4, atk:1.4, def:.8, spd:.4, luck:.3, charm:.25},      // looks frightening and only wants a hug
     rarity:'Rare', cost:{plush:4, paper:1}, xp:6, scale:1.35, cz:0, walk:.35, hitT:.3, top:1.1, legs:['YetiLeg_L','YetiLeg_R'], hugs:['YetiArm_L','YetiArm_R'], shout:'Brrr-hug!'},
@@ -2105,13 +2105,13 @@ r("this.legs?.forEach((b, i) => b.quaternion.copy(this.rest[i]));", "this.legs?.
 r("  placeOver($('say'), sayer,", "  if (coupleOf(talkTo)?.chat) $('talk').classList.remove('show');      // the couple is talking: E goes on to the next line\n  placeOver($('say'), sayer,")
 # the stream there and its arched bridge: [x, z, half as long, half as wide, height]
 r("  const hill = hillAt(x, z); if (hill) return hill;", "  for (const q of VIL.humps){ const u = (x - q[0])/q[2]; if (Math.abs(u) < 1 && Math.abs(z - q[1]) < q[3]) return q[4]*(1 - u*u); }\n  const hill = hillAt(x, z); if (hill) return hill;")
-r("watchSweets(dt);", "watchSweets(dt); if (streamWater && waterLevel && Math.hypot(camera.position.x - VIL.humps[0][0], camera.position.z - VIL.humps[0][1]) < 45) streamWater.normalMap.offset.y = (streamWater.normalMap.offset.y + .16*dt) % 1;", 1)
+r("watchSweets(dt);", "watchSweets(dt); if (streamWater?.normalMap && waterLevel && Math.hypot(camera.position.x - VIL.humps[0][0], camera.position.z - VIL.humps[0][1]) < 45) streamWater.normalMap.offset.y = (streamWater.normalMap.offset.y + .16*dt) % 1;", 1)      # (phones' plain paint has no ripples)
 # The Night Light, the shop in Lantern Village (night_room.py)
 _s.copy(r'C:\BlenderAndAI\assets\models\nightshop_inside.glb', V2+r'\nightshop_inside.glb'); r("Hickory: {url: LOCAL ?", "NightShop: {url: LOCAL ? 'nightshop_inside.glb' : '/_blob/0'}, Hickory: {url: LOCAL ?")
 # the shop symbols in the title of a shop's window
 r("</style>", "#shop h2{display:flex;align-items:center;gap:7px}#shop h2 img{width:32px;height:32px}</style>")
 # the old couple and Goddard, who guards the tower (old_couple.py, goddard.py)
-for _k in ('old_lady', 'old_gentleman', 'goddard'):
+for _k in ('old_lady', 'old_gentleman', 'goddard', 'dill'):
     _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_k+'.glb', V2+'\\'+_k+'.glb'); r("color:'bodkin'},\n", "color:'bodkin'},\n                {url: LOCAL ? '"+_k+".glb' : '/_blob/0', color:'"+_k+"'},\n")
 # the wood around Lantern Village, where wild toys live (same as village_map.gd, wild_toy.gd, sound.gd and battle.gd): beyond the fence, and they stay out there
 r("const inLanterns = p => { const v = VIL.bridge.village; return p.x > v[0] - 1", "const byLanterns = (x, z) => Math.hypot(x - VIL.wood.at[0], z - VIL.wood.at[1]) < VIL.wood.edge, inWood = (x, z) => { const w = VIL.bridge.wood; return x > w[0] && x < w[1] && z > w[2] && z < w[3] && !byLanterns(x, z); };      // inside the village's fence, or outside it\nconst inLanterns = p => { const v = VIL.bridge.village; return inWood(p.x, p.z) || p.x > v[0] - 1")
@@ -2248,3 +2248,62 @@ _s.copy(r'C:\BlenderAndAI\assets\models\bertram.glb', V2+r'\bertram.glb'); r("co
 r("function findSeat(){", open(BS+r'\bertram.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
 r("watchHoward(dt); watchSweets", "watchHoward(dt); watchBertram(dt); watchSweets"); r("|| repairTells(talkTo)", "|| bertramTells(talkTo) || repairTells(talkTo)")
 r("  talk(to){ this.talkLeft = 2.2; this.look = to; this.wait = this.talkLeft + .4; this.body.play('Attack'); }\n  animate(){ this.body.play(this.wait", "  get voice(){ return this.def.worries ? 'toot' : undefined; }\n  talk(to){ this.look = to; if (this.def.worries){ this.talkLeft = this.worry = 2.6; this.worryT = 0; this.wait = 3; return; } this.talkLeft = 2.2; this.wait = this.talkLeft + .4; this.body.play('Attack'); }\n  animate(){ this.body.play(this.wait")
+
+# ---- Dill's favour: a yeti toy of yours moves in with him and Wheat (farm.js), and his house (dill_room.py)
+_s.copy(r'C:\BlenderAndAI\assets\models\dill_inside.glb', V2+r'\dill_inside.glb'); r("Hickory: {url: LOCAL ?", "DillHome: {url: LOCAL ? 'dill_inside.glb' : '/_blob/0'}, Hickory: {url: LOCAL ?")
+_f = open(BS+r'\farm.js', encoding='utf-8-sig').read().replace('\r\n', '\n'); _i, _j = _f.index("class Follower "), _f.index("const together ")
+r("function findSeat(){", _f[:_i]+_f[_j:]+"function findSeat(){"); r("class Guard {", _f[_i:_j]+"class Guard {")      # (Yam's class comes after the one it is made from)
+r("watchBertram(dt);", "watchBertram(dt); watchFarm();"); r("if (hutTells(talkTo) ||", "if (farmTells(talkTo) || hutTells(talkTo) ||")
+r("if (n.pet) return new Pet(", "if (n.pet) return new (n.follows ? Follower : Pet)(")
+r("if (o === this || Math.abs(o.root.position.y - p.y) > 0.8) continue;", "if (o === this || Math.abs(o.root.position.y - p.y) > 0.8 || together(this, o)) continue;")
+r("if (first || Math.random() < SHEET_CHANCE)", "if (first || Math.random() < sheetChance(s))")
+r("function takeApart(i){", "function partWith(i){ G_.toys.splice(i, 1); G_.party = G_.party.filter(k => k !== i).map(k => k > i ? k - 1 : k); }      // a toy leaves you for good\nfunction takeApart(i){")
+r("due = milestoneDue(o), got = marksOf(o);", "due = giving ? 0 : milestoneDue(o), got = marksOf(o);")
+r("else { two.append(b, x); if (got", "else { if (giving) two.append(giveCard(i)); else two.append(b, x); if (got")
+r("toyPick = i; apart = sure = -1; later = false; showBox();", "toyPick = i; apart = sure = gave = -1; later = false; showBox();")
+r("apart = sure = -1; later = false; toyPick = G_.party[0] || 0; showBox();", "apart = sure = gave = -1; giving = null; later = false; toyPick = G_.party[0] || 0; showBox();")
+r("toyPick = Math.min(toyPick, n-1); toyCard(toyPick); const rest = G_.toys.map((_, i) => i).filter(i => !G_.party.includes(i))", "toyPick = Math.min(toyPick, n-1); toyCard(toyPick); const rest = giving ? favSpare() : G_.toys.map((_, i) => i).filter(i => !G_.party.includes(i))")
+r("$('restT').textContent = `In the box  ${rest.length}`;", "$('restT').textContent = `${giving ? giving.list : 'In the box'}  ${rest.length}`; $('box').classList.toggle('give', !!giving); $('box').querySelector('h2').textContent = giving ? giving.title : 'Toy Box'; $('giveT').textContent = giving ? giving.note : '';")
+r('<div id="toys" class="tiles"></div>', '<div id="toys" class="tiles"></div><p id="giveT"></p>'); r("#teamT:empty{display:none}", "#teamT:empty,#giveT:empty,#box.give :is(#partyT,#party,#teamT):not(#_){display:none}#giveT{margin:9px 0 0;font-size:13px}#box.give #restT:not(#_#_){margin-top:0;padding-top:0;border-top:0}")
+
+# ---- the Patchwork Rooster (rooster.py), the toy Dill has the blueprint of: its Rallying Crow makes its whole side hit harder, this round and the next (the same as in game_state.gd, battle.gd and toy_body.gd)
+_s.copy(r'C:\BlenderAndAI\assets\models\slim\patchwork_rooster.glb', V2+r'\patchwork_rooster.glb')
+r("  yeti: {name:'Plush Yeti',", """  rooster: {name:'Patchwork Rooster', type:'plush', role:'Rouses the team', special:'crow', hp:30, atk:5, def:6, spd:5, luck:4, charm:7, up:{hp:5, atk:1.1, def:1.2, spd:.7, luck:.35, charm:.3},      // crows = the neck and the beak's lower half, for when it throws its head back
+    rarity:'Rare', cost:{plush:4, wood:1}, xp:6, scale:1.05, cz:0, walk:.45, hitT:.25, top:1, legs:['RoosterLeg_L','RoosterLeg_R'], pace:.5, crows:['RoosterNeck','RoosterJaw'], shout:'Doodle-doo!',
+    drum:[['RoosterNeck', [0,1,.25], [0,.72,.8], 1, .1], ['RoosterWing_L', [0,-.1,-1], [.85,.35,-.5], 1, .06], ['RoosterWing_R', [0,-.1,-1], [-.85,.35,-.5], 1, .06]]},
+  yeti: {name:'Plush Yeti',""")
+r("  big_hug: {name:'Big Hug',", "  crow: {name:'Rallying Crow', note:'Your side +50%, foes hit half', rouse:3, rattle:2, first:true, rest:2},      // rouse = everyone on its own side hits harder for this many rounds, this one included (see ROUSED), and the other side less hard for `rattle` rounds (see RATTLED)\n  big_hug: {name:'Big Hug',")
+r("{key:'yeti', url: LOCAL", "{key:'rooster', url: LOCAL ? 'patchwork_rooster.glb' : '/_blob/0'}, {key:'yeti', url: LOCAL")
+r("const battleState = () => ({burn:0,", "const ROUSED = 1.5, RATTLED = .5, rouse = (side, others, id) => { for (const f of side) if (f.hp > 0) f.rouse = BATTLE_MOVES[id].rouse; for (const f of others) if (f.hp > 0) f.rattle = BATTLE_MOVES[id].rattle; };      // every hit while a Rallying Crow rings in your ears, and every hit of those it was crowed at\nconst battleState = () => ({rouse:0, rattle:0, burn:0,")
+r("*(a.charged ? CHARGED : 1)*", "*(a.charged ? CHARGED : 1)*(a.rouse ? ROUSED : 1)*(a.rattle ? RATTLED : 1)*"); r("'snow', 'burn']) f[k]", "'snow', 'burn', 'rouse', 'rattle']) f[k]"); r("open:0, burn:0}); f.body.play", "open:0, burn:0, rouse:0, rattle:0}); f.body.play")
+r("if (!readyIn(f, s) && !(hurt", "if (!readyIn(f, s) && !(BATTLE_MOVES[s].rouse && side.filter(q => q.hp > 0).length === 1) && !(hurt")      # nobody left to rouse
+r("at:helps ? mostHurt(theirs) : at};", "at:BATTLE_MOVES[move].rouse ? who : helps ? mostHurt(theirs) : at};")
+r(": m.mend ? `${who.name} is about", ": m.rouse ? `${who.name} is about to use ${m.name} to rouse its side and rattle yours!` : m.mend ? `${who.name} is about")
+r("await nurse(a, t.hp > 0 ? t : a, id); else", "await nurse(a, t.hp > 0 ? t : a, id); else if (BATTLE_MOVES[id].rouse) await crowing(a, id); else")
+r("a.body.play(m.falls ? 'Collapse' : 'Attack');", "a.body.play(m.falls ? 'Collapse' : m.rouse ? 'Crow' : 'Attack');")
+r("async function nurse(a, t, id){", """async function crowing(a, id){                                // a crow that makes its whole side hit harder for a while, and the other side less hard
+  Snd.play('crow'); await perform(a, id); await wait(.5); const side = standing(team(a.mine)), others = standing(team(!a.mine)); rouse(side, others, id); a.dealt = true; a.charged = false;
+  for (const f of side){ popText(f.at.x, f.top, f.at.z, 'Fired up!', '#ffcc59'); fillCard(f); }
+  for (const f of others){ popText(f.at.x, f.top, f.at.z, 'Rattled!', '#b8ccff'); fillCard(f); } await wait(.9);
+}
+async function nurse(a, t, id){""")
+r("f.burn && 'Smoldering',", "f.rouse && 'Fired up, +50%', f.rattle && 'Rattled, -50%', f.burn && 'Smoldering',")
+r("    this.legs = (info.legs || []).map(get);", "    this.crows = (info.crows || []).map(get); this.legs = (info.legs || []).map(get);")
+r("Hit:[[0,0],[.09,.3]", "Crow:[[0,0],[.25,-.2],[1.1,-.2],[1.4,0]], Hit:[[0,0],[.09,.3]")
+r("if (n === 'Attack'){ this.roll = .8; this.beat = 0; }", "if (n === 'Attack' || n === 'Crow'){ this.roll = n === 'Crow' ? 1.35 : .8; this.beat = 0; }")
+r("    if (n === 'Attack' || n === 'Hit' ||", "    if (n === 'Attack' || n === 'Hit' || n === 'Crow' ||")
+r("p.rotation[this.act === 'Attack' ? 'x'", "p.rotation[this.act === 'Attack' || this.act === 'Crow' ? 'x'"); r("this.at > (this.act === 'Slash' ? .9 : .5)", "this.at > (this.act === 'Slash' ? .9 : this.act === 'Crow' ? 1.4 : .5)")
+r("    this.wings.forEach((w, i) => { w.rotation.y", """    if (this.crows.length){                                  // the head goes back and the beak opens when it crows
+      const c = this.act === 'Crow' ? kf(CROW, this.at) : 0; this.crows[0].quaternion.slerp(CROWN, c); this.crows[1].rotation.x = .55*c;
+    }
+    this.wings.forEach((w, i) => { w.rotation.y""")
+r("const MOVES = {Attack:", "const CROW = [[0,0],[.25,1],[1.1,1],[1.4,0]], CROWN = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -.5);\nconst MOVES = {Attack:")
+r("role:'Gentle giant', special:'big_hug', hp:34, atk:7,", "role:'Gentle giant', special:'big_hug', hp:34, atk:6,"); r("up:{hp:5.4, atk:1.4, def:.8", "up:{hp:5.4, atk:1.3, def:.8")      # the yeti, a little weaker now that it is Uncommon
+r(".fc.aim{outline:3px solid #ff8c73;outline-offset:1px}", ".fc.aim{outline:3px solid #ff8c73;outline-offset:1px}@media (max-width:600px){.fc.lead .fh b:not(#_){font-size:min(15px,3.55vw)}}")      # long names stay on the card on a phone
+# ---- birdseed: Uncommon toys, too, and one toy more on the road where you scatter it (the same as in battle.gd; roadAt and seedGuest are in market.js)
+r("Array(SPECIES[s].rarity === 'Rare' && G_.seed > 0 ? SEED_TICKETS : TICKETS[SPECIES[s].rarity] || 0)", "Array((G_.seed > 0 ? SEED_TICKETS : TICKETS)[SPECIES[s].rarity] || 0)")
+r("note:'rare toys show up more often for 10 minutes'", "note:'10 min: rarer toys, and one more on your road'")
+r("for (let i = 0; i < PATHS[path].n; i++) spawnWild(", "for (let i = PATHS[path].n + seedGuest(path); i > 0; i--) spawnWild("); r("function spawnWild(species, level, party, path = 0){", "function spawnWild(species, level, party, path = 0, far = 6){"); r("(o === player ? 6 : 2.5)", "(o === player ? far : 2.5)")
+r("G_.seed = clamp(+d.seed || 0, 0, 5400);", "G_.seed = clamp(+d.seed || 0, 0, 5400); G_.seedRoad = clamp(d.seed_road ?? -1, -1, PATHS.length - 1);"); r("seed:G_.seed,", "seed:G_.seed, seed_road:G_.seedRoad,"); r("bundleDay:0, seed:0, spray:0, errand:0, passRat:0, orders:0", "bundleDay:0, seed:0, seedRoad:-1, spray:0, errand:0, passRat:0, orders:0"); r("bundleDay:0, seed:0, spray:0, errand:0, passRat:0, level:1", "bundleDay:0, seed:0, seedRoad:-1, spray:0, errand:0, passRat:0, level:1"); r("restock, toggleShop,", "restock, roadAt, scatter, toggleShop,")
+# ---- rarities, put in order on 2027-01-02 so that nearly every material has a Common, an Uncommon and a Rare toy
+for _k, _o, _n in (("plush:2, wood:1}", "Uncommon", "Common"), ("glass:3, tin:1}", "Uncommon", "Common"), ("wood:4, paper:1}", "Rare", "Uncommon"), ("plush:4, paper:1}", "Rare", "Uncommon")): r(f"rarity:'{_o}', cost:{{{_k}", f"rarity:'{_n}', cost:{{{_k}")      # Teddy Drummer, Glass Goose, Block Golem, Plush Yeti

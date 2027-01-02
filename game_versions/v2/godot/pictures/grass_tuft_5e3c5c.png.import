@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bsote54y0fxxi"
-path.bptc="res://.godot/imported/Wood_RedDeep_e1d0dd.jpg-cb6fa318920b78551a1a7e50c5a2ecdb.bptc.ctex"
+uid="uid://bdkh22e1y0hsn"
+path.bptc="res://.godot/imported/grass_tuft_5e3c5c.png-1af2f9fcd1875f1dae8452bddc1f9e6b.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://pictures/Wood_RedDeep_e1d0dd.jpg"
-dest_files=["res://.godot/imported/Wood_RedDeep_e1d0dd.jpg-cb6fa318920b78551a1a7e50c5a2ecdb.bptc.ctex"]
+source_file="res://pictures/grass_tuft_5e3c5c.png"
+dest_files=["res://.godot/imported/grass_tuft_5e3c5c.png-1af2f9fcd1875f1dae8452bddc1f9e6b.bptc.ctex"]
 
 [params]
 

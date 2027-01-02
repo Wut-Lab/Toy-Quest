@@ -79,6 +79,9 @@ func talk() -> bool:
 		return true
 	if nearby == null:
 		return false
+	if nearby.name != Game.mail and get_node("../Village/Orders").farm.tells(nearby):      # Dill has something to ask before he chats with Wheat
+		get_node("../CameraRig").show_beside(nearby.global_position)
+		return true
 	for couple in get_tree().get_nodes_in_group(&"couples"):      # a couple on a bench talk to each other
 		if couple.tells(nearby):
 			get_node("../CameraRig").show_beside(nearby.global_position)
