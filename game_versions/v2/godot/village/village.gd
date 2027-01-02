@@ -6,6 +6,8 @@ const Gate := preload("res://village/gate.gd")
 const Friends := preload("res://village/friends.gd")
 const Orders := preload("res://village/orders.gd")
 const Errand := preload("res://village/errand.gd")
+const Bertram := preload("res://village/bertram.gd")
+const Toot := preload("res://village/toot.gd")
 const Repairs := preload("res://village/repairs.gd")
 const Stream := preload("res://village/stream.gd")
 const Sweethearts := preload("res://village/sweethearts.gd")
@@ -35,7 +37,7 @@ const MINIS := {
 	"friend": preload("res://nutcracker_mini_friend.tscn"),
 	"pepper": preload("res://nutcracker_mini_pepper.tscn"),
 	"viola": preload("res://nutcracker_mini_viola.tscn"),
-	"gregg": preload("res://nutcracker_mini_gregg.tscn"), "thimble": preload("res://nutcracker_mini_thimble.tscn"), "bodkin": preload("res://nutcracker_mini_bodkin.tscn"),
+	"gregg": preload("res://nutcracker_mini_gregg.tscn"), "thimble": preload("res://nutcracker_mini_thimble.tscn"), "bodkin": preload("res://nutcracker_mini_bodkin.tscn"), "bertram": preload("res://nutcracker_mini_bertram.tscn"),
 	"brass": preload("res://nutcracker_mini_brass.tscn"),
 	"scarf_purple": preload("res://nutcracker_mini_scarf_purple.tscn"), "scarf_red": preload("res://nutcracker_mini_scarf_red.tscn"), "scarf_yellow": preload("res://nutcracker_mini_scarf_yellow.tscn"),
 	"old_lady": preload("res://nutcracker_mini_old_lady.tscn"), "old_gentleman": preload("res://nutcracker_mini_old_gentleman.tscn"), "goddard": preload("res://nutcracker_mini_goddard.tscn"),
@@ -158,6 +160,9 @@ func _ready() -> void:
 	add_child(orders)
 	errand.name = "Errand"
 	add_child(errand)
+	orders.bertram = Bertram.new()
+	orders.bertram.name = "BertramMoves"
+	add_child(orders.bertram)
 	orders.repairs = Repairs.new()
 	orders.repairs.name = "Repairs"
 	add_child(orders.repairs)
@@ -496,7 +501,7 @@ func _solids() -> void:
 
 func _denizen(n: Dictionary, kit: Node) -> void:
 	var pet: bool = n.has("pet")
-	var m: CharacterBody3D = Pet.new() if pet else MINIS[n.color].instantiate()
+	var m: CharacterBody3D = (Toot if n.has("worries") else Pet).new() if pet else MINIS[n.color].instantiate()
 	if pet:
 		m.setup(n.pet)
 	m.name = n.name

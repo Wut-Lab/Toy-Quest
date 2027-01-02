@@ -2242,3 +2242,9 @@ r("mk('button', '', 'Recycle one')", "mk('button', '', 'Recycle')")
 # ---- the Mini-Zeppelin lands in the middle of each place, and in Lantern Village once you have been there on foot
 r("G_.haven = havenAt(p) || G_.haven;", "{ const near = havenAt(p), to = near && FLY.places.find(q => q[0] === near); if (near) G_.haven = near; if (to?.[4] && !G_.heard.includes(to[4])){ G_.heard.push(to[4]); if (zepOwned()) toast(FLY.new.replace('{}', near), 4); } }")
 r("#zepList{display:none}", "#zepList{display:none}#zep button[hidden]{display:none}")
+
+# ---- Bertram and Toot: at the station they mend toys a little, later they sit in Toy Repair (bertram.js, menders.py)
+_s.copy(r'C:\BlenderAndAI\assets\models\bertram.glb', V2+r'\bertram.glb'); r("color:'bodkin'},\n", "color:'bodkin'},\n                {url: LOCAL ? 'bertram.glb' : '/_blob/0', color:'bertram'},\n")
+r("function findSeat(){", open(BS+r'\bertram.js', encoding='utf-8-sig').read().replace('\r\n', '\n')+"function findSeat(){")
+r("watchHoward(dt); watchSweets", "watchHoward(dt); watchBertram(dt); watchSweets"); r("|| repairTells(talkTo)", "|| bertramTells(talkTo) || repairTells(talkTo)")
+r("  talk(to){ this.talkLeft = 2.2; this.look = to; this.wait = this.talkLeft + .4; this.body.play('Attack'); }\n  animate(){ this.body.play(this.wait", "  get voice(){ return this.def.worries ? 'toot' : undefined; }\n  talk(to){ this.look = to; if (this.def.worries){ this.talkLeft = this.worry = 2.6; this.worryT = 0; this.wait = 3; return; } this.talkLeft = 2.2; this.wait = this.talkLeft + .4; this.body.play('Attack'); }\n  animate(){ this.body.play(this.wait")

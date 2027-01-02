@@ -139,6 +139,7 @@ FX = {
  'wind': [e for i in range(9) for e in (['p50', 1500, 1100, round(i*.17, 2), .018, .10], ['tri', 330, 200, round(i*.17+.05, 2), .05, .28])]+run('tri', ['D5', 'A4', 'B4', 'E4'], .34, 1.1, .42, 1.75)+run('p12', ['D6', 'A5', 'B5', 'E5'], .34, 1.1, .035, 1.75),      # ratchet, then a chime
  'splash': [['w', 0, .55], ['s', .02, .40], ['tri', 320, 80, 0, .16, .45], ['tri', 420, 760, .20, .07, .16], ['tri', 520, 900, .31, .06, .12]],
  'coo': [['tri', 430+14*i, 380, round(i*.045, 3), .028, .34] for i in range(6)]+[['tri', 400, 640, .30, .20, .62], ['tri', 640, 500, .50, .34, .55], ['p12', 800, 1280, .30, .20, .025], ['p12', 1280, 1000, .50, .34, .022]],      # Stamp the dove, being proud
+ 'toot': [['p25', 415, 466, 0, .16, .035], ['tri', 415, 466, 0, .16, .10], ['p25', 466, 622, .24, .42, .04], ['tri', 466, 622, .24, .42, .12]],      # Toot the trumpet fairy, faint and worried: it goes up at the end, like a question
  'flee': [['tri', 380+40*(i % 2), 250, i*.07, .04, .35] for i in range(9)],
  'whistle': [['p50', h*.97, h, t0, l, .045] for t0, l in ((0, .22), (.34, .95)) for h in (311.1, 370, 415.3, 493.9)]+[['w', 0, .1], ['w', .34, .12]]}
 json.dump({'songs': SONG, 'fx': FX}, open(OUT+r'\assets\music.json', 'w'), separators=(',', ':')); print('NOTES', os.path.getsize(OUT+r'\assets\music.json')//1024, 'KB')

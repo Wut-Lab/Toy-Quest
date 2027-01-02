@@ -25,6 +25,7 @@ var _fighting: Node3D                 # the soldier you are fighting
 var _beaten: Node3D                   # just lost; has yet to say something and run
 var _leaving := false                 # all three are running into the trees
 var errand: Node                      ## errand.gd: Tin and Brass
+var bertram: Node                     ## bertram.gd: the old mender, once he has moved to the city
 var repairs: Node                     ## repairs.gd: the toy repair shop
 var pond: Node3D                      # the boat in the reeds, see pond.gd
 var howard: Node                      ## howard.gd: Howard on the clock bridge
@@ -107,7 +108,7 @@ func answer(who: Node3D) -> String:
 		return o.from + ": " + _about_parcel(o.parcel.ask)
 	if who.name == o.from:
 		return _round(who)
-	if hideout.tells(who) or errand.tells(who) or repairs.tells(who) or pond.tells(who) or howard.tells(who):
+	if hideout.tells(who) or errand.tells(who) or bertram.tells(who) or repairs.tells(who) or pond.tells(who) or howard.tells(who):
 		return ""                         # they talk in the window at the bottom (lessons.gd)
 	var text: String = errand.answer(who) + hideout.answer(who)
 	return text if text else who.line

@@ -6,7 +6,7 @@ extends Node
 const SETTINGS := "user://sound.cfg"
 const SONGS: Array[String] = ["town", "station", "path", "battle", "forest"]
 const FX: Array[String] = ["step", "step2", "jump", "land", "swing", "bonk", "talk", "click", "gold", "buy", "item", "level", "upgrade", "build", "door", "start",
-		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon", "wind", "splash", "coo"]
+		"hit", "big", "miss", "brace", "heal", "dizzy", "win", "lose", "flee", "whistle", "cannon", "wind", "splash", "coo", "toot"]
 const MUSIC_LEVEL := 0.5
 const STEP := 0.47                    ## metres walked between two footsteps
 const STEP_GAP := 0.27                ## and at least this many seconds: running, only some of them are heard, or it rattles

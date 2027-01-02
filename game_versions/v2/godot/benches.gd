@@ -30,9 +30,10 @@ func _ready() -> void:
 			seats.append({"at": Vector3(b[0], b[3] if b.size() > 3 else 0.0, b[1]), "rot": deg_to_rad(b[2]), "side": side})
 	for n in Map.data.npcs.filter(func(q: Dictionary) -> bool: return q.has("sits")):      # a denizen who sits there all day keeps that place
 		for s in seats:
-			var d := _spot(s, SEAT) - Vector3(n.route[0][0], 0, n.route[0][1])
-			if Vector2(d.x, d.z).length() < 0.3:
-				kept.append(s)
+			for at: Array in Map.data.bertram.spots.get(n.name, n.route):      # (Bertram has one in the city as well)
+				var d := _spot(s, SEAT) - Vector3(at[0], 0, at[1])
+				if Vector2(d.x, d.z).length() < 0.3:
+					kept.append(s)
 
 
 func _spot(s: Dictionary, out: Vector3) -> Vector3:

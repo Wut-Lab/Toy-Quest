@@ -1936,6 +1936,40 @@
    "pin": 1.0
   },
   {
+   "name": "Bertram",
+   "color": "bertram",
+   "size": 1.0,
+   "face": 180.0,
+   "route": [
+    [
+     84.15,
+     7.13
+    ]
+   ],
+   "line": "Let me have a look at your toys.",
+   "home": "station",
+   "y": 0.17,
+   "pin": 1.0,
+   "sits": 1.0
+  },
+  {
+   "name": "Toot",
+   "pet": "fairy",
+   "color": "",
+   "size": 0.9,
+   "face": 180.0,
+   "up": -0.45,
+   "route": [
+    [
+     83.42,
+     6.12
+    ]
+   ],
+   "line": "Toooot...? (Toot looks you over from head to toe. Are you all right? Are you really all right?)",
+   "home": "station",
+   "worries": 1.0
+  },
+  {
    "name": "Howard",
    "color": "guide",
    "size": 1.0,

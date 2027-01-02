@@ -364,14 +364,15 @@ func _fit_health(t: Dictionary) -> void:
 
 
 ## Who is hurt or out of action, in the party or not; and all of them as good as new (the toy repair shop, village/repairs.gd).
-func hurt_toys() -> Array:
-	return toys.filter(func(t): return t.hp < toy_stats(t).hp - 0.01)
+## share = how much of their health whoever mends them can give back; nobody gets worse from it.
+func hurt_toys(share := 1.0) -> Array:
+	return toys.filter(func(t): return t.hp < toy_stats(t).hp * share - 0.01)
 
 
-func mend_toys() -> void:
+func mend_toys(share := 1.0) -> void:
 	for t in toys:
-		t.hp = toy_stats(t).hp
-		t.full = t.hp
+		t.full = toy_stats(t).hp
+		t.hp = maxf(t.hp, t.full * share)
 
 
 ## What one of your fighters gets out of a won battle: a little more for whoever did damage, a little less for the rest. Always at least 1 XP of difference.

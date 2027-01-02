@@ -2,6 +2,7 @@ extends Node
 ## The toy repair shops: one in Minute City, one on the short cut to the village. Toys don't get better by themselves; whoever is behind
 ## the desk has all of yours mended, for nothing: the hurt ones and those that are out of action, in the party or not. The other one, at
 ## the table, does the hammering.
+## Bertram at the station (bertram.gd) works the same way, but he only gets them back to a part of their health ("share").
 ## The words are in the map ("repairs", layout.py). The web page has the same in repairs.js.
 
 const Map := preload("res://village/village_map.gd")
@@ -22,7 +23,7 @@ func tells(who: Node3D) -> bool:
 	var shops: Array = Map.data.repairs.shops.filter(func(q: Dictionary) -> bool: return q.desk == who.name)
 	if shops.is_empty():
 		return false
-	m = Map.data.repairs.merged(shops[0])
+	m = Map.data.repairs.merged(shops[0], true)
 	if int(m.id) in Game.heard:
 		_look_over()
 	else:
@@ -37,7 +38,7 @@ func _story(pages: Array, then := Callable(), last := "Bye") -> void:
 
 
 func _look_over() -> void:
-	var hurt := Game.hurt_toys()
+	var hurt := Game.hurt_toys(m.get("share", 1.0))
 	if Game.toys.is_empty():
 		_story([m.none])
 	elif hurt.is_empty():
@@ -49,7 +50,7 @@ func _look_over() -> void:
 
 
 func _mend() -> void:
-	Game.mend_toys()
+	Game.mend_toys(m.get("share", 1.0))
 	Game.save_game()
 	_room().get_node("Talk").say(_somebody(m.bench), "%s: %s" % [m.bench, m.tap], 1.6)
 	for i in 3:

@@ -1,9 +1,10 @@
 # The two who work at the toy repair shop in Minute City, in red and white, with the shop's symbol painted on their white hats.
 #   thimble: she stands behind the desk: a white pleated apron over a red dress, dark hair in a bun with two needles in it, a tape measure round her neck (face and skirt: viola.py)
 #   bodkin: he mends: a white coat with red cuffs, a walnut beard, and a red apron with a screwdriver and a ruler in its pocket (apron: gregg.py)
-# blender -b --factory-startup --python menders.py -- thimble|bodkin            -> assets\models\<name>.glb; set NC_OUT to a folder for pictures
+#   bertram: their old teacher, who sits at the station until you have been to the city: dark walnut, gray hair and beard, all in white with a plain red cross on his hat, a brown apron and a stethoscope
+# blender -b --factory-startup --python menders.py -- thimble|bodkin|bertram            -> assets\models\<name>.glb; set NC_OUT to a folder for pictures
 import sys, os
-BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'; WHO = next(k for k in ('thimble', 'bodkin') if k in sys.argv); NAME = WHO.capitalize(); read = lambda f: open(BS+f, encoding='utf8').read()
+BS = r'C:\BlenderAndAI\tools\build_scripts'+'\\'; WHO = next(k for k in ('thimble', 'bodkin', 'bertram') if k in sys.argv); NAME = WHO.capitalize(); read = lambda f: open(BS+f, encoding='utf8').read()
 def painted(P_, tree_, r, zc, a0=0, lift=.0004, step=.00022):       # the symbol on a round hat: every piece is bent round the front, measured against the hat itself
     o = []; PAINTS = {'ink': INK_, 'white': WHITE_, 'red': RED_}
     for k, p, l in repair_symbol():
@@ -47,11 +48,33 @@ else:
     INK_, WHITE_, RED_ = mat('MenderInk', (.02, .022, .028), 0, .6), mat('MenderWhite', (.90, .89, .85), 0, .55), mat('MenderRed', (.60, .018, .018), 0, .45); STEEL_ = mat('MenderSteel', (.62, .63, .66), .9, .3); GOLD = mat('MenderGold', (.86, .55, .13), .9, .3)
     exec(read('viola.py').split('def paint(')[1].split('def onto')[0].join(('def paint(', ''))); v_ = read('viola.py'); exec('def tube('+v_.split('def tube(')[1].split('new = []')[0])
     print('PAINTS', sorted({m.name for o in P.values() for m in o.data.materials}))
-    for n_, c_, r_ in (('NC2_JacketRed', (.88, .87, .83), .5), ('NC2_RedLacquer', (.60, .018, .018), .35), ('NC2_HatBlack', (.90, .89, .85), .5), ('NC2_VisorGloss', (.60, .018, .018), .3), ('NC2_Silk', (.16, .062, .024), .6), ('NC2_MustachePaint', (.12, .045, .018), .5)): n_ in bpy.data.materials and paint(n_, c_, r_)
+    OLD_ = WHO == 'bertram'; BROWN_ = (.19, .080, .030); DARK_ = (.27, .19, .15)
+    for n_, c_, r_ in (('NC2_JacketRed', (.88, .87, .83), .5), ('NC2_RedLacquer', (.60, .018, .018), .35), ('NC2_HatBlack', (.90, .89, .85), .5), ('NC2_VisorGloss', (.60, .018, .018), .3), ('NC2_Silk', (.16, .062, .024), .6), ('NC2_MustachePaint', (.12, .045, .018), .5)) if not OLD_ else (('NC2_JacketRed', (.90, .89, .85), .5), ('NC2_RedLacquer', (.84, .83, .79), .35), ('NC2_HatBlack', (.90, .89, .85), .5), ('NC2_VisorGloss', (.60, .018, .018), .3), ('NC2_Silk', (.40, .40, .41), .6), ('NC2_MustachePaint', (.46, .46, .47), .5)): n_ in bpy.data.materials and paint(n_, c_, r_)
+    if OLD_:                                               # the same painted wood, several shades darker
+        for m in bpy.data.materials:
+            if m.name in ('GAME_NC2_Face', 'GAME_NC2_Lid', 'GAME_NC2_Nose', 'GAME_NC2_Wood'):
+                t_, b = m.node_tree, next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'); i = b.inputs['Base Color']
+                if i.links:
+                    src_ = i.links[0].from_socket; x = t_.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs['Factor'].default_value = 1; a_, b_ = [q for q in x.inputs if q.type == 'RGBA']
+                    t_.links.new(src_, a_); b_.default_value = (*DARK_, 1); t_.links.new(next(q for q in x.outputs if q.type == 'RGBA'), i)
+                else: i.default_value = (*[q*d for q, d in zip(i.default_value, DARK_)], 1)
+                print('SKIN', m.name, bool(i.links))
     h = P['Head']; vs = [h.matrix_world @ v.co for v in h.data.vertices]; hats = [[tuple(f.vertices)] for f in h.data.polygons if h.data.materials[f.material_index].name == 'NC2_HatBlack']; hv = {i for q in hats for i in q[0]}; Zs = [vs[i].z for i in hv]; HAT_Y = (max(vs[i].y for i in hv)+min(vs[i].y for i in hv))/2; HAT_R = (max(vs[i].x for i in hv)-min(vs[i].x for i in hv))/2; print('HAT', min(Zs), max(Zs), HAT_Y, HAT_R)
-    ht = BVHTree.FromPolygons(vs, [list(f.vertices) for f in h.data.polygons]); lo = max(vs[i].z for f in h.data.polygons if h.data.materials[f.material_index].name == 'NC2_VisorGloss' for i in f.vertices); onto('Head', painted(P, ht, .0175, (max(Zs)+lo)/2, 0, .0005))
-    a_ = g_.split('# ---- the apron')[1].split('\n', 1)[1].split('# ---- saved')[0].replace("(.215, .095, .035), 0, .62", "(.60, .018, .018), 0, .55").replace("(.62, .42, .20), 0, .7", "(.90, .89, .85), 0, .6").replace("(.10, .040, .015), 0, .6", "(.90, .89, .85), 0, .6"); exec(a_)
-    # what sticks out of his pocket: a screwdriver and a ruler
-    top_ = lambda c, z: skirt(3, 7+c, TH+.0016)+Vector((0, 0, z)); onto('Hips', [tube([top_(3, -.004), top_(3, .004)], .0008, STEEL_, 8), tube([top_(3, .003), top_(3, .0105)], [.0019, .0022], GOLD, 10), tube([top_(7, -.004), top_(7, .0095)], .0022, GOLD, 4, .4)])
+    ht = BVHTree.FromPolygons(vs, [list(f.vertices) for f in h.data.polygons]); lo = max(vs[i].z for f in h.data.polygons if h.data.materials[f.material_index].name == 'NC2_VisorGloss' for i in f.vertices); 
+    if OLD_:                                               # only the cross, a big one
+        q_ = lambda a, b, c, d: [(a, c), (b, c), (b, d), (a, d)]; repair_symbol = lambda: [('red', p, 1) for p in (q_(-.86, -.29, -.29, .29), q_(-.29, .29, -.86, .86), q_(.29, .86, -.29, .29))]
+    onto('Head', painted(P, ht, .0175, (max(Zs)+lo)/2, 0, .0005))
+    a_ = g_.split('# ---- the apron')[1].split('\n', 1)[1].split('# ---- saved')[0].replace("(.215, .095, .035), 0, .62", "(.60, .018, .018), 0, .55").replace("(.62, .42, .20), 0, .7", "(.90, .89, .85), 0, .6").replace("(.10, .040, .015), 0, .6", "(.90, .89, .85), 0, .6")
+    if OLD_: a_ = g_.split('# ---- the apron')[1].split('\n', 1)[1].split('# ---- saved')[0]      # brown leather, like Gregg's
+    exec(a_)
+    # what sticks out of his pocket: a screwdriver and a ruler; the old man has a roll of bandage there, and a stethoscope round his neck
+    top_ = lambda c, z: skirt(3, 7+c, TH+.0016)+Vector((0, 0, z))
+    if OLD_:
+        up_ = lambda a, z, o=.0042: Vector((sin(a)*(out_(a, z)+o), AX-cos(a)*(out_(a, z)+o), z)); RUB_ = mat('MenderRubber', (.050, .16, .20), 0, .45)
+        onto('Hips', [tube([top_(4, -.004), top_(4, .0070)], .0042, WHITE_, 14), tube([top_(4, .0068), top_(4, .0073)], .0016, RED_, 10)])
+        hang_ = [smooth([Vector((s*.0150, .0120, .0955)), Vector((s*.0215, -.0040, .0935)), up_(s*.62, .0870, .0060), up_(s*.40, .0790, .0064), up_(s*.13, .0715, .0066), up_(.0, .0675, .0068)], 8) for s in (1, -1)]
+        tail_ = smooth([up_(0, .0675, .0068), up_(.10, .0630, .0068), up_(.24, .0610, .0066), up_(.36, .0640, .0066)], 8); disc_ = up_(.40, .0665, .0070); d_ = Vector((sin(.4), -cos(.4), 0))
+        onto('Spine', [tube(q, .0017, RUB_, 8) for q in hang_]+[tube(tail_, .0017, RUB_, 8), tube([disc_-d_*.0012, disc_+d_*.0016], [.0058, .0052], STEEL_, 18), tube([disc_+d_*.0014, disc_+d_*.0021], .0036, WHITE_, 16)])
+    else: onto('Hips', [tube([top_(3, -.004), top_(3, .004)], .0008, STEEL_, 8), tube([top_(3, .003), top_(3, .0105)], [.0019, .0022], GOLD, 10), tube([top_(7, -.004), top_(7, .0095)], .0022, GOLD, 4, .4)])
 # ---- saved with the denizens' own clips
 exec(read('gregg.py').split("# ---- saved with the denizens' own clips")[1].replace("'Gregg_", "'"+NAME+"_").replace(r'\gregg.glb', '\\\\'+WHO+'.glb').replace("'GREGG tris'", "'MENDER tris'").replace(r'\\gregg_', '\\\\'+WHO+'_'))
