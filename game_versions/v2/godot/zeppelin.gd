@@ -128,6 +128,7 @@ func _open() -> void:
 		var b := _pins[i]
 		b.reset_size()
 		b.disabled = _then.is_valid()
+		b.visible = p.size() < 5 or int(p[4]) in Game.heard      # a place to find on foot first
 		b.position = (_on_chart(p[1], p[2]) - Vector2(b.size.x * 0.5, -10.0)).clamp(Vector2(4, 4), chart.custom_minimum_size - b.size - Vector2(4, 4))
 	panel.visible = true
 

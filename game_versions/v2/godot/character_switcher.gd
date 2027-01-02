@@ -104,6 +104,11 @@ func note_places() -> void:
 	var near := Map.haven_at(at, Game.upgrades)
 	if near:
 		Game.haven = near
+		for p: Array in $Zeppelin.f.places:      # from now on the ship can land here
+			if p[0] == near and p.size() > 4 and not int(p[4]) in Game.heard:
+				Game.heard.append(int(p[4]))
+				if $Zeppelin.owned():
+					$Inventory.show_toast($Zeppelin.f.new.format([near], "{}"), 4.0)
 	Game.where = [active, snappedf(at.x, 0.01), snappedf(at.y, 0.01), snappedf(at.z, 0.01), snappedf(me.heading, 0.01), int(not me.seat.is_empty())]
 
 

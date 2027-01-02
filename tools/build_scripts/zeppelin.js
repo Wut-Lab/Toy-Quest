@@ -11,11 +11,11 @@ zepEl.querySelector('h2').textContent = FLY.title;
 const zepOpen = () => zepEl.classList.contains('show'), zepOwned = () => G_.upgrades.includes(VIL.hideout.upgrade), onChart = (x, z) => { const [a, b, c, d] = FLY.view; return [clamp((x - a)/(b - a), 0, 1)*100, clamp((z - c)/(d - c), 0, 1)*100]; };
 let zepThen = null, zepAway = false;                     // zepThen: Howard is showing you around; what happens when you close the map
 function placePins(){ for (const to of FLY.places) for (const [box, cls] of [[$('zepMap'), 'pin'], [$('zepList'), '']]){      // pins on the map; on a phone they are dots, and the names are buttons below it
-  const b = mk('button', cls, to[0]); if (cls){ const [x, y] = onChart(to[1], to[2]); b.style.left = clamp(x, 9, 91) + '%'; b.style.top = y + '%'; } b.addEventListener('click', () => flyTo(to)); box.append(b);
+  const b = mk('button', cls, to[0]); b.to = to; if (cls){ const [x, y] = onChart(to[1], to[2]); b.style.left = clamp(x, 9, 91) + '%'; b.style.top = y + '%'; } b.addEventListener('click', () => flyTo(to)); box.append(b);
 } }
 function showZepMap(then = null){                         // then = Howard shows it to you: it can't be used yet
   for (const f of [toggleMenu, toggleInv, toggleBox, toggleBench, toggleShop, toggleLessons, toggleQuests]) f(false); keys.clear(); zepModel().catch(() => {}); const im = $('zepMap').firstChild; if (!im.src) im.src = WORLD.url; $('zepShip').src = picOf(VIL.hideout.upgrade);
-  zepThen = then; $('zepHint').textContent = then ? FLY.lesson : FLY.hint; $('zepX').textContent = then ? FLY.got : 'Close'; for (const b of zepEl.querySelectorAll('#zepMap button,#zepList button')) b.disabled = !!then;
+  zepThen = then; $('zepHint').textContent = then ? FLY.lesson : FLY.hint; $('zepX').textContent = then ? FLY.got : 'Close'; for (const b of zepEl.querySelectorAll('#zepMap button,#zepList button')) { b.disabled = !!then; b.hidden = !!b.to[4] && !G_.heard.includes(b.to[4]); }      // (some places must be found on foot first)
   const p = player.root.position, [x, y] = onChart(p.x, p.z); Object.assign($('zepShip').style, {left: x + '%', top: y + '%', transform: ''}); zepEl.classList.add('show'); $('zepX').focus({preventScroll:true, focusVisible:false});
 }
 function closeZep(){ if (zepAway || !zepOpen()) return; zepEl.classList.remove('show'); cv.focus({preventScroll:true}); const then = zepThen; zepThen = null; then?.(); }

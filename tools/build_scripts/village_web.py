@@ -2238,3 +2238,7 @@ r("p = player.root.position; G_.where = [active,", "p = player.root.position; G_
 r("#recipes button:not(.go),#toys .rem{--e:var(--orange)}", "#recipes button:not(.go),#toys .rem{--e:var(--orange)}#recipes button.up:not(.go){--e:var(--blue)}")
 r("#scrap{gap:7px}", "#scrap{gap:7px}#recipes li:not(#_){flex-wrap:wrap;justify-content:flex-end}#recipes li .st:not(#_#_){flex:1 1 calc(100% - 60px)}#recipes button:not(#_){min-width:82px;padding:6px 9px}")      # the words on one line, the three buttons below them
 r("mk('button', '', 'Recycle one')", "mk('button', '', 'Recycle')")
+
+# ---- the Mini-Zeppelin lands in the middle of each place, and in Lantern Village once you have been there on foot
+r("G_.haven = havenAt(p) || G_.haven;", "{ const near = havenAt(p), to = near && FLY.places.find(q => q[0] === near); if (near) G_.haven = near; if (to?.[4] && !G_.heard.includes(to[4])){ G_.heard.push(to[4]); if (zepOwned()) toast(FLY.new.replace('{}', near), 4); } }")
+r("#zepList{display:none}", "#zepList{display:none}#zep button[hidden]{display:none}")
