@@ -526,7 +526,7 @@ for i in range(6):                                                              
     x = XB-BF-BL+7*i
     for s in (-1, 1): y = round(rise(x-XB)+LS, 3); add('bridge_lamp', x, ZB+s*2.07, 0, .8, y=y); lamps.append([round(x, 2), round(y+(3.64-LC)*.8, 2), round(ZB+s*2.07, 2)])
 add('house_bridge', XB, ZB)
-exec(open(r'C:\BlenderAndAI\tools\build_scripts\mountain_shape.py', encoding='utf8').read()); PY = TOP; pass_z = lambda x: float(way(x)); BRIDGE['pass'][1] = FOOT+1; BRIDGE['yard'] = [FOOT-.6, 257.0, -3.0, 95.0]; BRIDGE['foot'] = FOOT; BRIDGE['village'] = [VILLAGE[0]-VEDGE-.5, FOOT+.4, VILLAGE[1]-VEDGE-.5, VILLAGE[1]+VEDGE+.5]; BRIDGE['wood'] = [WILDWOOD[0], WILDWOOD[1]+1, *WILDWOOD[2:]]      # the road up the pass: behind the towers you can walk as far as WALLS lets you, on the ground in GROUND
+exec(open(r'C:\BlenderAndAI\tools\build_scripts\mountain_shape.py', encoding='utf8').read()); PY = TOP; pass_z = lambda x: float(way(x)); BRIDGE['pass'][1] = FOOT+1; BRIDGE['yard'] = [FOOT-.6, 257.0, -3.0, 95.0]; BRIDGE['foot'] = FOOT; BRIDGE['village'] = [VILLAGE[0]-VEDGE-.5, FOOT+.4, VILLAGE[1]-VEDGE-.5, VILLAGE[1]+VEDGE+.5]; BRIDGE['wood'] = [WILDWOOD[0], WILDWOOD[1]+1, NORTHEND, WILDWOOD[3]]      # the road up the pass: behind the towers you can walk as far as WALLS lets you, on the ground in GROUND
 WALLS = walls_(); GROUND = {'x': GRID[0], 'z': GRID[1], 'nx': GRID[2], 'nz': GRID[3], 'h': ground_table()}; on_deck = lambda x, z, gap: float(near_way(x, z, STREAM)) < gap+1.2 or hypot(x-POND[0], z-POND[1]) < POND[2]+gap
 HX = 145.0                # (X0 = the foot of the mountains); the two houses in front of the towers
 for s in (-1, 1): edge(XB+BF+BL, ZB+s*(RW+o_), XE-2.6, ZB+s*(RW+o_), (HX-GAP, HX+GAP)); edge(TX+SQ+.2, ZB+s*(RW+o_), XB-BF-BL-.2, ZB+s*(RW+o_))
@@ -604,7 +604,7 @@ def in_way(x, z, gap):                                                          
     return any(hypot(x-a, z-b) < gap+(1.2 if gap > 3 and abs(b-ZB) < 28 else 0) for a, b in rails) or TX+SQ-.3 < x < XE and abs(z-ZB) < gap or gap > 3 and TX+1.5 < x < TX+6.4 and 50.5 < z < 61.8
 # ---- the road to the mountain pass: firs on both sides, fewer and fewer of them, more and more boulders; at its end two castle towers with a sentry in each and a barrier between them.
 # The mountains stand behind it (mountain_shape.py, mountains.py)
-rp = random.Random(77); far_ = []; add('mountain', X0, MZ); add('snow', X0, MZ)
+rp = random.Random(77); far_ = []; add('mountain', X0, MZ); add('mountain_strip', X0, MZ); add('snow', X0, MZ)
 for s, h in ((-1, 'house_cottage'), (1, 'house_round')):                                          # a house on either side, just before the towers
     hw, fr, bk = SIZE[h]; f = 0 if s < 0 else 180; add(h, HX, ZB+s*(FRONT+fr), f); box(HX, ZB+s*(FRONT+fr+(bk-fr+.62)/2), hw, (fr-.62+bk)/2, 6); paths.append([HX, round(ZB+s*(RW+FRONT-.1)/2, 3), f, round(FRONT-.1-RW, 2)])
     for q in (-1, 1): x, z = HX+q*(hw-.9), ZB+s*(FRONT-.35); add('bush_flower' if q*s < 0 else 'bush_berry', x, z, 40*q, .5); box(x, z, .42, .36, 1.4)
@@ -954,6 +954,10 @@ npcs += [{'name': 'Purl', 'color': 'thimble', 'size': 1.0, 'face': 0, 'route': [
   {'name': 'Dowel', 'color': 'bodkin', 'size': 1.0, 'face': 0, 'route': [[1040+120*22-.85, -.55]], 'line': "I wrapped my mallet in wool so it wouldn't wake anybody. Now it bounces.", 'home': 'inside', 'y': .48, 'pin': 1}]
 TOWNROOMS.insert(-1, room(23, 'DillHome', 'dill_inside', 3.8, 3.2, [(-2.95, -2.02, .56, 1.10, .7), (-3.25, 2.05, .50, .78, .5), (1.55, -.35, .62, .46, .8), (.62, -.35, .24, .24, .9), (2.52, -2.62, .62, .50, 2.4), (3.46, .95, .30, .72, 1.1), (1.95, 2.95, .78, .22, 1.5), (-.35, -2.95, .62, .24, 2.0)],      # bed, the yetis' straw, table, chair, stove, chest of seeds, the tools by the door, shelf (dill_room.py)
   [(1.55, -.35, 1.25), (-1.6, .6, .2), (2.3, -2.2, 1.9)], None, {'Front': 'DillHome'}))      # Dill's house, in the tree stump
+TOWNROOMS.insert(-1, room(24, 'OldHome', 'heather_inside', 4.3, 3.3, [(-3.18, -1.96, .90, 1.12, .7), (-1.92, -2.84, .27, .25, .6), (-.55, -3.10, .80, .22, 2.1), (2.2, -2.90, .98, .42, 3.5), (1.01, -2.92, .24, .24, .4), (1.62, -.52, .46, .44, .95), (2.76, -.52, .46, .44, .95), (3.66, -.70, .30, .30, .7), (-1.95, 1.10, .65, .43, .8), (-2.90, 1.10, .24, .24, .9), (-1.00, 1.10, .24, .24, .9), (3.72, 2.30, .34, .60, .6), (-4.05, 2.72, .25, .15, 1.5)],      # bed, nightstand, stories, hearth, firewood, two armchairs, side table, table, two chairs, the box, the board left over (heather_room.py)
+  [(-1.95, 2.3, 1.05), (2.2, 2.5, -.5), (2.2, .8, -2.2)], None, {'Front': 'OldHome'}))      # Heather and Sage's
+TOWNROOMS.insert(-1, room(25, 'QuietHome', 'thistle_inside', 3.8, 3.1, [(-2.0, -2.70, .98, .42, 3.5), (-.71, -2.78, .24, .24, .4), (-1.55, -.52, .48, .46, .95), (-3.58, -1.35, .24, .33, 2.3), (1.75, -2.66, .95, .34, .9), (1.55, -1.92, .21, .21, .5), (3.62, 1.95, .20, .82, 1.5), (-3.02, 1.90, .56, 1.10, .7), (1.50, .45, .58, .40, .8), (.62, .45, .24, .24, .9), (1.95, 2.90, .56, .20, .75)],      # hearth, firewood, armchair, clock, bench, stool, brooms, bed, table, chair, slippers (thistle_room.py)
+  [(1.5, 2.3, .45), (-1.3, 2.45, -.3), (-2.0, .8, -2.0)], None, {'Front': 'QuietHome'}))      # Thistle's
 TOWNROOMS.insert(-1, room(21, 'NightShop', 'nightshop_inside', 3.7, 3.1, [(.95, -.30, 1.39, .40, 1.1), (.95, -.95, .65, .28, .48), (.55, -2.88, 2.18, .23, 2.5), (-2.75, -.95, .46, .46, .8), (-2.55, -1.95, .92, .34, 1.9), (3.05, -1.35, .32, .52, .8)],      # counter, step, shelves, tub of wax, drying rack, little table (night_room.py)
   [(.95, 2.3, .55), (-2.0, 2.4, -.3), (0, 2.6, 1.6)], (3.10, 1.20, 270, 1), {'Front': 'NightShop'}))
 # ---- the shop symbols (shop_signs.py): a basket where things to use up are sold, sword and shield where there are things to wear or hold; x = to the right along the front, out = from the middle of the house
@@ -1068,8 +1072,8 @@ doors += [{'house': 'house_tower', 'at': [TX, TZ], 'rot': 180, 'wall': 3.325, 'f
   *({'gate': 1, 'house': '', 'at': [x, z], 'y': y, 'rot': rot, 'wall': 0, 'front': 0, 'top': 0, 'hw': 0, 'stand': 0, 'trip': .65, 'off': 1.7, 'in': way, 'to': 'DarkForest'} for x, z, y, rot, way in ((TX_, TZ_, 0, 90, 'ForestIn'), (UX, LZ, LH, 180, 'ForestOut')))]      # locked: no room inside yet
 doors += [{'house': 'house_brass', 'at': list(CABIN), 'y': PY, 'rot': 0, 'wall': 2.15, 'front': 2.15, 'top': 0, 'hw': 0, 'stand': 2.95, 'leaf': 'BrassDoor'}]      # Brass's cabin, locked
 doors += [{'house': 'house_forest', 'at': list(COTTAGE[:2]), 'rot': COTTAGE[2], 'wall': 2.515, 'front': 2.515, 'top': 0, 'hw': 0, 'stand': 4.0, 'leaf': 'ForestDoor'}]      # the cottage by the stream, locked
-doors += [{'house': k, 'at': list(at[:2]), 'rot': at[2], 'wall': w, 'front': w, 'top': 0, 'hw': 0, 'stand': s, 'leaf': l} for k, at, w, s, l in (('house_log', LOGHOUSE, 2.455, 3.6, 'LogDoor'), ('house_log2', LOG2, 2.455, 3.6, 'Log2Door'), ('house_forest2', FOREST2, 2.455, 3.9, 'Forest2Door'))]      # and the others round the lantern
-doors.append({'house': 'house_lodge', 'at': list(OLDHOME[:2]), 'rot': OLDHOME[2], **dict(zip(('wall', 'front', 'top', 'hw', 'stand'), DOOR['house_lodge']))})      # Heather and Sage's brown house
+doors += [{'house': k, 'at': list(at[:2]), 'rot': at[2], 'wall': w, 'front': w, 'top': 0, 'hw': 0, 'stand': s, 'leaf': l, **({'in': 'QuietHome'} if l == 'Forest2Door' else {})} for k, at, w, s, l in (('house_log', LOGHOUSE, 2.455, 3.6, 'LogDoor'), ('house_log2', LOG2, 2.455, 3.6, 'Log2Door'), ('house_forest2', FOREST2, 2.455, 3.9, 'Forest2Door'))]      # and the others round the lantern
+doors.append({'house': 'house_lodge', 'at': list(OLDHOME[:2]), 'rot': OLDHOME[2], **dict(zip(('wall', 'front', 'top', 'hw', 'stand'), DOOR['house_lodge'])), 'in': 'OldHome'})      # Heather and Sage's brown house
 doors += [{'house': 'house_nightshop', 'at': list(NIGHTSHOP[:2]), 'rot': NIGHTSHOP[2], 'wall': 2.475, 'front': 3.5, 'top': .2, 'hw': 1.05, 'stand': 3.3, 'leaf': 'NightDoor', 'in': 'NightShop'}]      # The Night Light
 doors += [{'house': 'ship_hut', 'at': list(HUT[:2]), 'y': HIDE, 'rot': HUT[2], 'wall': 1.245, 'front': 1.245, 'top': 0, 'hw': 0, 'stand': 2.1, 'leaf': 'HutDoor', 'in': 'HutHall'}]      # the rat soldiers' cabin (shut until the two in front of it are gone: hideout.gd)
 doors += [{'house': 'house_stump', 'at': list(STUMP[:2]), 'rot': STUMP[2], 'wall': 3.015, 'front': 3.015, 'top': 0, 'hw': 0, 'stand': 3.85, 'leaf': 'StumpDoor', 'in': 'DillHome'}]      # Dill's house
@@ -1184,7 +1188,7 @@ howard(2960-.55, -1.35, 15, "Come in, come in! Mind the trunk. It's almost packe
   (59, 'Shops', "The market stall here in the village sells XP Orbs and Patch Kits. In Minute City, Gregg sells keepsakes, and Barley at the market sells birdseed and crates of scrap. You pay with gold, from rat soldiers, chests and people you help."),
   (62, 'On the Road', "Far from a shop? A Patch Kit gives back some Health, and a Spare Spring gets a knocked-out toy up again. Both work from the Bag, even in battle."),
   (67, 'Flying Rats', "A whole line of them, marching up the mountain with planks and rope and a very large cheese. One said \"up, up and away\", and the others shushed him. I don't like it. Do you think they can steer?")]); npcs[-1].update(part='home'); npcs[-1].pop('tips')
-HX0_CLOCK = 1040+120*5; VIEW_ = [-36, 252, -56, 136]; exec(open(r'C:\BlenderAndAI\tools\build_scripts\hideout_plan.py', encoding='utf8').read().split('\ndef hut_stage_')[1].split('\n', 1)[1])      # the quest in there
+HX0_CLOCK = 1040+120*5; VIEW_ = [-50, 268, -79, 133]; exec(open(r'C:\BlenderAndAI\tools\build_scripts\hideout_plan.py', encoding='utf8').read().split('\ndef hut_stage_')[1].split('\n', 1)[1])      # the quest in there
 npcs.append({'name': 'Howard', 'color': 'guide', 'size': 1.0, 'face': 180, 'route': [[234.4, 66.0]], 'home': 'path', 'up': .17, 'line': 'It flies! It really flies!', 'greet': '', 'y': round(HIDE, 2), 'part': 'hideout'})
 # ---- the way north, which opens once the hideout is done with (mountain_shape.py: UP_, INTO_, DOWN_): snow and boulders across its mouth (village/north_road.gd, north_road.js), a sign at the second fork,
 # the yetis' hollow with a chest at the back, and the road down to the clearing where the next village will stand, behind a gate
@@ -1398,6 +1402,34 @@ for k in range(60):
 patches += [['dirt', COTTAGE[0]+.15*(-1)**i, round(6.3+1.25*i, 2), .80, 1.0, .013+.002*i, 0] for i in range(4)]      # trodden earth up to the cottage's door
 next_way = [[round(float(x), 2), round(float(z), 2)] for L_ in (UP_, DOWN_) for x, z, _h in L_ if z < 47 and x > 184]      # where the toys of the pass live too
 den_way = [[x, z] for x in np.arange(233.5, 250.1, 1.5).round(2).tolist() for z in np.arange(5, 25.1, 1.5).round(2).tolist() if float(ground_(x, z)) < -1.1 and hypot(x-hole[0], z-hole[1]) > 3.5 and not any(abs(x-b[0]) < b[2]+.5 and abs(z-b[1]) < b[3]+.5 for b in boxes)]      # the hollow: only yetis and bears
+# ---- the path north (mountain_shape.py: NPATH): thick taiga on both sides, a few trees right in the middle of it, which you walk around, and boulders across its end, for now. The railway goes on beside it, further north than before
+rn = random.Random(63); nw_ = lambda x, z: float(northwood(x, z)); both_ = lambda x, z: min(nw_(x, z), float(wildwood(x, z))); np_ = [(float(p[0]), float(p[1])) for p in NPATH]; n_way = lambda x, z: min(hypot(x-a, z-b) for a, b in np_)
+ring[:] = [p for p in ring if not (float(wildwood(p[0], p[1])) > 1.5 and nw_(p[0], p[1]) < 1.6 and p[1] < -20) and not (abs(p[0]-TRACK) < 2.8 and -50 < p[1] < -43)]
+for k_ in ('tree_fir', 'tree_birch', 'tree_poplar', 'tree_dead'): put[k_] = [p for p in put[k_] if not (p[0] > 99 and p[1] < -20 and float(wildwood(p[0], p[1])) > 1.5 and nw_(p[0], p[1]) < 1.6)]
+patches += [['turf', 74, -85, 24, 37, 0, 2.3], ['turf', 141, -92, 43, 30, 0, 2.3]]
+MID = [(k, *np_[i], s) for k, i, s in (('tree_birch', 26, 1.2), ('tree_fir', 52, 1.05), ('tree_poplar', 78, 1.05), ('tree_fir', 82, .6), ('tree_birch', 102, 1.0))]; MID[3] = ('tree_fir', MID[2][1]+.55, MID[2][2]-1.25, .6)
+for i, (x, z) in enumerate(np_[::2]):
+    wide = max(0, 1-min(hypot(x-m[1], z-m[2]) for m in MID)/3.2); a, b = np_[min(2*i+1, len(np_)-1)], np_[max(0, 2*i-1)]; l = hypot(a[0]-b[0], a[1]-b[1]); nx, nz = -(a[1]-b[1])/l, (a[0]-b[0])/l
+    for s in ((-1, 1) if wide > .05 else (0,)): patches.append(['dirt', round(x+s*nx*1.35*wide, 2), round(z+s*nz*1.35*wide, 2), round(1.25+.12*(i % 3), 2), round(1.25+.10*(i % 4), 2), round(.012+.0025*((i*2+(s > 0)) % 5), 4), 0])
+for k, x, z, s in MID: placed.append((x, z)); tree_(k, x, z, s); box(round(x, 2), round(z, 2), .24, .24, 5)
+for x, z, s in ((NEND[0]-1.9, NEND[1]-.9, 1.9), (NEND[0]-3.2, NEND[1]+1.4, 1.5), (NEND[0]-.6, NEND[1]-3.2, 1.55), (NEND[0]-3.6, NEND[1]-2.6, 2.1), (NEND[0]-4.6, NEND[1]+3.4, 1.2), (NEND[0]+1.1, NEND[1]-4.9, 1.15)): placed.append((x, z)); add('rock_round', round(x, 2), round(z, 2), rn.uniform(0, 360), s); box(round(x, 2), round(z, 2), .66*s, .66*s, round(.8*s, 2))
+for i, s in ((14, 1), (40, -1), (68, 1)): (x, z), a, b = np_[i], np_[i+1], np_[i-1]; l = hypot(a[0]-b[0], a[1]-b[1]); q = (round(x-s*2.1*(a[1]-b[1])/l, 2), round(z+s*2.1*(a[0]-b[0])/l, 2)); placed.append(q); way_lantern(*q, x, z)
+side_ = lambda x, z: z < -27 and both_(x, z) == nw_(x, z) and float(wildwood(x, z)) > -.6
+print('the path north: trees you can walk between', scatter(34, 108, 150, -80, -27, 2.9, lambda x, z: side_(x, z) and nw_(x, z) < -.5 and n_way(x, z) > 2.7 and free_(x, z, .6), lambda x, z: wood_tree(taiga(), x, z)), 'bushes', scatter(9, 108, 150, -80, -27, 2.2, lambda x, z: side_(x, z) and nw_(x, z) < -.5 and n_way(x, z) > 2.3 and free_(x, z, .7), wood_bush), 'rocks', scatter(8, 108, 150, -80, -27, 2.2, lambda x, z: side_(x, z) and nw_(x, z) < -.5 and n_way(x, z) > 2.3 and free_(x, z, .7), wood_rock),
+    'thick wood', scatter(190, 104, 160, -92, -27, 2.3, lambda x, z: .9 < both_(x, z) < 9 and nw_(x, z) < 9 and not (n_way(x, z) < 2.0) and abs(x-float(brook(max(z, -36)))) > (1.8 if z > -38 else -1), lambda x, z: tree_(taiga() if both_(x, z) < 4 else 'tree_fir', x, z)), 'behind it', scatter(120, 104, 176, -104, -36, 3.0, lambda x, z: 9 < both_(x, z) < 22 and nw_(x, z) < 30 and tall_(x, z) < .02 and all(hypot(x-p[0], z-p[1]) > 2.6 for p in ring[-400:]), lambda x, z: tree_('tree_fir', x, z)),
+    'grass', scatter(150, 108, 150, -80, -26, .8, lambda x, z: side_(x, z) and nw_(x, z) < .8 and n_way(x, z) > 1.5 and free_(x, z, .15), lambda x, z: add('grass_flowers' if rn.random() < .2 else 'grass_tuft', x, z, rn.uniform(0, 360), rn.uniform(.7, 1.3))))
+for i in range(30): add('track', TRACK, -45.6-2.4*i)
+print('along the railway: firs', scatter(105, 84, 109, -116, -42, 2.4, lambda x, z: (x < 93.3 or x > 98.8) and n_way(x, z) > 2.6 and both_(x, z) > 2 and all(hypot(x-p[0], z-p[1]) > 2.2 for p in ring), lambda x, z: tree_('tree_fir', x, z)), 'at its end', scatter(9, 90, 102, -121, -116.5, 1.6, lambda x, z: True, lambda x, z: tree_('tree_fir', x, z)))
+# ---- what stands where the thin strip of mountains is now: the trees at its foot climb a little way up, the others make room
+def climbers(L, k):
+    for p in L:
+        h = float(ridgeh(p[0], p[1])) if STRIP[0] < p[0] < STRIP[1] and STRIP[2] < p[1] < STRIP[3] else -1
+        if h < .02: yield p
+        elif h < 4.2 and p[0] < 168: add('tree_fir' if k == 'ring' else k, p[0], p[1], p[2], p[3], 1, round(h-.15, 2))
+up_ = {k: list(put[k]) for k in ('tree_fir', 'tree_birch', 'tree_poplar', 'tree_dead', 'grass_tuft', 'grass_flowers', 'rock_round', 'rock_tall')}
+for k in up_: put[k] = []
+for k in up_: stay = list(climbers(up_[k], k)) if 'tree' in k else [p for p in up_[k] if not (STRIP[0] < p[0] < STRIP[1] and STRIP[2] < p[1] < STRIP[3] and ridgeh(p[0], p[1]) > .02)]; put[k] += stay
+n_ = len(ring); ring[:] = list(climbers(list(ring), 'ring')); print('the thin strip: trees moved up or away', n_-len(ring), 'solid things under it', [b for b in boxes if b[4] == 6 and STRIP[0] < b[0] < STRIP[1] and float(ridgeh(b[0], b[1]-b[3])) > .1 or b[4] == 6 and STRIP[0] < b[0] < STRIP[1] and float(ridgeh(b[0], b[1]+b[3])) > .1])
 # trees close beside the road, mostly firs and a poplar now and then, and a few more firs round the second fork
 rn = random.Random(12); by_road = lambda x, z: -1.8 < float(rim(x, z)) < 2.6 and 2.45 < n_off(x, z) < 6 and steep_(x, z) < 2.6 and hypot(x-SLIDE[0], z-SLIDE[1]) > 5.5 and hypot(x-FORK_SIGN[0], z-FORK_SIGN[1]) > 2.6; from_fork = lambda x, z: hypot(x-FORK_SIGN[0], z-FORK_SIGN[1]-1.5); kinds = iter(('tree_snow', 'tree_snow', 'tree_poplar', 'tree_snow')*9)
 at_ = []; print('beside the road: firs at the fork', scatter(7, 217, 237, 20, 40, 2.3, lambda x, z: by_road(x, z) and from_fork(x, z) < 9.5, lambda x, z: (at_.append((x, z)), tree_('tree_snow', x, z, rn.uniform(.8, 1.25)))),
@@ -1407,7 +1439,7 @@ NORTHWAY['need'] = PLAN['ids']['boss']
 # where you wake up after losing a battle: at the last of these you came by. area = x from, to, z from, to (the first that fits counts); guess = for saves that don't know yet; need = only with this upgrade
 HAVENS = [{'name': 'Pine Block Village', 'at': [0, 3.4], 'face': 0, 'area': [-31, 22, -31, 26], 'woke': 'You wake up in Pine Block Village, good as new.'},
     {'name': 'Pine Block Station', 'at': [73.9, 2.2], 'face': 90, 'area': [69, 98, -14, 10], 'guess': [50, 100, -20, 35], 'woke': 'You wake up at Pine Block Station, good as new.'},
-    {'name': 'Lantern Village', 'at': [139.0, 10.0], 'face': 180, 'area': [121, 157, -13, 21], 'guess': [97, 165, -40, 48], 'woke': 'You wake up by the great lantern, good as new.'},
+    {'name': 'Lantern Village', 'at': [139.0, 10.0], 'face': 180, 'area': [121, 157, -13, 21], 'guess': [97, 165, -86, 48], 'woke': 'You wake up by the great lantern, good as new.'},
     {'name': 'Clock Repair', 'at': [56.2, 85.9], 'face': 90, 'area': [42, 61, 80, 91], 'woke': 'You wake up outside Clock Repair, good as new.'},
     {'name': 'Minute City', 'at': [78.93, 83.0], 'face': 0, 'area': [42, 99, 72, 134], 'guess': [19, 257, 57, 134], 'woke': 'You wake up in Minute City, good as new.'},
     {'name': 'South Road', 'at': [-7.4, 33.6], 'face': 180, 'area': [-14, 10, 29, 48], 'guess': [-14, 20, 27, 134], 'woke': "You wake up outside Bobbin and Rivet's repair shop, good as new."},

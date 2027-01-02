@@ -281,13 +281,27 @@ def rail_fence():                                          # 2 m from x = 0 to x
     g = post_(0)+log((-.06, .02, .42), (2.06, -.02, .46), .055, LOG, 8)+log((-.06, -.02, .82), (2.06, .02, .79), .055, LOG, 8)+[snowy(T3((1.0, 0, .862)), 1.70, .10, .045, 6, .015)]; part('RailWood', g, root)
     end = empty('rail_post'); part('RailEnd', post_(0), end); return root, end
 
+def strip_tex(n=1024):                                     # the thin strip between Lantern Village and Minute City: rock, grass at its foot, snow along its back
+    x0, x1, z0, z1 = STRIP; m = n//4; v, u = np.mgrid[0:m, 0:n].astype(float); x, z = x0+u/(n-1)*(x1-x0), z1-v/(m-1)*(z1-z0); h = ridgeh(x, z); dz, dx = np.gradient(h, (z1-z0)/(m-1), (x1-x0)/(n-1)); steep = np.hypot(dx, dz)
+    a, b, f = [smooth(n, s)[:m] for s in (34, 8, 1.7)]; band = np.sin(h*2.1+a*2.2+b*.8); rock = np.array([.41, .385, .36])*(1+.10*a+.09*b+.09*f+.05*band)[..., None]
+    col = mix(np.array([.235, .30, .10])*(1+.10*b+.10*f+.06*a)[..., None], rock, step((h-.5-.5*b)/1.1)); save_tex('mountain_strip', mix(col, np.array([.90, .92, .96])*(1+.018*f+.012*b)[..., None], step((h-7.0-1.1*a-.9*b)/1.6)*step((2.7+.5*b+.3*f-steep)/.7)))
+def strip_():
+    root = empty('mountain_strip'); x0, x1, z0, z1 = STRIP; nx, nz = 144, 36; bm = bmesh.new(); H = ridgeh(*np.meshgrid(np.linspace(x0, x1, nx+1), np.linspace(z0, z1, nz+1)))
+    g = [[bm.verts.new((x0+(x1-x0)*i/nx-X0, -(z0+(z1-z0)*j/nz-MZ), float(H[j, i]))) for i in range(nx+1)] for j in range(nz+1)]; uv_ = bm.loops.layers.uv.new('UVMap')
+    for j in range(nz):
+        for i in range(nx):
+            if max(H[j, i], H[j, i+1], H[j+1, i], H[j+1, i+1]) < -.05: continue
+            f = bm.faces.new((g[j+1][i], g[j+1][i+1], g[j][i+1], g[j][i])); f.smooth = True
+            for l in f.loops: l[uv_].uv = ((l.vert.co.x+X0-x0)/(x1-x0), (l.vert.co.y+z1-MZ)/(z1-z0))
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS'); me = bpy.data.meshes.new('StripMesh'); bm.to_mesh(me); bm.free(); me.materials.append(STRIPM); o = bpy.data.objects.new('StripMesh', me); S.collection.objects.link(o); o.parent = root; return root
+
 exec(open(BS+'hideout.py', encoding='utf8').read()); exec(open(BS+'lantern_village.py', encoding='utf8').read())
-mountain_tex(); ground_tex(); MOUNT = tex_mat('Mountain', 'mountain.jpg', .95); GROUND = tex_mat('PassGround', 'pass_ground.jpg', .88); TRODDEN = mat('Trodden', (.40, .37, .36), 0, .95)
-ROOTS = [mountain(), ground(), ice(), snow_bridge(), chest(), chest('Den', "('snow_globe', 'snow_globe')", False), roadblock(), *SIGNS, slide(), fork_sign(), *VILLAGE_KIT, stage(), cabin(), *fire_pit(), sign_(), log_seat(), *rail_fence(), *HIDEOUT]
+mountain_tex(); ground_tex(); strip_tex(); STRIPM = tex_mat('MountainStrip', 'mountain_strip.jpg', .95); MOUNT = tex_mat('Mountain', 'mountain.jpg', .95); GROUND = tex_mat('PassGround', 'pass_ground.jpg', .88); TRODDEN = mat('Trodden', (.40, .37, .36), 0, .95)
+ROOTS = [mountain(), strip_(), ground(), ice(), snow_bridge(), chest(), chest('Den', "('snow_globe', 'snow_globe')", False), roadblock(), *SIGNS, slide(), fork_sign(), *VILLAGE_KIT, stage(), cabin(), *fire_pit(), sign_(), log_seat(), *rail_fence(), *HIDEOUT]
 bpy.context.view_layer.update(); ALL = [o for r in ROOTS for o in (r, *r.children_recursive)]
 for o in [o for o in S.objects if o not in ALL]: bpy.data.objects.remove(o)
 for i in {n.image for q in ALL if q.data for m in q.data.materials for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image}:
-    if i.size[0] > 512 and i.name.split('.')[0] not in ('pass_ground', 'mountain'): i.scale(512, 512); i.pack()
+    if i.size[0] > 512 and i.name.split('.')[0] not in ('pass_ground', 'mountain', 'mountain_strip'): i.scale(512, 512); i.pack()
 print('tris', {o.name: sum(len(p.vertices)-2 for p in o.data.polygons) for o in ALL if o.data})
 for o in S.objects: o.select_set(True)
 f_ = OUT+r'\assets\models\pass_kit.glb'; bpy.ops.export_scene.gltf(filepath=f_, use_selection=True, export_format='GLB', export_animations=False, export_image_format='JPEG', export_image_quality=82); print('GLB', os.path.getsize(f_)//1024, 'KB')

@@ -694,7 +694,8 @@
   "crow": {
    "name": "Rallying Crow",
    "note": "Your side +50%, foes hit half",
-   "rouse": 2,
+   "rouse": 3,
+   "rattle": 2,
    "first": true,
    "rest": 2
   },

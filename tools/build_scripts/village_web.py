@@ -2251,6 +2251,7 @@ r("  talk(to){ this.talkLeft = 2.2; this.look = to; this.wait = this.talkLeft + 
 
 # ---- Dill's favour: a yeti toy of yours moves in with him and Wheat (farm.js), and his house (dill_room.py)
 _s.copy(r'C:\BlenderAndAI\assets\models\dill_inside.glb', V2+r'\dill_inside.glb'); r("Hickory: {url: LOCAL ?", "DillHome: {url: LOCAL ? 'dill_inside.glb' : '/_blob/0'}, Hickory: {url: LOCAL ?")
+for _k, _f in (('OldHome', 'heather_inside'), ('QuietHome', 'thistle_inside')): _s.copy(r'C:\BlenderAndAI\assets\models'+'\\'+_f+'.glb', V2+'\\'+_f+'.glb'); r("Hickory: {url: LOCAL ?", "%s: {url: LOCAL ? '%s.glb' : '/_blob/0'}, Hickory: {url: LOCAL ?" % (_k, _f))      # Heather and Sage's, and Thistle's
 _f = open(BS+r'\farm.js', encoding='utf-8-sig').read().replace('\r\n', '\n'); _i, _j = _f.index("class Follower "), _f.index("const together ")
 r("function findSeat(){", _f[:_i]+_f[_j:]+"function findSeat(){"); r("class Guard {", _f[_i:_j]+"class Guard {")      # (Yam's class comes after the one it is made from)
 r("watchBertram(dt);", "watchBertram(dt); watchFarm();"); r("if (hutTells(talkTo) ||", "if (farmTells(talkTo) || hutTells(talkTo) ||")
