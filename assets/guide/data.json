@@ -2354,6 +2354,70 @@
    "sits": 1.0
   },
   {
+   "name": "Tansy",
+   "color": "green",
+   "size": 0.94,
+   "face": 270.0,
+   "route": [
+    [
+     145.2,
+     4.9
+    ],
+    [
+     148.6,
+     4.9
+    ]
+   ],
+   "line": "I count the stars every evening. I always get to four. Then a lantern gets in the way.",
+   "home": "lanterns"
+  },
+  {
+   "name": "Bracken",
+   "color": "blue",
+   "size": 1.04,
+   "face": 235.0,
+   "route": [
+    [
+     142.3,
+     -4.6
+    ]
+   ],
+   "line": "I grew up in a hollow log. Now I live in a whole stack of them. I've done very well for myself.",
+   "home": "lanterns"
+  },
+  {
+   "name": "Quince",
+   "color": "blue",
+   "size": 0.96,
+   "face": 0.0,
+   "route": [
+    [
+     57.0,
+     93.0
+    ],
+    [
+     57.0,
+     110.0
+    ]
+   ],
+   "line": "I'm either on my way to the market or on my way home. I'll know when I get there.",
+   "home": "town"
+  },
+  {
+   "name": "Mallow",
+   "color": "green",
+   "size": 1.0,
+   "face": 300.0,
+   "route": [
+    [
+     80.9,
+     102.85
+    ]
+   ],
+   "line": "I live at number 11. Number 10 looks just the same, so I've met the neighbors many, many times.",
+   "home": "town"
+  },
+  {
    "name": "Goddard",
    "color": "goddard",
    "size": 1.05,
